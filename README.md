@@ -9,7 +9,9 @@ A clickable sample of a portal that raises funds for individual yatim (orphan) c
 | `index.html` | The whole sample in one file: public site, donor portal and admin portal, in English and Bengali |
 | `PLAN.md` | Plan for the working portal: roles, records, rules and build order |
 
-To try it, download `index.html` and open it in a browser.
+Try it online: <https://jahid1990.github.io/ad-doha-yatim-portal/>
+
+Or download `index.html` and open it in a browser.
 
 ## This is a sample, not a working system
 
