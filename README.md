@@ -1,6 +1,6 @@
-# Ad-Doha Yatim Foundation portal
+# Ad-Doha Foundation portal
 
-A clickable sample of a portal that raises funds for individual yatim (orphan) children, for education, food, clothes and medical needs. "Ad-Doha Yatim Foundation" is a working name.
+A clickable sample of a portal that raises funds for individual yatim (orphan) children, for education, food, clothes and medical needs. "Ad-Doha Foundation" is a working name.
 
 ## What is here
 

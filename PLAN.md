@@ -1,4 +1,4 @@
-# Ad-Doha Yatim Foundation: plan for the working portal
+# Ad-Doha Foundation: plan for the working portal
 
 `index.html` is a clickable sample. It has no database or payments, and changes are lost on reload. Its sign-in only shows how the screens behave: everything runs in the browser, so it protects nothing. Do not put real donor or child data in it.
 

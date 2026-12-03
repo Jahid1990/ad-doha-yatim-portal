@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ad-Doha Yatim Foundation · Sample portal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20role%3D%22img%22%20aria-label%3D%22Ad-Doha%20Foundation%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22adf-bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2310b981%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23046c4e%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22url(%23adf-bg)%22%2F%3E%3Cg%20stroke%3D%22%23fcd34d%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M32%2015V9M23%2019l-4.5-4.5M41%2019l4.5-4.5M19%2028h-6M45%2028h6%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2228%22%20r%3D%229%22%20fill%3D%22%23fcd34d%22%2F%3E%3Cpath%20d%3D%22M9%2034a23%2021%200%200%200%2046%200a27%2027%200%200%201-46%200z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
+<title>Ad-Doha Foundation · Sample portal</title>
 <style>
 :root{color-scheme:dark;
   --bg:#03170f;--panel:rgba(255,255,255,.07);--panel-2:rgba(255,255,255,.05);--glass:rgba(3,32,22,.58);--line:rgba(255,255,255,.13);--line-2:rgba(255,255,255,.24);
@@ -39,10 +40,9 @@ header{position:sticky;top:0;z-index:10;background:rgba(3,28,20,.62);-webkit-bac
 .wrap{max-width:1280px;width:100%;margin:0 auto;padding:0 28px}
 .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:14px;padding-bottom:8px}
 .brand{display:flex;align-items:center;gap:12px}
-.logo{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:#022c22}
+.logo{display:block;flex:none;width:44px;height:44px}.logo svg{display:block;width:100%;height:100%}
 .topbar>.badge.warn{background:transparent;border-color:var(--line);color:var(--muted);font-weight:500}
 .topbar>.badge::before{background:var(--warn)}
-.logo .ico{width:22px;height:22px;stroke-width:2}
 .brand strong{display:block;font-size:16.5px;letter-spacing:-.01em;line-height:1.25}
 .brand small{display:block;font-size:12px;color:var(--muted)}
 .spacer{flex:1}
@@ -254,8 +254,8 @@ html[lang=bn] h1{line-height:1.35!important}
 <header>
   <div class="wrap topbar">
     <a class="brand" href="#overview">
-      <span class="logo" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 7c-2-2-5-2.5-8-2v13c3-.5 6 0 8 2 2-2 5-2.5 8-2V5c-3-.5-6 0-8 2zM12 7v13"/></svg></span>
-      <span><strong>Ad-Doha Yatim Foundation</strong><small>Sponsor a child's future</small></span>
+      <span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="adf-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#046c4e"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#adf-bg)"/><g stroke="#fcd34d" stroke-width="3" stroke-linecap="round"><path d="M32 15V9M23 19l-4.5-4.5M41 19l4.5-4.5M19 28h-6M45 28h6"/></g><circle cx="32" cy="28" r="9" fill="#fcd34d"/><path d="M9 34a23 21 0 0 0 46 0a27 27 0 0 1-46 0z" fill="#fff"/></svg></span>
+      <span><strong>Ad-Doha Foundation</strong><small>Sponsor a child's future</small></span>
     </a>
     <span class="badge warn">Sample view · fictitious data</span>
     <span class="spacer"></span>
@@ -272,7 +272,7 @@ html[lang=bn] h1{line-height:1.35!important}
     <div><b>How it is paid</b>Money is paid to the institution, not to individuals, and each payment has a receipt.</div>
     <div><b>Child safety</b>Children's full names, addresses and contacts are never published.</div>
   </div>
-  <div class="wrap"><div class="legal"><span>Ad-Doha Yatim Foundation · 2026</span><span>Sample site with fictitious data. No money is taken.</span></div></div>
+  <div class="wrap"><div class="legal"><span>Ad-Doha Foundation · 2026</span><span>Sample site with fictitious data. No money is taken.</span></div></div>
 </footer>
 
 <script>
@@ -977,7 +977,7 @@ const BN = {
 'This year in numbers':'সংখ্যায় এ বছর','Raised':'সংগৃহীত','Every gift keeps a child going.':'প্রতিটি দান একটি শিশুকে এগিয়ে রাখে।','Choose a child, or give where it is needed most.':'একটি শিশু বেছে নিন, অথবা যেখানে বেশি দরকার সেখানে দিন।',
 'Over the year':'বছরজুড়ে','Open sample admin portal':'নমুনা অ্যাডমিন পোর্টাল খুলুন','Open sample donor portal':'নমুনা দাতা পোর্টাল খুলুন',
 // header, footer, navigation
-'Ad-Doha Yatim Foundation':'আদ-দোহা ইয়াতিম ফাউন্ডেশন',"Sponsor a child's future":'একটি শিশুর ভবিষ্যতের দায়িত্ব নিন','Ad-Doha Yatim Foundation · Sample portal':'আদ-দোহা ইয়াতিম ফাউন্ডেশন · নমুনা পোর্টাল',
+'Ad-Doha Foundation':'আদ-দোহা ফাউন্ডেশন',"Sponsor a child's future":'একটি শিশুর ভবিষ্যতের দায়িত্ব নিন','Ad-Doha Foundation · Sample portal':'আদ-দোহা ফাউন্ডেশন · নমুনা পোর্টাল',
 'Sample view':'নমুনা প্রদর্শনী','fictitious data':'কাল্পনিক তথ্য','Skip to main content':'মূল অংশে যান','Choose portal':'পোর্টাল বেছে নিন','Pages':'পাতাসমূহ',
 'Public site':'সাধারণ সাইট','Donor portal':'দাতা পোর্টাল','My portal':'আমার পোর্টাল','Admin portal':'অ্যাডমিন পোর্টাল','Admin':'অ্যাডমিন','Sign in':'সাইন ইন','Sign up':'নিবন্ধন','Sign out':'সাইন আউট',
 'Overview':'প্রচ্ছদ','Yatim profiles':'ইয়াতিমদের পরিচিতি','Donate':'দান করুন','Validate Your Donation':'আপনার দান যাচাই করুন','Location':'অবস্থান','Contact':'যোগাযোগ','Joydebpur, Gazipur':'জয়দেবপুর, গাজীপুর','Sadar, Mymensingh':'সদর, ময়মনসিংহ','Boalia, Rajshahi':'বোয়ালিয়া, রাজশাহী','Zindabazar, Sylhet':'জিন্দাবাজার, সিলেট','My dashboard':'আমার ড্যাশবোর্ড','My donations':'আমার দান','Settings':'সেটিংস','Donate Now':'এখনই দান করুন',

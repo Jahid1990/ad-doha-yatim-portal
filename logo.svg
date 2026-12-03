@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Ad-Doha Foundation">
+  <!-- Ad-Duha is the morning light: a rising sun held in a crescent -->
+  <defs><linearGradient id="adf-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#046c4e"/></linearGradient></defs>
+  <rect width="64" height="64" rx="16" fill="url(#adf-bg)"/>
+  <g stroke="#fcd34d" stroke-width="3" stroke-linecap="round">
+    <path d="M32 15V9M23 19l-4.5-4.5M41 19l4.5-4.5M19 28h-6M45 28h6"/>
+  </g>
+  <circle cx="32" cy="28" r="9" fill="#fcd34d"/>
+  <path d="M9 34a23 21 0 0 0 46 0a27 27 0 0 1-46 0z" fill="#fff"/>
+</svg>
