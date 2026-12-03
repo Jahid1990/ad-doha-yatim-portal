@@ -1,6 +1,7 @@
 # Local tools and settings
 .claude/
 connect-server.ps1
+make-admin-code.html
 
 # Working copies and backups
 index.before-*.html
