@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ad-Doha Yatim Foundation · Sample portal</title>
+<style>
+:root{color-scheme:dark;
+  --bg:#03170f;--panel:rgba(255,255,255,.07);--panel-2:rgba(255,255,255,.05);--glass:rgba(3,32,22,.58);--line:rgba(255,255,255,.13);--line-2:rgba(255,255,255,.24);
+  --ink:#f2fbf7;--ink-2:#d2e8df;--muted:#a6c6b9;
+  --accent:#34d399;--accent-2:#6ee7b7;--accent-soft:rgba(52,211,153,.17);--grey:#86a699;
+  --good:#6ee7b7;--bad:#fca5a5;--warn:#fcd34d;
+  --r:14px;--r-sm:10px;--blur:blur(18px) saturate(140%);
+  --shadow:inset 0 1px 0 rgba(255,255,255,.07),0 12px 28px -22px rgba(0,0,0,.7)}
+*{box-sizing:border-box}
+html,body{margin:0;color:var(--ink);font:15px/1.55 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.skip{position:absolute;left:12px;top:-80px;z-index:30;padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:#022c22;font:inherit;font-weight:700;cursor:pointer}
+.skip:focus{top:12px}
+main:focus{outline:none}
+button,a,label,select{touch-action:manipulation}
+html{background:var(--bg)}
+body{min-height:100vh;display:flex;flex-direction:column;background:transparent}
+body::before,body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
+/* moon-and-star pattern: faint, and fading out so it does not compete with the content */
+body::after{-webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.25) 75%);mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.25) 75%);background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='195' height='195' viewBox='0 0 150 150'%3E%3Cg fill='%23a7f3d0' fill-opacity='.07'%3E%3Cg transform='translate(0 6)'%3E%3Cpath d='M35.8 24.1A16 16 0 1 0 48.6 46.6A13 13 0 1 1 35.8 24.1ZM55 22L57.35 28.76L64.51 28.91L58.8 33.24L60.88 40.09L55 36L49.12 40.09L51.2 33.24L45.49 28.91L52.65 28.76Z'/%3E%3C/g%3E%3Cg transform='translate(75 81)'%3E%3Cpath d='M35.8 24.1A16 16 0 1 0 48.6 46.6A13 13 0 1 1 35.8 24.1ZM55 22L57.35 28.76L64.51 28.91L58.8 33.24L60.88 40.09L55 36L49.12 40.09L51.2 33.24L45.49 28.91L52.65 28.76Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
+body::before{background:
+  radial-gradient(700px 520px at 8% 12%,rgba(16,185,129,.22),transparent 70%),
+  radial-gradient(760px 560px at 94% 28%,rgba(13,148,136,.20),transparent 70%),
+  radial-gradient(820px 560px at 45% 105%,rgba(101,163,13,.12),transparent 70%),
+  linear-gradient(160deg,#06261a,#03170f 55%,#042019)}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--accent-2);outline-offset:2px}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* header */
+header{position:sticky;top:0;z-index:10;background:rgba(3,28,20,.62);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--line)}
+.wrap{max-width:1280px;width:100%;margin:0 auto;padding:0 28px}
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:14px;padding-bottom:8px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:#022c22}
+.topbar>.badge.warn{background:transparent;border-color:var(--line);color:var(--muted);font-weight:500}
+.topbar>.badge::before{background:var(--warn)}
+.logo .ico{width:22px;height:22px;stroke-width:2}
+.brand strong{display:block;font-size:16.5px;letter-spacing:-.01em;line-height:1.25}
+.brand small{display:block;font-size:12px;color:var(--muted)}
+.spacer{flex:1}
+.seg{display:inline-flex;gap:2px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px}
+.seg a{color:var(--ink-2);font-size:12.5px;padding:6px 14px;border-radius:999px;transition:background .15s,color .15s}
+.seg a:hover{color:var(--ink)}
+.seg a.on{background:var(--panel-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2);font-weight:600}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+nav a{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13.5px;padding:11px 12px 12px;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s,border-color .15s}
+nav a:hover{color:var(--ink)}
+nav a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+nav a.on .ico{color:var(--accent)}
+
+/* layout */
+main{flex:1;max-width:1280px;width:100%;margin:0 auto;padding:28px 28px 56px}
+main>*+*{margin-top:20px}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:4px}
+.pagehead h1{margin:0;font:700 28px/1.2 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.02em}
+.pagehead p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02)),var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:24px;min-width:0;box-shadow:var(--shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.label{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-2);font-weight:600}
+h2{font-size:19px;font-weight:650;letter-spacing:-.012em;line-height:1.35;margin:4px 0 16px}
+.note{color:var(--muted);font-size:12.5px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+
+/* hero */
+.trust{display:flex;flex-wrap:wrap;gap:10px 22px;margin:22px 0 0;padding:18px 0 0;border-top:1px solid var(--line);list-style:none;font-size:13px;color:var(--ink-2)}
+.trust li{display:flex;align-items:center;gap:8px}
+.trust .ico{width:16px;height:16px;color:var(--accent-2)}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:44px 40px;border-radius:18px;border:1px solid var(--line-2);background:linear-gradient(135deg,rgba(16,185,129,.13),rgba(255,255,255,.02) 65%),var(--glass);box-shadow:var(--shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.hero h1{margin:10px 0 12px;font:700 clamp(28px,4vw,44px)/1.12 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.025em;text-wrap:balance}
+.hero p{margin:0 0 22px;color:var(--ink-2);font-size:15.5px;max-width:52ch}
+.ring{--p:0;width:190px;aspect-ratio:1;border-radius:50%;margin:auto;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0)}
+.ring>div{width:156px;aspect-ratio:1;border-radius:50%;background:#0a2e21;display:grid;place-content:center;text-align:center}
+.ring b{font-size:38px;letter-spacing:-.03em;line-height:1.1}
+.ring span{font-size:12px;color:var(--muted)}
+
+/* numbers and progress */
+.big{font:700 clamp(42px,6vw,72px)/1.05 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.035em;margin-top:8px;font-variant-numeric:tabular-nums}
+.big small{font-size:.28em;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:10px}
+.lede{font-size:15px;color:var(--ink-2);margin:10px 0 18px}.lede b{color:var(--ink)}
+.bar{display:flex;height:10px;gap:2px;background:var(--panel-2);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%}
+.split{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.split b{display:block;font-size:20px;color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.brow{display:grid;grid-template-columns:150px 1fr 90px;gap:12px;align-items:center;padding:6px 0;font-size:12.5px;color:var(--ink-2)}
+.brow .bar{height:8px}
+.brow span:last-child{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* stat tiles */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats .fact{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;align-content:center;font-size:13px}
+.stats .fact .tile{grid-row:1/span 2;margin:0;width:44px;height:44px}
+.stats .fact .n{grid-column:2}
+.fact{display:block;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;color:var(--ink-2);transition:border-color .18s,transform .18s}
+.fact .tile{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-2);margin-bottom:12px}
+.fact .n{font-size:27px;font-weight:700;letter-spacing:-.02em;color:var(--ink);line-height:1.2;font-variant-numeric:tabular-nums}
+.go{font-size:12.5px;color:var(--accent-2);margin-top:10px;font-weight:600}
+a.fact:hover,a.kid:hover{border-color:rgba(52,211,153,.6);transform:translateY(-2px)}
+
+/* child cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.kid{display:block;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r);padding:18px;transition:border-color .18s,transform .18s}
+.kid .top{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.kid .name{font-weight:650;font-size:15.5px}
+.kid .bar{height:7px;margin:14px 0 8px;background:var(--line)}
+.kid .figs{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:12px}
+.kid .figs b{color:var(--ink)}
+.av{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,rgba(52,211,153,.34),rgba(52,211,153,.08));border:1px solid rgba(52,211,153,.3);color:#a7f3d0;display:grid;place-items:center;font-weight:700;flex:none}
+.av.lg{width:80px;height:80px;font-size:25px;border-radius:22px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--ink-2);white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.ok{color:var(--good);background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.25)}
+.badge.warn{color:var(--warn);background:rgba(252,211,77,.13);border-color:rgba(252,211,77,.32)}
+.badge.bad{color:var(--bad);background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.25)}
+
+/* filters */
+.explore{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
+.side h5{margin:18px 0 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.side h5:first-child{margin-top:0}
+.side label{display:flex;gap:10px;align-items:center;font-size:13px;padding:6px 8px;margin:0 -8px;border-radius:8px;color:var(--ink-2);cursor:pointer}
+.side label:hover{background:var(--panel-2);color:var(--ink)}
+.side label span{margin-left:auto;color:var(--muted);font-size:12px}
+
+/* controls */
+input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:15px;height:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;padding:8px 18px;border-radius:var(--r-sm);cursor:pointer;transition:background .15s,border-color .15s,filter .15s}
+.btn:hover{border-color:rgba(167,243,208,.5);background:rgba(255,255,255,.13)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#022c22}
+.btn.primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+.btn.sm{min-height:30px;padding:3px 12px;font-size:12.5px;border-radius:8px}
+.pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.pager nav{display:flex;flex-wrap:wrap;gap:8px}
+.pager.tools{margin:0 0 12px}
+.pager label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
+.pager select{width:auto;min-width:84px;min-height:44px}
+.pager .btn{min-width:44px;padding:8px 14px}
+.pager .btn.on{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pager .btn:disabled{opacity:.4;cursor:default;background:var(--panel-2);border-color:var(--line-2)}
+/* compact table controls with a mouse; touch screens keep the 44px targets */
+@media(hover:hover) and (pointer:fine){.pager nav{gap:6px}.pager .btn,.pager select{min-height:36px;font-size:12.5px;border-radius:8px}.pager .btn{min-width:36px;padding:4px 12px}.pager select{padding-top:4px;padding-bottom:4px}}
+.pick .btn{min-width:112px;min-height:46px;color:var(--ink-2)}
+.pick .btn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
+.field{margin-bottom:20px}.field>div:first-child{font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:8px}
+select,input[type=text],input[type=number],input[type=password]{font:inherit;width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:rgba(2,24,17,.55);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+select:focus,input[type=text]:focus,input[type=number]:focus,input[type=password]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+[hidden]{display:none!important}
+.account{display:flex;align-items:center;gap:10px}
+.account .btn{min-height:40px}
+.who{font-size:13px;color:var(--ink-2)}
+.auth{width:100%;max-width:460px;margin:0 auto}
+.stack{display:grid;gap:14px;margin:14px 0}
+.stack label{display:grid;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.code{display:inline-block;margin:6px 0;font:700 22px ui-monospace,Consolas,monospace;letter-spacing:.12em;user-select:all}
+.sample{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel-2);font-size:12.5px;color:var(--ink-2)}
+.sample b{color:var(--ink)}
+.sample dl{margin-top:8px}
+.sample dl>div{padding:7px 0;flex-wrap:wrap}
+.sample dd{font-weight:500;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+input:disabled{opacity:.55}
+/* own arrow, so the space to its right can be set (the native one sits against the edge) */
+select{-webkit-appearance:none;appearance:none;padding-right:46px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8' fill='none' stroke='%23f2fbf7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 18px center;background-size:14px 8px}
+@media(forced-colors:active){select{-webkit-appearance:auto;appearance:auto;background-image:none}}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;align-items:end;margin-bottom:14px}
+.form label{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.check{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink-2);padding:6px 0 14px}
+#msg:not(:empty){margin-top:14px;padding:11px 14px;border-radius:var(--r-sm);background:var(--accent-soft);border:1px solid rgba(52,211,153,.3);color:#a7f3d0;font-size:13px}
+
+/* preference switches */
+.pref{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 0;border-top:1px solid var(--line);cursor:pointer}
+.pref b{display:block;font-weight:600}
+.pref span{color:var(--muted);font-size:12.5px}
+.pref input{appearance:none;width:42px;height:24px;flex:none;border-radius:999px;background:var(--line-2);position:relative;cursor:pointer;margin:0;transition:background .18s}
+.pref input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s}
+.pref input:checked{background:var(--accent)}
+.pref input:checked::after{transform:translateX(18px)}
+dl{margin:0}
+dl>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+dt{color:var(--muted)}dd{margin:0;font-weight:600}
+
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:13px 14px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:rgba(255,255,255,.07);color:var(--ink-2);font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+tr:nth-child(odd) td{background:rgba(255,255,255,.018)}
+tr:hover td{background:rgba(52,211,153,.07)}
+td a{font-weight:600}td a:hover{color:var(--accent-2)}
+td.r,th.r{text-align:right}
+
+/* timeline, chart */
+.timeline{border-left:1px solid var(--line-2);padding-left:20px;margin-left:5px}
+.ev{position:relative;margin-bottom:20px}
+.ev::before{content:"";position:absolute;left:-25.5px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.ev .d{font-size:11.5px;color:var(--muted);margin-bottom:2px}
+svg.chart{width:100%;height:auto;display:block}
+svg.chart text{fill:var(--muted);font-size:11px}
+
+/* footer */
+footer{border-top:1px solid var(--line);background:rgba(3,28,20,.6);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:var(--muted);font-size:12.5px}
+footer .wrap:first-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding-top:28px;padding-bottom:24px}
+footer b{display:block;color:var(--ink);font-size:13px;margin-bottom:6px}
+footer .legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-top:14px;padding-bottom:18px;border-top:1px solid var(--line);font-size:12px}
+
+.stats .fact,.explore .cards .kid{background:linear-gradient(var(--panel-2),var(--panel-2)),var(--glass)}
+.stats .fact,.cards .kid{box-shadow:var(--shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+select option{background:#0b2e21;color:#f2fbf7}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.panel,.hero,.stats .fact,.cards .kid,header,footer{background:#0c2e21}}
+@media(prefers-reduced-transparency:reduce){.panel,.hero,.stats .fact,.cards .kid,header,footer{background:#0c2e21;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(max-width:860px){.two,.explore,.hero{grid-template-columns:minmax(0,1fr)}footer .wrap:first-child{grid-template-columns:minmax(0,1fr);gap:18px}.wrap,main{padding-left:14px;padding-right:14px}.hero{padding:26px 20px}.panel{padding:18px 16px}}
+@media(max-width:480px){.facts{grid-template-columns:1fr}.brow{grid-template-columns:90px 1fr 74px}.split{flex-wrap:wrap}.pick .btn{flex:1}}
+/* phones: keep Sign in / Sign out beside the sample badge so the header stays short */
+@media(max-width:480px){.topbar .spacer{display:none}.account{order:1;margin-left:auto}.topbar .seg{order:2}}
+/* Bengali: a font with the script, and no letter-spacing or capitals, which break joined letters */
+#lang{min-height:40px;min-width:68px}
+html:not([lang=bn]) .only-bn,html[lang=bn] .only-en{display:none}
+html[lang=bn] body{font-family:"Nirmala UI","Noto Sans Bengali","SolaimanLipi",Vrinda,sans-serif}
+html[lang=bn] *{letter-spacing:0!important;text-transform:none!important}
+html[lang=bn] h1{line-height:1.35!important}
+/* phones: language button beside the name; badge and sign-in share the next row */
+@media(max-width:480px){.topbar{column-gap:8px}.brand{flex:1 1 calc(100% - 80px);min-width:0;gap:8px}.brand strong{font-size:15px}#lang{min-width:60px;padding-left:8px;padding-right:8px}.topbar>.badge{order:1}.account{gap:6px}.account .btn{padding-left:10px;padding-right:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}a.fact:hover,a.kid:hover{transform:none}}
+</style>
+</head>
+<body>
+<button type="button" class="skip" id="skip">Skip to main content</button>
+<header>
+  <div class="wrap topbar">
+    <a class="brand" href="#overview">
+      <span class="logo" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 7c-2-2-5-2.5-8-2v13c3-.5 6 0 8 2 2-2 5-2.5 8-2V5c-3-.5-6 0-8 2zM12 7v13"/></svg></span>
+      <span><strong>Ad-Doha Yatim Foundation</strong><small>Sponsor a child's future</small></span>
+    </a>
+    <span class="badge warn">Sample view · fictitious data</span>
+    <span class="spacer"></span>
+    <button type="button" class="btn sm" id="lang" data-noi18n lang="bn">বাংলা</button>
+    <div class="seg" id="portal" aria-label="Choose portal" hidden></div>
+    <div class="account" id="account"></div>
+  </div>
+  <nav class="wrap" id="nav" aria-label="Pages"></nav>
+</header>
+<main id="app" tabindex="-1"></main>
+<footer>
+  <div class="wrap">
+    <div><b>Where the money goes</b>Funds are used only for education, food, clothes and medical needs.</div>
+    <div><b>How it is paid</b>Money is paid to the institution, not to individuals, and each payment has a receipt.</div>
+    <div><b>Child safety</b>Children's full names, addresses and contacts are never published.</div>
+  </div>
+  <div class="wrap"><div class="legal"><span>Ad-Doha Yatim Foundation · 2026</span><span>Sample site with fictitious data. No money is taken.</span></div></div>
+</footer>
+
+<script>
+const HEADS = ['Education','Food','Clothes','Medical'];
+const INST = {
+  noor:  ['Noor Hifz Madrasa','Gazipur'],
+  shapla:['Shapla Girls\' School','Mymensingh'],
+  padma: ['Padma School & College','Rajshahi'],
+  ilm:   ['Darul Ilm Madrasa','Sylhet']
+};
+// pay: [date, head index, amount]
+const KIDS = [
+ {id:'AD-001',name:'Abdullah R.',age:11,cls:'Class 5',inst:'noor',need:24000,funded:24000,dream:'Complete Hifz and become a teacher',att:94,res:[['1st term','A',6],['2nd term','A',4]],
+  pay:[['2026-01-12',0,3500],['2026-01-12',2,2500],['2026-03-05',0,4500],['2026-06-04',1,4500],['2026-09-03',0,4500],['2026-10-18',3,1500]],
+  up:[['2026-11-15','Finished memorising 18 para. Teacher reports steady revision.'],['2026-08-20','2nd term result: grade A, 4th in class.']]},
+ {id:'AD-002',name:'Fatema A.',age:14,cls:'Class 8',inst:'shapla',need:30000,funded:22500,dream:'Study medicine',att:97,res:[['Half-yearly','A+',2],['Pre-annual','A+',1]],
+  pay:[['2026-01-10',0,4500],['2026-02-08',0,6000],['2026-05-07',1,6000],['2026-08-06',0,6000]],
+  up:[['2026-10-30','Ranked 1st in the pre-annual test.'],['2026-07-12','Received new geometry box and reference books.']]},
+ {id:'AD-003',name:'Yusuf H.',age:9,cls:'Class 3',inst:'noor',need:20000,funded:8000,dream:'Become an imam',att:88,res:[['1st term','B',12],['2nd term','A-',9]],
+  pay:[['2026-01-15',0,2500],['2026-03-05',1,4000]],
+  up:[['2026-09-10','Reading has improved; now joins the evening revision group.']]},
+ {id:'AD-004',name:'Maryam S.',age:16,cls:'Class 10',inst:'shapla',need:42000,funded:42000,dream:'Become a software engineer',att:96,res:[['Pre-test','A+',3],['Test exam','A',5]],
+  pay:[['2026-01-09',0,7000],['2026-01-09',2,3000],['2026-02-08',0,9000],['2026-05-07',1,9000],['2026-08-06',0,9000],['2026-11-02',0,4500]],
+  up:[['2026-11-20','Passed the SSC test exam. Form fill-up fee paid.']]},
+ {id:'AD-005',name:'Ibrahim K.',age:13,cls:'Class 7',inst:'padma',need:28000,funded:7000,dream:'Join the civil service',att:91,res:[['Half-yearly','A-',14]],
+  pay:[['2026-01-20',0,3000],['2026-02-15',3,4000]],
+  up:[['2026-07-25','Half-yearly result: A-. Needs support in English.']]},
+ {id:'AD-006',name:'Aisha N.',age:8,cls:'Class 2',inst:'ilm',need:18000,funded:0,dream:'Become a doctor',att:93,res:[['2nd term','A',5]],
+  pay:[],
+  up:[['2026-11-01','Newly verified and enrolled in the programme. Waiting for a sponsor.']]},
+ {id:'AD-007',name:'Hamza M.',age:17,cls:'Class 11',inst:'padma',need:48000,funded:36000,dream:'Study accounting',att:89,res:[['Year-change','A',8]],
+  pay:[['2026-07-05',0,12000],['2026-07-05',0,8000],['2026-07-05',2,3000],['2026-10-04',1,9000]],
+  up:[['2026-10-28','Settled in at college; joined the debate club.']]},
+ {id:'AD-008',name:'Khadija T.',age:12,cls:'Class 6',inst:'ilm',need:26000,funded:19500,dream:'Become a teacher',att:95,res:[['1st term','A',3],['2nd term','A+',2]],
+  pay:[['2026-01-14',0,3500],['2026-01-14',2,2500],['2026-03-11',0,5000],['2026-06-10',1,5000]],
+  up:[['2026-09-18','2nd term: A+, 2nd in class.']]}
+];
+
+const sum = a => a.reduce((x,y)=>x+y,0);
+const tk = n => '৳' + n.toLocaleString('en-IN');
+const pct = (a,b) => b ? Math.round(a/b*100) : 0;
+const day = d => new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+// Private family record, shown in the admin portal only. All values are fictitious.
+const FAMILY = [
+  ['father',"Father's name"],['fjob',"Father's profession"],['fdeath',"Cause of father's death"],['addr','Address'],
+  ['mother',"Mother's name"],['mjob',"Mother's profession"],['sib','Siblings count'],['loc','Current location'],['district','Home district']
+];
+[
+  ['Late Karim R.','Day labourer','Road accident','Village A, Gazipur','Rahima B.','Tailoring',2,'Institution hostel'],
+  ['Late Salam A.','Farmer','Heart disease','Village B, Mymensingh','Nasima K.','Homemaker',1,'With mother'],
+  ['Late Habib H.','Rickshaw puller','Illness','Village C, Gazipur','Amena B.','Domestic worker',3,'Institution hostel'],
+  ['Late Sattar S.','Shop assistant','Stroke','Village D, Mymensingh','Jahanara P.','Garment worker',0,'With mother'],
+  ['Late Kader K.','Fisherman','Drowning','Village E, Rajshahi','Momena K.','Poultry rearing',2,'With uncle'],
+  ['Late Noman N.','Driver','Road accident','Village F, Sylhet','Salma B.','Homemaker',1,'With grandparents'],
+  ['Late Mannan M.','Carpenter','Cancer','Village G, Rajshahi','Rokeya B.','Tailoring',2,'College hostel'],
+  ['Late Taher T.','Small trader','Kidney disease','Village H, Sylhet','Shirin A.','School cook',1,'With mother']
+].forEach((row,i)=>KIDS[i].fam = Object.fromEntries(FAMILY.map(([key],j)=>[key,row[j] ?? row[3].split(', ')[1]])));
+
+const T = {};
+function recalc(){
+  KIDS.forEach(k => { k.paid = sum(k.pay.map(p=>p[2])); k.gap = k.need - k.funded;
+    k.status = k.gap===0 ? 'Fully funded' : k.funded===0 ? 'Needs sponsor' : 'Partly funded'; });
+  for (const key of ['need','funded','paid','gap']) T[key] = sum(KIDS.map(k=>k[key]));
+}
+recalc();
+const HELD0 = T.funded - T.paid;
+const TODAY = '2026-12-03';
+const kid = id => KIDS.find(k=>k.id===id);
+const clean = s => s.replace(/[<>&"']/g,'').trim();
+
+/* ---------- Accounts (SAMPLE ONLY) ----------
+   Everything here is readable by anyone who opens the file, so it protects nothing.
+   The live portal must check sign-in and permissions on the server and store only password hashes. */
+const ADMIN = {login:'admin@example.com', pw:'Admin#sample1'};
+// pw = password set by the donor; code = one-time sign-in code issued by an admin
+const SAMPLE_PW = 'Donor#sample1';
+const DONORS = ['R. Ahmed','M. Hasan','F. Sultana','A. Rahman','T. Akter','S. Karim','N. Begum'].map((name,i)=>({
+  id:'D-00'+(i+1), name, login:name.split(' ')[1].toLowerCase()+'@example.com',
+  pw:i===0?SAMPLE_PW:null, code:null, prefs:[true,true,false]
+}));
+let user = null;        // {role:'admin'} or {role:'donor', id}
+let mustChange = null;  // donor id who signed in with a code and has not set a password yet
+let viewing = DONORS[0].id; // whose donor portal an admin is looking at
+const donorById = id => DONORS.find(d=>d.id===id);
+const isAdmin = () => user?.role==='admin';
+const userName = () => !user ? '' : isAdmin() ? 'Admin' : donorById(user.id).name;
+const status = d => d.code ? 'Invited' : d.pw ? 'Active' : 'No sign-in yet';
+function newCode(){
+  const abc='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no look-alike characters
+  return [...crypto.getRandomValues(new Uint8Array(8))].map(n=>abc[n%abc.length]).join('');
+}
+// mobile numbers are compared without spaces or hyphens, emails without case
+const normLogin = s => { const v=s.trim().toLowerCase(); return v.includes('@') ? v : v.replace(/[\s-]/g,''); };
+const passwordProblem = (p,again) => p.length<8 || !/[A-Za-z]/.test(p) || !/\d/.test(p) ? 'Use at least 8 characters, with a letter and a number.'
+  : p!==again ? 'The two new passwords do not match.' : '';
+
+// Donations. 'Pending' ones do not count until an admin verifies them.
+const ME = 'R. Ahmed';
+const DONATIONS = [
+  {no:'DN-0143',date:'2026-12-02',donor:'S. Karim',kid:'AD-006',amt:6000,type:'Sadaqah',via:'Bank transfer',status:'Pending'},
+  {no:'DN-0142',date:'2026-12-01',donor:'N. Begum',kid:'AD-005',amt:2500,type:'Zakat',via:'bKash',status:'Pending'},
+  ...[11,10,9,8,7,6,5,4,3,2,1].map(m=>({no:'DN-0'+(120+m),date:`2026-${String(m).padStart(2,'0')}-05`,donor:ME,kid:'AD-002',amt:1500,type:'Sadaqah',via:'bKash',status:'Verified'})),
+  {no:'DN-0119',date:'2026-03-20',donor:ME,kid:'AD-003',amt:5000,type:'Zakat',via:'Bangla QR',status:'Verified'},
+  // other donors, so that each child's verified donations add up to the amount funded
+  ...[['M. Hasan','AD-001',24000],['F. Sultana','AD-002',6000],['A. Rahman','AD-003',3000],['F. Sultana','AD-004',42000],
+      ['A. Rahman','AD-005',7000],['M. Hasan','AD-007',36000],['T. Akter','AD-008',19500]]
+    .map(([donor,kid,amt],i)=>({no:'DN-010'+(i+1),date:'2026-01-0'+(i+1),donor,kid,amt,type:'Sadaqah',via:'Bank transfer',status:'Verified'}))
+].sort((a,b)=>b.date.localeCompare(a.date));
+// donations belong to an account by id, so two donors with the same name never see each other's
+DONATIONS.forEach(d => d.did = DONORS.find(x=>x.name===d.donor)?.id ?? null);
+// Updates sent by institutions, waiting for admin approval
+const QUEUE = [
+  {kid:'AD-003',text:'Annual exam finished. Attendance has improved this term.'},
+  {kid:'AD-007',text:'Class test average rose. Needs two reference books for next session.'}
+];
+const LEDGER = KIDS.flatMap(k => k.pay.map(p=>({date:p[0],head:p[1],amt:p[2],kid:k})))
+  .sort((a,b)=>b.date.localeCompare(a.date))
+  .map((r,i,a)=>({...r, rcpt:'RC-26'+String(a.length-i).padStart(3,'0')}));
+
+const ICONS = {
+  home:'M3 11l9-8 9 8M5 9.5V21h14V9.5',
+  users:'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-1a4 4 0 0 0-3-3.9M16 4.1a3.5 3.5 0 0 1 0 6.8',
+  heart:'M12 20.5S3.5 15 3.5 8.8A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.7-8.5 11.7z',
+  shield:'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4',
+  grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  list:'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+  sliders:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
+  wallet:'M4 7h14a2 2 0 0 1 2 2v9H4a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h12M16 13.5h.01',
+  check:'M20 6L9 17l-5-5',
+  bell:'M6 16v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21h4',
+  clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  userplus:'M15 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M19 8v6M16 11h6'
+};
+const icon = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+const ini = n => n.split(' ').map(w=>w[0]).join('');
+const badge = s => `<span class="badge ${s==='Fully funded'?'ok':s==='Needs sponsor'?'bad':'warn'}">${s}</span>`;
+const meter = (v,max) => `<div class="bar"><i style="width:${pct(v,max)}%;background:var(--accent)"></i></div>`;
+const card = k => `<a class="kid" href="#y/${k.id}">
+  <div class="top"><div class="av">${ini(k.name)}</div><div><div class="name">${k.name}</div><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
+  <div class="note">${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
+  ${meter(k.funded,k.need)}
+  <div class="figs"><span><b>${tk(k.funded)}</b> of ${tk(k.need)}</span><b>${pct(k.funded,k.need)}%</b></div>
+  <div class="row between">${badge(k.status)}<span class="go" style="margin:0">View profile →</span></div></a>`;
+const bars = rows => { const m = Math.max(...rows.map(r=>r[1]),1);
+  return rows.map(r=>`<div class="brow"><span>${r[0]}</span><div class="bar"><i style="width:${r[1]/m*100}%;background:var(--accent);border-radius:3px"></i></div><span>${tk(r[1])}</span></div>`).join(''); };
+const ledger = (rows, withKid) => rows.length ? `<div class="tw"><table><tr><th>Date</th><th>Receipt</th>${withKid?'<th>Yatim</th><th>Institution</th>':''}<th>Purpose</th><th class="r">Amount</th></tr>${
+  rows.map(r=>`<tr><td>${day(r.date)}</td><td>${r.rcpt}</td>${withKid?`<td><a href="#y/${r.kid.id}">${r.kid.name}</a></td><td>${INST[r.kid.inst][0]}</td>`:''}<td>${HEADS[r.head]}</td><td class="r">${tk(r.amt)}</td></tr>`).join('')}</table></div>`
+  : '<div class="note">No payments yet.</div>';
+
+function chart(){
+  // cumulative: donations received vs paid to institutions, Jan–Nov 2026
+  const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  const spent=months.map((_,i)=>sum(LEDGER.filter(r=>+r.date.slice(5,7)<=i+1).map(r=>r.amt)));
+  // received = paid out + balance in hand, so it can never fall below payments
+  const got=spent.map((v,i)=>i===11?T.funded:v+Math.round(HELD0*(i+3)/13));
+  const top=Math.ceil(T.funded/50000)*50000; // round axis steps instead of odd fractions of the total
+  const x=i=>40+i*42, y=v=>150-v/top*130;
+  const line=(d,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${d.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+  return `<svg class="chart" viewBox="0 0 520 172" role="img" aria-label="Donations received and paid out by month">
+   <polygon fill="rgba(52,211,153,.12)" points="${x(0)},${y(0)} ${spent.map((v,i)=>x(i)+','+y(v)).join(' ')} ${x(11)},${y(0)}"/>
+   ${Array.from({length:top/50000+1},(_,i)=>i*50000).map(v=>`<line x1="40" x2="500" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${v/1000}K</text>`).join('')}
+   ${line(got,'var(--ink)')}${line(spent,'var(--accent)')}
+   ${months.map((m,i)=>`<text x="${x(i)}" y="168" text-anchor="middle">${m}</text>`).join('')}</svg>
+   <div class="note"><span style="color:var(--ink)">━</span> Received &nbsp; <span style="color:var(--accent)">━</span> Paid to institutions (cumulative)</div>`;
+}
+
+function overview(){
+  const need=KIDS.filter(k=>k.gap>0).sort((a,b)=>b.gap/b.need-a.gap/a.need);
+  return `<section class="hero">
+    <div><span class="label">Education · Food · Clothes · Medical</span>
+      <h1>Help an orphan child keep learning.</h1>
+      <p>Support education, food, clothes and medical needs, and follow each child's progress through the year.</p>
+      <div class="row"><a class="btn primary" href="#donate">${icon('heart')}Donate Now</a><a class="btn" href="#yatims">${icon('users')}Meet the children</a></div>
+      <ul class="trust"><li>${icon('shield')}Verified by each institution</li><li>${icon('wallet')}Paid to institutions only</li><li>${icon('check')}A receipt for every payment</li></ul></div>
+    <div class="ring" style="--p:${pct(T.funded,T.need)}" role="img" aria-label="${pct(T.funded,T.need)}% of this year's need is funded"><div><b>${pct(T.funded,T.need)}%</b><span>funded for 2026</span></div></div>
+  </section>
+  <section class="two">
+    <div class="panel"><div class="label">Support fund · session 2026</div>
+      <div class="big">${tk(T.funded)}<small>raised</small></div>
+      <p class="lede"><span class="only-en"><b>${pct(T.funded,T.need)}%</b> of the ${tk(T.need)} needed for <b>${KIDS.length} yatims</b> at ${Object.keys(INST).length} institutions. <b>${tk(T.gap)}</b> is still to be raised.</span><span class="only-bn">${Object.keys(INST).length}টি প্রতিষ্ঠানের <b>${KIDS.length} জন ইয়াতিমের</b> জন্য প্রয়োজনীয় ${tk(T.need)}-এর <b>${pct(T.funded,T.need)}%</b> সংগ্রহ হয়েছে। আরও <b>${tk(T.gap)}</b> সংগ্রহ করা বাকি।</span></p>
+      <div class="bar"><i style="width:${pct(T.paid,T.need)}%;background:var(--accent)"></i><i style="width:${pct(T.funded-T.paid,T.need)}%;background:var(--grey)"></i></div>
+      <div class="split"><div><b>${tk(T.paid)}</b>Paid to institutions</div><div><b>${tk(T.funded-T.paid)}</b>Held for upcoming fees</div><div style="text-align:right"><b>${tk(T.gap)}</b>Still needed</div></div>
+      <div style="margin-top:18px">${chart()}</div>
+    </div>
+    <div class="panel"><div class="label">Where to help</div><h2>Choose how you give</h2>
+      <div class="facts">
+        <a class="fact" href="#yatims/Needs sponsor"><span class="tile">${icon('users')}</span><div class="n">${KIDS.filter(k=>k.status==='Needs sponsor').length}</div>waiting for a first sponsor<div class="go">See profile →</div></a>
+        <a class="fact" href="#yatims/Partly funded"><span class="tile">${icon('clock')}</span><div class="n">${KIDS.filter(k=>k.status==='Partly funded').length}</div>partly funded<div class="go">Close the gap →</div></a>
+        <a class="fact" href="#donate"><span class="tile">${icon('heart')}</span><div class="n">${tk(Math.round(T.need/KIDS.length/12))}</div>average cost per child per month<div class="go">Donate →</div></a>
+        <a class="fact" href="#transparency"><span class="tile">${icon('shield')}</span><div class="n">${LEDGER.length}</div>receipted payments in 2026<div class="go">See the ledger →</div></a>
+      </div>
+    </div></section>
+  <section class="panel"><div class="label">Most urgent</div><h2>These children need your support</h2><div class="cards">${need.slice(0,4).map(card).join('')}</div></section>`;
+}
+
+function directory(preset){
+  const group=(title,key,vals)=>`<h5>${title}</h5>`+vals.map(([v,t])=>`<label><input type="checkbox" data-k="${key}" value="${v}" ${v===preset?'checked':''}>${t}<span>${KIDS.filter(k=>k[key]===v).length}</span></label>`).join('');
+  return `<section class="explore"><aside class="panel side" id="filters">
+    ${group('Funding status','status',['Needs sponsor','Partly funded','Fully funded'].map(s=>[s,s]))}
+    ${group('Institution','inst',Object.entries(INST).map(([v,i])=>[v,i[0]]))}
+    </aside><div><div class="note" id="count" style="margin-bottom:8px"></div><div class="cards" id="list"></div></div></section>`;
+}
+function applyFilters(){
+  const on={}; document.querySelectorAll('#filters input:checked').forEach(c=>(on[c.dataset.k]??=[]).push(c.value));
+  const list=KIDS.filter(k=>Object.entries(on).every(([key,v])=>v.includes(k[key])));
+  document.getElementById('list').innerHTML=list.map(card).join('')||'<div class="note">No profile matches these filters.</div>';
+  document.getElementById('count').textContent=`${list.length} of ${KIDS.length} profiles`;
+}
+
+function profile(id){
+  const k=KIDS.find(x=>x.id===id); if(!k) return '<div class="panel">Profile not found.</div>';
+  return `<a class="note" href="#yatims">← All profiles</a>
+  <section class="panel"><div class="row between"><div class="row"><div class="av lg">${ini(k.name)}</div>
+      <div><h1 style="margin:0;font-size:24px">${k.name}</h1><div class="note">${k.id} · age ${k.age} · ${k.cls} · ${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
+      <div style="margin-top:6px">${badge(k.status)} <span class="badge ok">Verified by institution</span></div></div></div>
+    ${k.gap?`<a class="btn primary" href="#donate/${k.id}">Sponsor ${k.name.split(' ')[0]}</a>`:''}</div></section>
+  ${isAdmin()&&portal==='admin'?`<section class="panel"><div class="label">Family and residence · admin only</div><h2>Private record</h2><div class="cards">${
+    FAMILY.map(([key,label])=>`<div class="fact"><div class="note">${label}</div>${k.fam[key]}</div>`).join('')}</div></section>`:''}
+  <section class="two">
+    <div class="panel"><div class="label">2026 budget</div><div class="big" style="font-size:44px">${tk(k.funded)}<small>of ${tk(k.need)}</small></div>
+      <div style="margin:12px 0">${meter(k.funded,k.need)}</div>
+      <div class="split"><div><b>${tk(k.paid)}</b>Paid out</div><div><b>${tk(k.funded-k.paid)}</b>In hand</div><div style="text-align:right"><b>${tk(k.gap)}</b>Needed</div></div>
+      <div style="margin-top:16px">${bars(HEADS.map((h,i)=>[h,sum(k.pay.filter(p=>p[1]===i).map(p=>p[2]))]))}</div></div>
+    <div class="panel"><div class="label">Latest news</div><h2>Updates for donors</h2>
+      <div class="timeline">${k.up.map(u=>`<div class="ev"><div class="d">${day(u[0])}</div>${u[1]}</div>`).join('')}</div>
+      <div class="note">Dream: ${k.dream}</div></div>
+  </section>
+  <section class="two">
+    <div class="panel"><div class="label">Study progress</div>${k.res.length?`<h2>Attendance ${k.att}%</h2>
+      <table><tr><th>Exam</th><th>Grade</th><th class="r">Class position</th></tr>${k.res.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="r">${r[2]}</td></tr>`).join('')}</table>`:'<h2>No results yet</h2>'}</div>
+    <div class="panel"><div class="label">Receipts</div><h2>Payments for this child</h2>${ledger(LEDGER.filter(r=>r.kid===k),false)}</div>
+  </section>`;
+}
+
+function donate(id){
+  return `<section class="two">
+    <div class="panel"><div class="label">Donate</div><h2>Support a child</h2>
+      <div class="field"><div>Give to</div><select id="who" aria-label="Give to"><option value="">Where most needed (general fund)</option>${KIDS.filter(k=>k.gap).map(k=>`<option value="${k.id}" ${k.id===id?'selected':''}>${k.name} (${k.id}) · ${tk(k.gap)} needed</option>`).join('')}</select></div>
+      <div class="field"><div>Fund type</div><div class="row pick" role="group" aria-label="Fund type"><button class="btn on" aria-pressed="true" data-v="Sadaqah">Sadaqah</button><button class="btn" aria-pressed="false" data-v="Zakat">Zakat</button><button class="btn" aria-pressed="false" data-v="General">General</button></div></div>
+      <div class="field"><div>Pay by</div><div class="row pick" role="group" aria-label="Pay by"><button class="btn on" aria-pressed="true" data-v="bKash">bKash</button><button class="btn" aria-pressed="false" data-v="Nagad">Nagad</button><button class="btn" aria-pressed="false" data-v="Bangla QR">Bangla QR</button><button class="btn" aria-pressed="false" data-v="Bank transfer">Bank transfer</button></div></div>
+      <button class="btn primary" id="give">Continue to payment</button><div class="note" style="margin-top:12px">${
+        user?.role==='donor' ? `Giving as ${userName()}. It will appear in your portal.` : isAdmin() ? 'Signed in as admin: this is recorded as a guest donation.' : 'You are giving as a guest. <a href="#login"><b>Sign in</b></a> or <a href="#signup"><b>create an account</b></a> to keep it in your history.'}</div><div id="msg" role="status"></div></div>
+    <div class="panel"><div class="label">What happens next</div><h2>You can follow your money</h2>
+      <div class="timeline">
+        <div class="ev"><b>You donate</b><div class="note">A receipt is sent by SMS or email.</div></div>
+        <div class="ev"><b>Foundation pays the institution</b><div class="note">Education, food, clothes and medical needs only.</div></div>
+        <div class="ev"><b>Receipt is posted</b><div class="note">It appears on the child's profile and in the public ledger.</div></div>
+        <div class="ev"><b>You get updates</b><div class="note">Results and news each term.</div></div>
+      </div></div></section>`;
+}
+
+const PER_PAGE = 5;
+// the public and admin ledgers each keep their own page
+const ledgerPage = {public:1, admin:1};
+const SIZES = [PER_PAGE,10,20,50];
+const ledgerSize = {public:PER_PAGE, admin:PER_PAGE}; // 0 = all rows
+function pagedLedger(view){
+  const all = ledgerSize[view]===0, size = all ? Math.max(LEDGER.length,1) : ledgerSize[view];
+  const pages = Math.max(1, Math.ceil(LEDGER.length/size));
+  const page = ledgerPage[view] = Math.min(Math.max(ledgerPage[view],1), pages);
+  const start = (page-1)*size, rows = LEDGER.slice(start, start+size);
+  const tools = LEDGER.length<=PER_PAGE ? '' : `<div class="pager tools"><label>Rows per page<select id="${view}-size" data-size="${view}">${
+    [...SIZES,0].map(n=>`<option value="${n}" ${n===ledgerSize[view]?'selected':''}>${n||'All'}</option>`).join('')}</select></label>
+    <button type="button" class="btn" id="${view}-all" data-all="${view}">${all?'Show 5 rows':`View all ${LEDGER.length}`}</button></div>`;
+  const btn = (n,text,extra) => `<button type="button" class="btn${n===page&&!extra?' on':''}" data-pg="${n}" data-view="${view}" ${extra||(n===page?'aria-current="page"':`aria-label="Page ${n}"`)}>${text}</button>`;
+  return tools + ledger(rows,true) + (LEDGER.length<=PER_PAGE ? '' : `<div class="pager"><span class="note" role="status">Showing ${start+1}–${start+rows.length} of ${LEDGER.length} payments</span>
+    ${pages<2 ? '' : `<nav aria-label="Ledger pages">${btn(page-1,'Previous',page===1?'disabled':'aria-label="Previous page"')}${
+    Array.from({length:pages},(_,i)=>btn(i+1,i+1)).join('')}${btn(page+1,'Next',page===pages?'disabled':'aria-label="Next page"')}</nav>`}</div>`);
+}
+function setLedgerSize(view,size,focusId){
+  ledgerSize[view]=size; ledgerPage[view]=1;
+  document.getElementById(view+'-ledger').innerHTML=pagedLedger(view);
+  document.getElementById(focusId).focus({preventScroll:true});
+}
+
+function transparency(){
+  return `<section class="two">
+    <div class="panel"><div class="label">Spending by purpose</div><h2>${tk(T.paid)} paid in 2026</h2>${bars(HEADS.map((h,i)=>[h,sum(LEDGER.filter(r=>r.head===i).map(r=>r.amt))]))}</div>
+    <div class="panel"><div class="label">Institutions</div><h2>Where the children study</h2><div class="tw"><table><tr><th>Institution</th><th class="r">Yatims</th><th class="r">Paid</th><th class="r">Needed</th></tr>${
+      Object.entries(INST).map(([v,i])=>{const l=KIDS.filter(k=>k.inst===v);return `<tr><td>${i[0]}</td><td class="r">${l.length}</td><td class="r">${tk(sum(l.map(k=>k.paid)))}</td><td class="r">${tk(sum(l.map(k=>k.gap)))}</td></tr>`}).join('')}</table></div></div></section>
+  <section class="panel"><div class="label">Public ledger</div><h2>Every payment, with receipt number</h2><div id="public-ledger">${pagedLedger('public')}</div></section>`;
+}
+
+/* ---------- Donor portal ---------- */
+const donationTable = (rows, admin) => `<div class="tw"><table><tr><th>Date</th><th>No.</th>${admin?'<th>Donor</th>':''}<th>For</th><th>Fund</th><th>Method</th><th class="r">Amount</th><th>Status</th><th></th></tr>${
+  rows.map(d=>`<tr><td>${day(d.date)}</td><td>${d.no}</td>${admin?`<td>${d.donor}</td>`:''}<td>${d.kid?`<a href="#y/${d.kid}">${kid(d.kid).name}</a>`:'Where most needed'}</td><td>${d.type}</td><td>${d.via}</td><td class="r">${d.amt!=null?tk(d.amt):admin&&d.status==='Pending'?`<input type="number" id="amt-${d.no}" min="1" placeholder="Received" aria-label="Amount received for ${d.no}" style="width:110px;padding:3px 8px">`:d.status==='Pending'?'<span class="note">To be confirmed</span>':'—'}</td>
+  <td><span class="badge ${d.status==='Verified'?'ok':d.status==='Rejected'?'bad':'warn'}">${d.status}</span></td>
+  <td>${admin&&d.status==='Pending'?`<button class="btn sm primary" data-act="verify" data-id="${d.no}">Verify</button> <button class="btn sm" data-act="reject" data-id="${d.no}">Reject</button>`:!admin&&d.status==='Verified'?'<button class="btn sm" data-act="receipt">Receipt</button>':''}</td></tr>`).join('')}</table></div>`;
+const stat = (ic,n,t,href) => `<${href?`a href="${href}"`:'div'} class="fact"><span class="tile">${icon(ic)}</span><div class="n">${n}</div>${t}</${href?'a':'div'}>`;
+
+// A donor sees only their own records. An admin can look at any donor's portal, read only.
+function myPortal(sub){
+  const me = donorById(isAdmin() ? viewing : user.id), ro = isAdmin();
+  const picker = ro ? `<section class="panel"><div class="stack" style="margin:0"><label>Viewing the portal of<select id="viewdonor">${
+    DONORS.map(d=>`<option value="${d.id}" ${d===me?'selected':''}>${d.name} (${d.id})</option>`).join('')}</select></label></div><div class="note">Admin view, read only.</div></section>` : '';
+  const mine = DONATIONS.filter(d=>d.did===me.id), ok = mine.filter(d=>d.status==='Verified');
+  const kids = [...new Set(ok.map(d=>d.kid).filter(Boolean))].map(kid);
+  if(sub==='donations') return picker+`<section class="panel"><div class="label">Donations</div><h2>History and receipts</h2>${mine.length?donationTable(mine,false):'<div class="note">No donations yet.</div>'}<div id="msg" role="status"></div></section>`;
+  if(sub==='settings') return picker+`<section class="two">
+    <div class="panel"><div class="label">Notifications and privacy</div><h2>How should we update you?</h2>
+    ${[['Email me each term with results','Results and attendance after each term.'],
+       ['SMS when a payment is made for my child','A message when money is paid to the institution.'],
+       ['Show my name as "Anonymous" in public lists','Your name is not shown with your gifts.']]
+      .map(([t,d],i)=>`<label class="pref"><div><b>${t}</b><span>${d}</span></div><input type="checkbox" role="switch" ${me.prefs[i]?'checked':''} ${ro?'disabled':''}></label>`).join('')}
+    ${ro?'':`<button class="btn primary" data-act="prefs" style="margin-top:12px">${icon('check')}Save changes</button>`}<div id="msg" role="status"></div></div>
+    <div class="panel"><div class="label">Account</div><h2>${me.name}</h2>
+      <dl><div><dt>Sign-in ID</dt><dd data-noi18n>${me.login}</dd></div>
+      <div><dt>Children supported</dt><dd>${kids.length}</dd></div>
+      <div><dt>Given in 2026</dt><dd>${tk(sum(ok.map(d=>d.amt)))}</dd></div>
+      <div><dt>Verified donations</dt><dd>${ok.length}</dd></div></dl></div>
+  </section>${ro?'':`<section class="panel"><div class="label">Security</div><h2>Change password</h2>
+    <form id="changeform" novalidate><div class="form">
+      <label>Current password<input type="password" id="c-old" autocomplete="current-password"></label>
+      <label>New password<input type="password" id="c-new" autocomplete="new-password"></label>
+      <label>New password again<input type="password" id="c-again" autocomplete="new-password"></label></div>
+      <button class="btn primary">Change password</button><div id="pwmsg" class="note" role="alert" style="margin-top:10px"></div></form></section>`}`;
+  if(!mine.length) return picker+'<section class="panel"><div class="label">Welcome</div><h2>No donations yet</h2><p class="lede">After a donation is verified, the child and their news appear here.</p><div class="row"><a class="btn primary" href="#donate">Donate Now</a><a class="btn" href="#yatims">Meet the children</a></div></section>';
+  const news = kids.flatMap(k=>k.up.map(u=>({k,d:u[0],t:u[1]}))).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,4);
+  return picker+`<section class="stats" aria-label="Support in 2026">
+      ${stat('wallet',tk(sum(ok.map(d=>d.amt))),'given this year','#my/donations')}
+      ${stat('users',kids.length,ro?'children supported':'children you support')}
+      ${stat('heart',tk(sum(ok.filter(d=>d.type==='Zakat').map(d=>d.amt))),'of it as Zakat')}</section>
+    <section class="two"><div class="panel"><div class="label">My children</div><h2>Follow their progress</h2><div class="cards">${kids.map(card).join('')}</div></div>
+      <div class="panel"><div class="label">Recent news</div><h2>From your children</h2><div class="timeline">${news.map(n=>`<div class="ev"><div class="d">${day(n.d)} · <a href="#y/${n.k.id}">${n.k.name}</a></div>${n.t}</div>`).join('')}</div></div></section>`;
+}
+
+/* ---------- Admin portal ---------- */
+// Monthly cost is the yearly need over 12. Fund available is money received but not yet paid out.
+function yatimTable(){
+  return `<div class="tw"><table><tr><th>ID</th><th>Name</th><th class="r">Age</th><th>Home District</th><th>Class</th><th>Institution</th><th class="r">Monthly Cost</th><th class="r">Fund Available (#Months)</th><th>Donator</th></tr>${
+    KIDS.map(k=>{
+      const monthly=k.need/12, inHand=k.funded-k.paid;
+      const donors=[...new Set(DONATIONS.filter(d=>d.kid===k.id&&d.status==='Verified').map(d=>d.donor))];
+      return `<tr><td>${k.id}</td><td><a href="#y/${k.id}">${k.name}</a></td><td class="r">${k.age}</td><td>${k.fam.district}</td><td>${k.cls}</td><td>${INST[k.inst][0]}</td><td class="r">${tk(Math.round(monthly))}</td><td class="r">${(inHand/monthly).toFixed(1)} <span class="note">(${tk(inHand)})</span></td><td>${donors.join(', ')||'<span class="note">No donor yet</span>'}</td></tr>`;
+    }).join('')}</table></div>`;
+}
+const options = list => list.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+const note = () => `<div id="msg" role="status">${flash}</div>`;
+let flash = '';
+
+function adminPortal(sub){
+  const pending = DONATIONS.filter(d=>d.status==='Pending');
+  if(sub==='yatims') return `<section class="panel"><div class="label">Register</div><h2>Add a yatim</h2>
+      <div class="form">
+        <label>First name and initial<input type="text" id="n-name" maxlength="30"></label>
+        <label>Age<input type="number" id="n-age" min="4" max="22"></label>
+        <label>Class<input type="text" id="n-cls" maxlength="12" placeholder="Class 4"></label>
+        <label>Institution<select id="n-inst">${options(Object.entries(INST).map(([v,i])=>[v,i[0]]))}</select></label>
+        <label>Yearly need (BDT)<input type="number" id="n-need" min="1000"></label>
+      </div>
+      <div class="label" style="margin-top:16px">Family and residence</div>
+      <div class="note" style="margin-bottom:8px">Visible to admins only. Never shown on the public site or donor portal.</div>
+      <div class="form">${FAMILY.map(([key,label])=>`<label>${label}<input id="n-${key}" ${key==='sib'?'type="number" min="0" max="20"':`type="text" maxlength="${key==='addr'?150:60}"`}></label>`).join('')}</div>
+      <label class="check"><input type="checkbox" id="n-consent">Guardian consent and institution verification are on file</label>
+      <button class="btn primary" data-act="addkid">Add profile</button>${note()}</section>
+    <section class="panel"><div class="label">All profiles</div><h2>${KIDS.length} yatims</h2>${yatimTable()}</section>`;
+  if(sub==='donors') return `<section class="panel"><div class="label">Register</div><h2>Add a donor</h2>
+      <form id="donorform" novalidate><div class="form">
+        <label>Full name<input type="text" id="d-name" maxlength="60" autocomplete="off"></label>
+        <label>Mobile number or email<input type="text" id="d-login" maxlength="80" autocomplete="off"></label></div>
+        <button class="btn primary">${icon('userplus')}Add donor and create code</button></form>${note()}</section>
+    <section class="panel"><div class="label">Accounts</div><h2>${DONORS.length} donors</h2><div class="tw"><table><tr><th>ID</th><th>Name</th><th>Sign-in ID</th><th>Sign-in</th><th>Added by</th><th class="r">Verified gifts</th><th></th></tr>${
+      DONORS.map(d=>`<tr><td>${d.id}</td><td data-noi18n>${d.name}</td><td data-noi18n>${d.login}</td><td><span class="badge ${d.code?'warn':d.pw?'ok':'bad'}">${status(d)}</span></td><td>${d.self?'Self sign-up':'Admin'}</td>
+        <td class="r">${tk(sum(DONATIONS.filter(x=>x.did===d.id&&x.status==='Verified').map(x=>x.amt)))}</td>
+        <td><button class="btn sm" data-act="newcode" data-id="${d.id}">${d.pw?'Reset with new code':d.code?'New code':'Create code'}</button></td></tr>`).join('')}</table></div></section>`;
+  if(sub==='donations') return `<section class="panel"><div class="label">Donations</div><h2>${pending.length} waiting for verification</h2>
+    <div class="note">Check the money has arrived before you verify. Only verified donations are counted.</div>${note()}${donationTable(DONATIONS,true)}</section>`;
+  if(sub==='payments'){ const due = KIDS.filter(k=>k.funded>k.paid);
+    return `<section class="panel"><div class="label">Pay an institution</div><h2>Record a payment</h2>${due.length?`
+      <div class="form">
+        <label>Yatim (balance in hand)<select id="p-kid">${options(due.map(k=>[k.id,`${k.name} · ${tk(k.funded-k.paid)}`]))}</select></label>
+        <label>Purpose<select id="p-head">${options(HEADS.map((h,i)=>[i,h]))}</select></label>
+        <label>Amount (BDT)<input type="number" id="p-amt" min="1"></label>
+        <label>Receipt scan<input type="text" placeholder="Upload in live portal" disabled></label>
+      </div><button class="btn primary" data-act="pay">Record payment</button>`:'<div class="note">No balance is waiting to be paid out.</div>'}${note()}</section>
+    <section class="panel"><div class="label">Ledger</div><h2>Payments to institutions</h2><div id="admin-ledger">${pagedLedger('admin')}</div></section>`; }
+  if(sub==='updates') return `<section class="panel"><div class="label">Approvals</div><h2>${QUEUE.length} updates from institutions</h2>${note()}${
+    QUEUE.map((q,i)=>`<div class="fact" style="margin-top:10px"><div class="note">${kid(q.kid).name} · ${INST[kid(q.kid).inst][0]}</div>${q.text}
+      <div style="margin-top:8px"><button class="btn sm primary" data-act="approve" data-id="${i}">Publish</button> <button class="btn sm" data-act="discard" data-id="${i}">Discard</button></div></div>`).join('')||'<div class="note">Nothing is waiting.</div>'}</section>`;
+  return `<section class="stats" aria-label="Needs your action">
+      ${stat('bell',pending.length,'donations to verify','#admin/donations')}
+      ${stat('list',QUEUE.length,'updates to approve','#admin/updates')}
+      ${stat('wallet',tk(T.funded-T.paid),'in hand, to pay institutions','#admin/payments')}
+      ${stat('users',KIDS.filter(k=>k.status==='Needs sponsor').length,'yatims without a sponsor','#admin/yatims')}</section>
+    <section class="two"><div class="panel"><div class="label">Fund position</div><h2>${tk(T.funded)} raised of ${tk(T.need)}</h2>${chart()}</div>
+      <div class="panel"><div class="label">Funding gap</div><h2>By institution</h2>${bars(Object.entries(INST).map(([v,i])=>[i[0],sum(KIDS.filter(k=>k.inst===v).map(k=>k.gap))]))}</div></section>`;
+}
+
+/* ---------- Actions (kept in memory only; reload resets) ---------- */
+const val = id => document.getElementById(id).value;
+const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','newcode'];
+// the code is shown once; give it to the donor privately
+const codeNotice = (d,code) => `Sign-in code for ${d.name} (<span data-noi18n>${d.login}</span>):<br><span class="code" data-noi18n>${code}</span><br>Give it to the donor privately. It is shown only once and works until they set a password.`;
+function act(name,id){
+  // every action checks the role itself, not just the page that shows its button
+  if(ADMIN_ACTS.includes(name) && !isAdmin()) return;
+  if(!user) return;
+  if(name==='receipt') return document.getElementById('msg').textContent='Sample only: the live portal would download a PDF receipt.';
+  if(name==='prefs'){
+    if(user.role!=='donor') return;
+    donorById(user.id).prefs=[...document.querySelectorAll('.pref input')].map(c=>c.checked);
+    return document.getElementById('msg').textContent='Saved (sample only).';
+  }
+  if(name==='newcode'){
+    const d=donorById(id);
+    d.code=newCode(); d.pw=null; flash=codeNotice(d,d.code);
+  }
+  if(name==='verify'||name==='reject'){
+    const d=DONATIONS.find(x=>x.no===id);
+    if(name==='reject'){ d.status='Rejected'; flash=`${d.no} rejected.`; }
+    else {
+      const k = d.kid ? kid(d.kid) : [...KIDS].sort((a,b)=>b.gap-a.gap)[0];
+      // donations made on the portal carry no amount: the admin enters what actually arrived
+      const amt = d.amt ?? Number(val('amt-'+d.no));
+      if(!Number.isInteger(amt)||amt<1) flash=`Enter the amount received for ${d.no}, then verify.`;
+      else if(amt>k.gap) flash=`${k.name} needs only ${tk(k.gap)}. Reject this one or arrange a transfer with the donor.`;
+      else { d.amt=amt; d.kid=k.id; d.status='Verified'; k.funded+=amt; flash=`${d.no} verified for ${k.name}: ${tk(amt)} added`; }
+    }
+  }
+  if(name==='approve'||name==='discard'){
+    const [q]=QUEUE.splice(+id,1);
+    if(name==='approve') kid(q.kid).up.unshift([TODAY,q.text]);
+    flash = name==='approve' ? `Published on ${kid(q.kid).name}'s profile.` : 'Update discarded.';
+  }
+  if(name==='pay'){
+    const k=kid(val('p-kid')), amt=Number(val('p-amt')), head=Number(val('p-head'));
+    if(!Number.isInteger(amt)||amt<1||amt>k.funded-k.paid) flash=`Enter a whole amount from 1 to ${k.funded-k.paid}.`;
+    else {
+      k.pay.push([TODAY,head,amt]);
+      const rcpt='RC-26'+String(LEDGER.length+1).padStart(3,'0');
+      LEDGER.unshift({date:TODAY,head,amt,kid:k,rcpt}); ledgerPage.admin=1; flash=`${rcpt} recorded for ${k.name}: ${tk(amt)} paid`;
+    }
+  }
+  if(name==='addkid'){
+    const nm=clean(val('n-name')), cls=clean(val('n-cls')), age=Number(val('n-age')), need=Number(val('n-need'));
+    if(!nm||!cls||!(age>=4&&age<=22)||!Number.isInteger(need)||need<1000){ document.getElementById('msg').textContent='Fill in every field. Age 4–22, need at least ৳1,000.'; return; }
+    const fam=Object.fromEntries(FAMILY.map(([key])=>[key,clean(val('n-'+key))]));
+    const missing=FAMILY.find(([key])=>!fam[key]);
+    if(missing){ document.getElementById('msg').textContent=`Fill in ${missing[1]}. Write "Unknown" if it is not known.`; return; }
+    if(!(Number.isInteger(+fam.sib)&&+fam.sib>=0&&+fam.sib<=20)){ document.getElementById('msg').textContent='Siblings count must be a whole number from 0 to 20.'; return; }
+    if(!document.getElementById('n-consent').checked){ document.getElementById('msg').textContent='Consent and verification are required before a profile is added.'; return; }
+    const newId='AD-'+String(KIDS.length+1).padStart(3,'0');
+    KIDS.push({id:newId,fam,name:nm,age,cls,inst:val('n-inst'),need,funded:0,dream:'Not recorded yet',att:null,res:[],pay:[],up:[[TODAY,'Verified and enrolled in the programme. Waiting for a sponsor.']]});
+    flash=`${newId} added.`;
+  }
+  recalc(); render(true);
+}
+
+function addDonor(){
+  if(!isAdmin()) return;
+  const msg=document.getElementById('msg');
+  const name=clean(val('d-name')), login=normLogin(val('d-login'));
+  if(name.length<2) return msg.textContent="Enter the donor's name.";
+  const problem=loginProblem(login);
+  if(problem) return msg.textContent=problem;
+  const d=createDonor(name,login); d.code=newCode();
+  flash=codeNotice(d,d.code); render(true);
+}
+// an ID that already has an account is refused, even one that has never signed in,
+// so nobody can sign up over another donor's history
+function loginProblem(login){
+  if(!/^01\d{9}$/.test(login) && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(login)) return 'Enter an 11-digit mobile number (01…) or an email address.';
+  if(login===ADMIN.login || DONORS.some(d=>d.login===login)) return 'That mobile number or email already has an account.';
+  return '';
+}
+function createDonor(name,login){
+  const d={id:'D-'+String(DONORS.length+1).padStart(3,'0'),name,login,pw:null,code:null,self:false,prefs:[true,true,false]};
+  DONORS.push(d); return d;
+}
+
+/* ---------- Sign up (donors only; admin accounts cannot be created here) ---------- */
+function signUpView(){
+  return `<section class="panel auth"><div class="label">New donor</div><h1 style="margin:4px 0;font-size:24px">Create your account</h1>
+    <div class="note">Follow the children you support and keep your donation history in one place.</div>
+    <form id="signupform" class="stack" novalidate>
+      <label>Full name<input type="text" id="u-name" maxlength="60" autocomplete="name"></label>
+      <label>Mobile number or email<input type="text" id="u-login" maxlength="80" autocomplete="username" autocapitalize="none"></label>
+      <label>Password<input type="password" id="u-new" autocomplete="new-password"></label>
+      <label>Password again<input type="password" id="u-again" autocomplete="new-password"></label>
+      <div class="note">At least 8 characters, with a letter and a number.</div>
+      <button class="btn primary">Create account</button><div id="msg" role="alert"></div></form>
+    <div class="note">Already have an account or a code? <a href="#login"><b>Sign in</b></a></div>
+    <div class="sample"><b>Sample only</b> · nothing is sent or saved, and a reload removes the account. Do not use a real password.</div></section>`;
+}
+function signUp(){
+  if(user) return;
+  const msg=document.getElementById('msg');
+  const name=clean(val('u-name')), login=normLogin(val('u-login')), p=val('u-new');
+  if(name.length<2) return msg.textContent='Enter your name.';
+  const problem=loginProblem(login) || passwordProblem(p,val('u-again'));
+  if(problem) return msg.textContent=problem;
+  const d=createDonor(name,login); d.pw=p; d.self=true;
+  user={role:'donor',id:d.id}; go('my');
+}
+
+/* ---------- Sign in and passwords ---------- */
+function signInView(){
+  return `<section class="panel auth"><div class="label">Donor and admin access</div><h1 style="margin:4px 0;font-size:24px">Sign in</h1>
+    <div class="note">First time? Enter the code the foundation gave you in place of a password.</div>
+    <form id="loginform" class="stack" novalidate>
+      <label>Mobile number or email<input type="text" id="l-id" autocomplete="username" autocapitalize="none"></label>
+      <label>Password or sign-in code<input type="password" id="l-pw" autocomplete="current-password"></label>
+      <button class="btn primary">Sign in</button><div id="msg" role="alert"></div></form>
+    <div class="note">New donor? <a href="#signup"><b>Create an account</b></a></div>
+    <div class="note">Forgot your password? Ask the foundation for a new code.</div>
+    <div class="sample"><b>Sample sign-ins</b> · not secure, for trying the screens
+      <dl><div><dt>Admin</dt><dd data-noi18n>${ADMIN.login} · ${ADMIN.pw}</dd></div>
+      <div><dt>Donor</dt><dd>${DONORS[0].login} · ${DONORS[0].pw===SAMPLE_PW?SAMPLE_PW:'password has since changed'}</dd></div></dl></div></section>`;
+}
+function setPasswordView(){
+  return `<section class="panel auth"><div class="label">First sign-in</div><h1 style="margin:4px 0;font-size:24px">Set your password</h1>
+    <div class="note">Welcome, ${donorById(mustChange).name}. Replace your code with a password only you know.</div>
+    <form id="setform" class="stack" novalidate>
+      <label>New password<input type="password" id="s-new" autocomplete="new-password"></label>
+      <label>New password again<input type="password" id="s-again" autocomplete="new-password"></label>
+      <div class="note">At least 8 characters, with a letter and a number.</div>
+      <button class="btn primary">Save password and continue</button><div id="msg" role="alert"></div></form></section>`;
+}
+const deniedView = () => '<section class="panel auth"><div class="label">Not allowed</div><h2>This page is for admins</h2><p class="lede">Your account does not have access to it.</p><a class="btn primary" href="#my">Go to my portal</a></section>';
+const go = h => location.hash==='#'+h ? render() : (location.hash=h);
+// stay on the page that asked for sign-in if the role allows it, otherwise go to that role's home
+function enter(){
+  const page=location.hash.slice(1).split('/')[0];
+  if(page==='my' || (page==='admin'&&isAdmin())) render(); else go(isAdmin()?'admin':'my');
+}
+function signIn(){
+  const id=normLogin(val('l-id')), secret=val('l-pw');
+  const fail=()=>document.getElementById('msg').textContent='Mobile number or email, or password, is not correct.';
+  mustChange=null;
+  if(!id||!secret) return fail();
+  if(id===ADMIN.login) return secret===ADMIN.pw ? (user={role:'admin'}, enter()) : fail();
+  const d=DONORS.find(x=>x.login===id);
+  // a code only leads to the set-password screen; the donor is not signed in yet
+  if(d?.code && secret.trim().toUpperCase()===d.code){ mustChange=d.id; return go('set-password'); }
+  if(d?.pw && secret===d.pw){ user={role:'donor',id:d.id}; return enter(); }
+  fail();
+}
+function setFirstPassword(){
+  const d=donorById(mustChange); if(!d?.code) return go('login');
+  const p=val('s-new'), problem=passwordProblem(p,val('s-again')) || (p.toUpperCase()===d.code?'Choose a password that is not the code.':'');
+  if(problem) return document.getElementById('msg').textContent=problem;
+  d.pw=p; d.code=null; mustChange=null; user={role:'donor',id:d.id}; go('my');
+}
+function changePassword(){
+  if(user?.role!=='donor') return;
+  const d=donorById(user.id), old=val('c-old'), p=val('c-new'), out=document.getElementById('pwmsg');
+  const problem = old!==d.pw ? 'Your current password is not correct.' : passwordProblem(p,val('c-again')) || (p===old?'The new password must differ from the current one.':'');
+  if(problem) return out.textContent=problem;
+  d.pw=p; document.getElementById('changeform').reset(); out.textContent='Password changed.';
+}
+function signOut(){ user=null; mustChange=null; portal='public'; viewing=DONORS[0].id; go('overview'); }
+
+/* ---------- Routing ---------- */
+const NAV = {
+  public:[['overview','Overview','home'],['yatims','Yatim profiles','users'],['donate','Donate','heart'],['transparency','Transparency','shield']],
+  my:[['my','My dashboard','grid'],['my/donations','My donations','list'],['my/settings','Settings','sliders'],['donate','Donate Now','heart']],
+  admin:[['admin','Dashboard','grid'],['admin/yatims','Yatims','users'],['admin/donors','Donors','userplus'],['admin/donations','Donations','heart'],['admin/payments','Payments','wallet'],['admin/updates','Updates','bell']]
+};
+// Page title and one-line purpose. The overview and child profiles have their own headers.
+const PAGES = {
+  yatims:['Yatim profiles','Verified by each institution. See progress and what is still needed.'],
+  donate:['Donate','Choose who to support and how to pay.'],
+  transparency:['Transparency','Where the money went, receipt by receipt.'],
+  my:['Donor portal','Giving in 2026 and the children supported.',true],
+  'my/donations':['Donations','Every gift, with receipts.',true],
+  'my/settings':['Settings','Notifications, account and password.'],
+  admin:['Dashboard',`Pending work as of ${day(TODAY)}.`],
+  'admin/yatims':['Yatims','Register children and review all profiles.'],
+  'admin/donors':['Donors','Add donors and issue their sign-in codes.'],
+  'admin/donations':['Donations','Verify money received before it counts.'],
+  'admin/payments':['Payments','Record money paid to institutions.'],
+  'admin/updates':['Updates','Approve news from institutions before donors see it.']
+};
+const pageHead = key => { const p = PAGES[key]; if(!p) return '';
+  const title = key==='my' && user?.role==='donor' ? `Assalamu alaikum, ${userName()}` : p[0];
+  return `<div class="pagehead"><div><h1>${title}</h1><p>${p[1]}</p></div>${p[2]?`<a class="btn primary" href="#donate">${icon('heart')}Donate Now</a>`:''}</div>`; };
+// what each signed-in role may open: [link, portal key, label]
+const SWITCH = {
+  donor:[['overview','public','Public site'],['my','my','My portal']],
+  admin:[['overview','public','Public site'],['my','my','Donor portal'],['admin','admin','Admin portal']]
+};
+function renderHeader(){
+  const seg=document.getElementById('portal');
+  seg.hidden=!user;
+  seg.innerHTML=user ? SWITCH[user.role].map(([h,p,t])=>`<a href="#${h}" ${p===portal?'class="on" aria-current="true"':''}>${t}</a>`).join('') : '';
+  document.getElementById('account').innerHTML=user
+    ? `<span class="who">${userName()}</span><button type="button" class="btn sm" id="signout">Sign out</button>`
+    : '<a class="btn sm" href="#login">Sign in</a><a class="btn primary sm" href="#signup">Sign up</a>';
+}
+let portal = 'public';
+function render(stay){
+  const route = decodeURIComponent(location.hash.slice(1)||'overview');
+  const [page,arg] = route.split('/');
+  if((page==='login'||page==='signup') && user) return go(isAdmin()?'admin':'my');
+  if(page!=='set-password') mustChange=null;
+  // authorization: donor pages need a sign-in, admin pages need the admin role
+  const isPrivate = page==='my'||page==='admin';
+  const needSignIn = page==='login' || (isPrivate&&!user) || (page==='set-password'&&!mustChange);
+  const denied = page==='admin' && !!user && !isAdmin();
+  const view = needSignIn ? signInView : denied ? deniedView : {overview, yatims:()=>directory(arg), y:()=>profile(arg), donate:()=>donate(arg), transparency,
+    my:()=>myPortal(arg), admin:()=>adminPortal(arg), signup:signUpView, 'set-password':setPasswordView}[page] || overview;
+  const open = isPrivate && !needSignIn && !denied;
+  // profile and donate pages keep whichever portal you came from
+  if(open) portal=page; else if(page!=='y'&&page!=='donate') portal='public';
+  document.getElementById('app').innerHTML = (needSignIn||denied ? '' : pageHead(isPrivate ? route : page)) + view();
+  flash = '';
+  const tab = page==='y' ? (portal==='admin'?'admin/yatims':'yatims') : isPrivate ? route : page;
+  document.getElementById('nav').innerHTML = NAV[portal].map(([h,t,ic])=>`<a href="#${h}" ${h===tab?'class="on" aria-current="page"':''}>${icon(ic)}${t}</a>`).join('');
+  renderHeader();
+  if(view!==signInView && page==='yatims') applyFilters();
+  if(stay!==true) scrollTo(0,0);
+}
+document.addEventListener('change', e=>{
+  if(e.target.closest('#filters')) applyFilters();
+  if(e.target.id==='viewdonor' && isAdmin()){ viewing=e.target.value; render(true); document.getElementById('viewdonor').focus(); }
+  const view=e.target.dataset.size;
+  if(view) setLedgerSize(view, Number(e.target.value), e.target.id);
+});
+document.addEventListener('submit', e=>{
+  e.preventDefault();
+  ({loginform:signIn, signupform:signUp, setform:setFirstPassword, changeform:changePassword, donorform:addDonor})[e.target.id]?.();
+});
+document.addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.id==='signout') return signOut();
+  if(b.id==='skip') document.getElementById('app').focus();
+  if(b.closest('.pick')) b.parentElement.querySelectorAll('.btn').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b); });
+  if(b.dataset.act) act(b.dataset.act, b.dataset.id);
+  if(b.dataset.all) setLedgerSize(b.dataset.all, ledgerSize[b.dataset.all]===0?PER_PAGE:0, b.id);
+  if(b.dataset.pg){
+    const view=b.dataset.view, box=document.getElementById(view+'-ledger');
+    ledgerPage[view]=Number(b.dataset.pg);
+    box.innerHTML=pagedLedger(view);
+    box.querySelector('[aria-current="page"]').focus({preventScroll:true});
+  }
+  if(b.id==='give'){
+    const msg=document.getElementById('msg');
+    const [type,via]=[...document.querySelectorAll('.pick .on')].map(x=>x.dataset.v); // the label may be translated
+    const no='DN-0'+(DONATIONS.length+130);
+    const did = user?.role==='donor' ? user.id : null;
+    DONATIONS.unshift({no,date:TODAY,did,donor:did?userName():'Guest donor',kid:val('who')||null,amt:null,type,via,status:'Pending'});
+    msg.textContent=`Sample only: no payment is taken. ${no} now waits for verification in the admin portal.`;
+  }
+});
+addEventListener('hashchange', ()=>render());
+render();
+</script>
+<script>
+/* ---------- Bengali ----------
+   Pages are written in English. In Bengali mode the text on screen is swapped after it is drawn, and the
+   English is kept on each node so switching back needs no redraw (typed form values survive).
+   Names, sign-in IDs, codes and anything typed by users stay as written. */
+const BN = {
+// header, footer, navigation
+'Ad-Doha Yatim Foundation':'আদ-দোহা ইয়াতিম ফাউন্ডেশন',"Sponsor a child's future":'একটি শিশুর ভবিষ্যতের দায়িত্ব নিন','Ad-Doha Yatim Foundation · Sample portal':'আদ-দোহা ইয়াতিম ফাউন্ডেশন · নমুনা পোর্টাল',
+'Sample view':'নমুনা প্রদর্শনী','fictitious data':'কাল্পনিক তথ্য','Skip to main content':'মূল অংশে যান','Choose portal':'পোর্টাল বেছে নিন','Pages':'পাতাসমূহ',
+'Public site':'সাধারণ সাইট','Donor portal':'দাতা পোর্টাল','My portal':'আমার পোর্টাল','Admin portal':'অ্যাডমিন পোর্টাল','Admin':'অ্যাডমিন','Sign in':'সাইন ইন','Sign up':'নিবন্ধন','Sign out':'সাইন আউট',
+'Overview':'প্রচ্ছদ','Yatim profiles':'ইয়াতিমদের পরিচিতি','Donate':'দান করুন','Transparency':'স্বচ্ছতা','My dashboard':'আমার ড্যাশবোর্ড','My donations':'আমার দান','Settings':'সেটিংস','Donate Now':'এখনই দান করুন',
+'Dashboard':'ড্যাশবোর্ড','Yatims':'ইয়াতিম','Donors':'দাতা','Donations':'দান','Payments':'পরিশোধ','Updates':'হালনাগাদ',
+'Where the money goes':'টাকা কোথায় যায়','Funds are used only for education, food, clothes and medical needs.':'অর্থ শুধু শিক্ষা, খাদ্য, পোশাক ও চিকিৎসায় ব্যয় হয়।',
+'How it is paid':'কীভাবে পরিশোধ হয়','Money is paid to the institution, not to individuals, and each payment has a receipt.':'টাকা কোনো ব্যক্তিকে নয়, প্রতিষ্ঠানকে দেওয়া হয় এবং প্রতিটি পরিশোধের রসিদ থাকে।',
+'Child safety':'শিশু সুরক্ষা',"Children's full names, addresses and contacts are never published.":'শিশুদের পূর্ণ নাম, ঠিকানা ও যোগাযোগের তথ্য কখনো প্রকাশ করা হয় না।',
+'Sample site with fictitious data. No money is taken.':'কাল্পনিক তথ্যের নমুনা সাইট। কোনো টাকা নেওয়া হয় না।',
+// page headings
+'Verified by each institution. See progress and what is still needed.':'প্রতিটি প্রতিষ্ঠান যাচাই করেছে। অগ্রগতি ও আরও কী প্রয়োজন দেখুন।','Choose who to support and how to pay.':'কাকে সহায়তা করবেন ও কীভাবে দেবেন বেছে নিন।',
+'Where the money went, receipt by receipt.':'প্রতিটি রসিদসহ টাকা কোথায় গেছে।','Giving in 2026 and the children supported.':'২০২৬ সালের দান ও সহায়তাপ্রাপ্ত শিশুরা।','Every gift, with receipts.':'রসিদসহ প্রতিটি দান।',
+'Notifications, account and password.':'বিজ্ঞপ্তি, অ্যাকাউন্ট ও পাসওয়ার্ড।','Register children and review all profiles.':'শিশু নিবন্ধন করুন ও সব পরিচিতি দেখুন।','Add donors and issue their sign-in codes.':'দাতা যোগ করুন ও সাইন-ইন কোড দিন।',
+'Verify money received before it counts.':'গণনার আগে টাকা পাওয়া গেছে কিনা যাচাই করুন।','Record money paid to institutions.':'প্রতিষ্ঠানকে দেওয়া টাকা লিপিবদ্ধ করুন।','Approve news from institutions before donors see it.':'দাতারা দেখার আগে প্রতিষ্ঠানের খবর অনুমোদন করুন।',
+// overview
+'Education':'শিক্ষা','Food':'খাদ্য','Clothes':'পোশাক','Medical':'চিকিৎসা','Help an orphan child keep learning.':'একটি ইয়াতিম শিশুর পড়াশোনা চালু রাখতে সাহায্য করুন।',
+"Support education, food, clothes and medical needs, and follow each child's progress through the year.":'শিক্ষা, খাদ্য, পোশাক ও চিকিৎসায় সহায়তা করুন, আর সারা বছর প্রতিটি শিশুর অগ্রগতি দেখুন।',
+'Meet the children':'শিশুদের সাথে পরিচিত হোন','Verified by each institution':'প্রতিটি প্রতিষ্ঠান দ্বারা যাচাইকৃত','Paid to institutions only':'শুধু প্রতিষ্ঠানকে পরিশোধ','A receipt for every payment':'প্রতিটি পরিশোধের রসিদ',
+'funded for 2026':'২০২৬-এর অর্থ সংগ্রহ','Support fund · session 2026':'সহায়তা তহবিল','Support fund':'সহায়তা তহবিল','session 2026':'শিক্ষাবর্ষ 2026','raised':'সংগৃহীত',
+'Paid to institutions':'প্রতিষ্ঠানকে পরিশোধিত','Held for upcoming fees':'আগামী ফি-র জন্য জমা','Still needed':'আরও প্রয়োজন','Received':'প্রাপ্ত','Paid to institutions (cumulative)':'প্রতিষ্ঠানকে পরিশোধিত (ক্রমযোজিত)','Donations received and paid out by month':'মাসভিত্তিক প্রাপ্ত দান ও পরিশোধ',
+'Where to help':'কোথায় সাহায্য করবেন','Choose how you give':'কীভাবে দেবেন বেছে নিন','waiting for a first sponsor':'প্রথম পৃষ্ঠপোষকের অপেক্ষায়','See profile →':'পরিচিতি দেখুন →','partly funded':'আংশিক অর্থায়িত','Close the gap →':'ঘাটতি পূরণ করুন →',
+'average cost per child per month':'শিশুপ্রতি গড় মাসিক খরচ','Donate →':'দান করুন →','receipted payments in 2026':'২০২৬-এ রসিদসহ পরিশোধ','See the ledger →':'খতিয়ান দেখুন →','Most urgent':'সবচেয়ে জরুরি','These children need your support':'এই শিশুদের আপনার সহায়তা প্রয়োজন','View profile →':'পরিচিতি দেখুন →',
+// profiles and filters
+'Fully funded':'পূর্ণ অর্থায়িত','Needs sponsor':'পৃষ্ঠপোষক প্রয়োজন','Partly funded':'আংশিক অর্থায়িত','Funding status':'অর্থায়নের অবস্থা','Institution':'প্রতিষ্ঠান','No profile matches these filters.':'এই বাছাইয়ে কোনো পরিচিতি মেলেনি।','Profile not found.':'পরিচিতি পাওয়া যায়নি।',
+'← All profiles':'← সব পরিচিতি','Verified by institution':'প্রতিষ্ঠান দ্বারা যাচাইকৃত','Family and residence · admin only':'পরিবার ও বাসস্থান','Family and residence':'পরিবার ও বাসস্থান','admin only':'শুধু অ্যাডমিন','Private record':'গোপন তথ্য',
+"Father's name":'বাবার নাম',"Father's profession":'বাবার পেশা',"Cause of father's death":'বাবার মৃত্যুর কারণ','Address':'ঠিকানা',"Mother's name":'মায়ের নাম',"Mother's profession":'মায়ের পেশা','Siblings count':'ভাইবোনের সংখ্যা','Current location':'বর্তমান অবস্থান','Home district':'নিজ জেলা',
+'2026 budget':'২০২৬-এর বাজেট','Paid out':'পরিশোধিত','In hand':'হাতে আছে','Needed':'প্রয়োজন','Latest news':'সর্বশেষ খবর','Updates for donors':'দাতাদের জন্য হালনাগাদ','Study progress':'পড়াশোনার অগ্রগতি','No results yet':'এখনো কোনো ফলাফল নেই',
+'Exam':'পরীক্ষা','Grade':'গ্রেড','Class position':'শ্রেণিতে অবস্থান','Receipts':'রসিদ','Payments for this child':'এই শিশুর জন্য পরিশোধ','No payments yet.':'এখনো কোনো পরিশোধ নেই।','Not recorded yet':'এখনো লিপিবদ্ধ হয়নি',
+'1st term':'১ম সাময়িক','2nd term':'২য় সাময়িক','Half-yearly':'অর্ধবার্ষিক','Pre-annual':'প্রাক-বার্ষিক','Pre-test':'প্রাক-নির্বাচনী','Test exam':'নির্বাচনী পরীক্ষা','Year-change':'বর্ষ পরিবর্তন',
+// sample content
+'Noor Hifz Madrasa':'নূর হিফজ মাদ্রাসা',"Shapla Girls' School":'শাপলা বালিকা বিদ্যালয়','Padma School & College':'পদ্মা স্কুল অ্যান্ড কলেজ','Darul Ilm Madrasa':'দারুল ইলম মাদ্রাসা','Gazipur':'গাজীপুর','Mymensingh':'ময়মনসিংহ','Rajshahi':'রাজশাহী','Sylhet':'সিলেট',
+'Complete Hifz and become a teacher':'হিফজ শেষ করে শিক্ষক হওয়া','Study medicine':'চিকিৎসাবিজ্ঞান পড়া','Become an imam':'ইমাম হওয়া','Become a software engineer':'সফটওয়্যার প্রকৌশলী হওয়া','Join the civil service':'সরকারি চাকরিতে যোগ দেওয়া','Become a doctor':'ডাক্তার হওয়া','Study accounting':'হিসাববিজ্ঞান পড়া','Become a teacher':'শিক্ষক হওয়া',
+'Finished memorising 18 para. Teacher reports steady revision.':'১৮ পারা মুখস্থ শেষ করেছে। শিক্ষক জানিয়েছেন নিয়মিত পুনরাবৃত্তি চলছে।','2nd term result: grade A, 4th in class.':'২য় সাময়িকের ফল: গ্রেড A, শ্রেণিতে ৪র্থ।',
+'Ranked 1st in the pre-annual test.':'প্রাক-বার্ষিক পরীক্ষায় প্রথম হয়েছে।','Received new geometry box and reference books.':'নতুন জ্যামিতি বক্স ও সহায়ক বই পেয়েছে।','Reading has improved; now joins the evening revision group.':'পড়ায় উন্নতি হয়েছে; এখন সন্ধ্যার পুনরাবৃত্তি দলে যোগ দেয়।',
+'Passed the SSC test exam. Form fill-up fee paid.':'এসএসসি নির্বাচনী পরীক্ষায় উত্তীর্ণ। ফরম পূরণের ফি পরিশোধ করা হয়েছে।','Half-yearly result: A-. Needs support in English.':'অর্ধবার্ষিক ফল: A-। ইংরেজিতে সহায়তা প্রয়োজন।',
+'Newly verified and enrolled in the programme. Waiting for a sponsor.':'সদ্য যাচাই হয়ে কর্মসূচিতে যুক্ত হয়েছে। পৃষ্ঠপোষকের অপেক্ষায়।','Settled in at college; joined the debate club.':'কলেজে মানিয়ে নিয়েছে; বিতর্ক ক্লাবে যোগ দিয়েছে।','2nd term: A+, 2nd in class.':'২য় সাময়িক: A+, শ্রেণিতে ২য়।',
+'Annual exam finished. Attendance has improved this term.':'বার্ষিক পরীক্ষা শেষ হয়েছে। এই সাময়িকে উপস্থিতি বেড়েছে।','Class test average rose. Needs two reference books for next session.':'শ্রেণি পরীক্ষার গড় বেড়েছে। আগামী বর্ষের জন্য দুটি সহায়ক বই প্রয়োজন।','Verified and enrolled in the programme. Waiting for a sponsor.':'যাচাই হয়ে কর্মসূচিতে যুক্ত হয়েছে। পৃষ্ঠপোষকের অপেক্ষায়।',
+// donate
+'Support a child':'একটি শিশুকে সহায়তা করুন','Give to':'কাকে দেবেন','Where most needed (general fund)':'যেখানে সবচেয়ে প্রয়োজন (সাধারণ তহবিল)','Fund type':'তহবিলের ধরন','Pay by':'যেভাবে দেবেন',
+'Sadaqah':'সদকা','Zakat':'যাকাত','General':'সাধারণ','bKash':'বিকাশ','Nagad':'নগদ','Bangla QR':'বাংলা কিউআর','Bank transfer':'ব্যাংক ট্রান্সফার','Continue to payment':'পরিশোধে এগিয়ে যান',
+'You are giving as a guest.':'আপনি অতিথি হিসেবে দান করছেন।','or':'অথবা','create an account':'অ্যাকাউন্ট খুলুন','to keep it in your history.':'— তাহলে এটি আপনার ইতিহাসে থাকবে।','Signed in as admin: this is recorded as a guest donation.':'অ্যাডমিন হিসেবে সাইন ইন করা আছে: এটি অতিথি দান হিসেবে লিপিবদ্ধ হবে।',
+'What happens next':'এরপর যা হবে','You can follow your money':'আপনার টাকার গতিপথ দেখতে পারবেন','You donate':'আপনি দান করেন','A receipt is sent by SMS or email.':'এসএমএস বা ইমেইলে রসিদ পাঠানো হয়।','Foundation pays the institution':'ফাউন্ডেশন প্রতিষ্ঠানকে পরিশোধ করে','Education, food, clothes and medical needs only.':'শুধু শিক্ষা, খাদ্য, পোশাক ও চিকিৎসার প্রয়োজনে।',
+'Receipt is posted':'রসিদ প্রকাশ করা হয়',"It appears on the child's profile and in the public ledger.":'এটি শিশুর পরিচিতি ও প্রকাশ্য খতিয়ানে দেখা যায়।','You get updates':'আপনি হালনাগাদ পান','Results and news each term.':'প্রতি সাময়িকে ফলাফল ও খবর।',
+// ledger and tables
+'Spending by purpose':'খাতভিত্তিক ব্যয়','Institutions':'প্রতিষ্ঠানসমূহ','Where the children study':'শিশুরা যেখানে পড়ে','Paid':'পরিশোধিত','Public ledger':'প্রকাশ্য খতিয়ান','Every payment, with receipt number':'রসিদ নম্বরসহ প্রতিটি পরিশোধ',
+'Date':'তারিখ','Receipt':'রসিদ','Yatim':'ইয়াতিম','Purpose':'খাত','Amount':'পরিমাণ','Rows per page':'প্রতি পাতায় সারি','All':'সব','Show 5 rows':'৫টি সারি দেখান','Previous':'আগের','Next':'পরের','Previous page':'আগের পাতা','Next page':'পরের পাতা','Ledger pages':'খতিয়ানের পাতা',
+'No.':'নম্বর','Donor':'দাতা','For':'যার জন্য','Fund':'তহবিল','Method':'মাধ্যম','Status':'অবস্থা','Pending':'অপেক্ষমাণ','Verified':'যাচাইকৃত','Rejected':'বাতিল','Verify':'যাচাই করুন','Reject':'বাতিল করুন','Received':'প্রাপ্ত','To be confirmed':'নিশ্চিত হওয়া বাকি','Where most needed':'যেখানে সবচেয়ে প্রয়োজন','Guest donor':'অতিথি দাতা',
+// donor portal
+'Viewing the portal of':'যার পোর্টাল দেখছেন','Admin view, read only.':'অ্যাডমিন ভিউ, শুধু দেখা যাবে।','History and receipts':'ইতিহাস ও রসিদ','No donations yet.':'এখনো কোনো দান নেই।','No donations yet':'এখনো কোনো দান নেই','Welcome':'স্বাগতম','After a donation is verified, the child and their news appear here.':'দান যাচাই হলে শিশু ও তার খবর এখানে দেখা যাবে।',
+'Notifications and privacy':'বিজ্ঞপ্তি ও গোপনীয়তা','How should we update you?':'আপনাকে কীভাবে জানাব?','Email me each term with results':'প্রতি সাময়িকে ফলাফল ইমেইল করুন','Results and attendance after each term.':'প্রতি সাময়িকের পর ফলাফল ও উপস্থিতি।','SMS when a payment is made for my child':'আমার শিশুর জন্য পরিশোধ হলে এসএমএস দিন','A message when money is paid to the institution.':'প্রতিষ্ঠানকে টাকা দেওয়া হলে বার্তা।',
+'Show my name as "Anonymous" in public lists':'প্রকাশ্য তালিকায় আমার নাম "বেনামি" দেখান','Your name is not shown with your gifts.':'আপনার দানের সাথে নাম দেখানো হবে না।','Save changes':'পরিবর্তন সংরক্ষণ করুন','Account':'অ্যাকাউন্ট','Sign-in ID':'সাইন-ইন আইডি','Children supported':'সহায়তাপ্রাপ্ত শিশু','Given in 2026':'২০২৬-এ দান','Verified donations':'যাচাইকৃত দান',
+'Security':'নিরাপত্তা','Change password':'পাসওয়ার্ড পরিবর্তন','Current password':'বর্তমান পাসওয়ার্ড','New password':'নতুন পাসওয়ার্ড','New password again':'নতুন পাসওয়ার্ড আবার','Support in 2026':'২০২৬-এর সহায়তা','given this year':'এ বছর দান','children supported':'সহায়তাপ্রাপ্ত শিশু','children you support':'আপনার সহায়তাপ্রাপ্ত শিশু','of it as Zakat':'এর মধ্যে যাকাত',
+'My children':'আমার শিশুরা','Follow their progress':'তাদের অগ্রগতি দেখুন','Recent news':'সাম্প্রতিক খবর','From your children':'আপনার শিশুদের থেকে',
+// admin
+'Register':'নিবন্ধন','Add a yatim':'ইয়াতিম যোগ করুন','First name and initial':'নাম ও পদবির আদ্যক্ষর','Age':'বয়স','Class':'শ্রেণি','Yearly need (BDT)':'বার্ষিক প্রয়োজন (টাকা)','Visible to admins only. Never shown on the public site or donor portal.':'শুধু অ্যাডমিন দেখতে পারেন। সাধারণ সাইট বা দাতা পোর্টালে কখনো দেখানো হয় না।',
+'Guardian consent and institution verification are on file':'অভিভাবকের সম্মতি ও প্রতিষ্ঠানের যাচাই সংরক্ষিত আছে','Add profile':'পরিচিতি যোগ করুন','All profiles':'সব পরিচিতি','ID':'আইডি','Name':'নাম','Home District':'নিজ জেলা','Monthly Cost':'মাসিক খরচ','Fund Available (#Months)':'জমা অর্থ (মাস)','Donator':'দাতা','No donor yet':'এখনো দাতা নেই',
+'Add a donor':'দাতা যোগ করুন','Full name':'পূর্ণ নাম','Mobile number or email':'মোবাইল নম্বর বা ইমেইল','Add donor and create code':'দাতা যোগ করে কোড তৈরি করুন','Accounts':'অ্যাকাউন্টসমূহ','Sign-in':'সাইন-ইন','Added by':'যোগ করেছেন','Self sign-up':'নিজে নিবন্ধিত','Verified gifts':'যাচাইকৃত দান',
+'Invited':'আমন্ত্রিত','Active':'সক্রিয়','No sign-in yet':'এখনো সাইন-ইন নেই','Reset with new code':'নতুন কোডে রিসেট','New code':'নতুন কোড','Create code':'কোড তৈরি','Give it to the donor privately. It is shown only once and works until they set a password.':'দাতাকে গোপনে দিন। এটি একবারই দেখানো হয় এবং পাসওয়ার্ড সেট করা পর্যন্ত কাজ করে।',
+'Check the money has arrived before you verify. Only verified donations are counted.':'যাচাইয়ের আগে টাকা পৌঁছেছে কিনা নিশ্চিত হোন। শুধু যাচাইকৃত দান গণনা করা হয়।','Pay an institution':'প্রতিষ্ঠানকে পরিশোধ','Record a payment':'পরিশোধ লিপিবদ্ধ করুন','Yatim (balance in hand)':'ইয়াতিম (হাতে থাকা অর্থ)','Amount (BDT)':'পরিমাণ (টাকা)','Receipt scan':'রসিদের স্ক্যান','Upload in live portal':'আসল পোর্টালে আপলোড হবে','Record payment':'পরিশোধ লিপিবদ্ধ করুন','No balance is waiting to be paid out.':'পরিশোধের জন্য কোনো অর্থ জমা নেই।','Ledger':'খতিয়ান','Payments to institutions':'প্রতিষ্ঠানকে পরিশোধ',
+'Approvals':'অনুমোদন','Publish':'প্রকাশ করুন','Discard':'বাদ দিন','Nothing is waiting.':'কিছুই অপেক্ষমাণ নেই।','Needs your action':'আপনার পদক্ষেপ প্রয়োজন','donations to verify':'দান যাচাই বাকি','updates to approve':'হালনাগাদ অনুমোদন বাকি','in hand, to pay institutions':'হাতে আছে, প্রতিষ্ঠানকে দিতে হবে','yatims without a sponsor':'পৃষ্ঠপোষকহীন ইয়াতিম','Fund position':'তহবিলের অবস্থা','Funding gap':'অর্থের ঘাটতি','By institution':'প্রতিষ্ঠানভিত্তিক',
+// sign in, sign up, passwords
+'Donor and admin access':'দাতা ও অ্যাডমিন প্রবেশ','First time? Enter the code the foundation gave you in place of a password.':'প্রথমবার? পাসওয়ার্ডের জায়গায় ফাউন্ডেশনের দেওয়া কোডটি দিন।','Password or sign-in code':'পাসওয়ার্ড বা সাইন-ইন কোড','New donor?':'নতুন দাতা?','Create an account':'অ্যাকাউন্ট খুলুন','Forgot your password? Ask the foundation for a new code.':'পাসওয়ার্ড ভুলে গেছেন? ফাউন্ডেশনের কাছে নতুন কোড চান।',
+'Sample sign-ins':'নমুনা সাইন-ইন','not secure, for trying the screens':'নিরাপদ নয়, শুধু পর্দা দেখার জন্য','password has since changed':'পাসওয়ার্ড বদলানো হয়েছে',
+'New donor':'নতুন দাতা','Create your account':'আপনার অ্যাকাউন্ট খুলুন','Follow the children you support and keep your donation history in one place.':'আপনার সহায়তাপ্রাপ্ত শিশুদের খবর রাখুন এবং দানের ইতিহাস এক জায়গায় রাখুন।','Password':'পাসওয়ার্ড','Password again':'পাসওয়ার্ড আবার','At least 8 characters, with a letter and a number.':'অন্তত ৮ অক্ষর, একটি ইংরেজি বর্ণ ও একটি সংখ্যাসহ।','Create account':'অ্যাকাউন্ট খুলুন','Already have an account or a code?':'অ্যাকাউন্ট বা কোড আছে?',
+'Sample only':'শুধু নমুনা','nothing is sent or saved, and a reload removes the account. Do not use a real password.':'কিছুই পাঠানো বা সংরক্ষণ করা হয় না, পাতা রিলোড করলে অ্যাকাউন্ট মুছে যায়। আসল পাসওয়ার্ড ব্যবহার করবেন না।',
+'First sign-in':'প্রথম সাইন-ইন','Set your password':'আপনার পাসওয়ার্ড সেট করুন','Save password and continue':'পাসওয়ার্ড সংরক্ষণ করে এগিয়ে যান','Not allowed':'অনুমতি নেই','This page is for admins':'এই পাতা শুধু অ্যাডমিনের জন্য','Your account does not have access to it.':'আপনার অ্যাকাউন্টের এতে প্রবেশাধিকার নেই।','Go to my portal':'আমার পোর্টালে যান',
+// messages
+'Use at least 8 characters, with a letter and a number.':'অন্তত ৮ অক্ষর দিন, একটি ইংরেজি বর্ণ ও একটি সংখ্যাসহ।','The two new passwords do not match.':'দুটি নতুন পাসওয়ার্ড মেলেনি।','Choose a password that is not the code.':'কোড ছাড়া অন্য পাসওয়ার্ড দিন।','Your current password is not correct.':'বর্তমান পাসওয়ার্ড সঠিক নয়।','The new password must differ from the current one.':'নতুন পাসওয়ার্ড বর্তমানটির থেকে আলাদা হতে হবে।','Password changed.':'পাসওয়ার্ড পরিবর্তন হয়েছে।',
+'Mobile number or email, or password, is not correct.':'মোবাইল নম্বর/ইমেইল বা পাসওয়ার্ড সঠিক নয়।','Enter an 11-digit mobile number (01…) or an email address.':'১১ সংখ্যার মোবাইল নম্বর (০১…) বা ইমেইল ঠিকানা দিন।','That mobile number or email already has an account.':'এই মোবাইল নম্বর বা ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে।','Enter your name.':'আপনার নাম লিখুন।',"Enter the donor's name.":'দাতার নাম লিখুন।',
+'Sample only: the live portal would download a PDF receipt.':'শুধু নমুনা: আসল পোর্টালে পিডিএফ রসিদ ডাউনলোড হবে।','Saved (sample only).':'সংরক্ষিত হয়েছে (শুধু নমুনা)।','Update discarded.':'হালনাগাদ বাদ দেওয়া হয়েছে।','Fill in every field. Age 4–22, need at least ৳1,000.':'সব ঘর পূরণ করুন। বয়স ৪–২২, প্রয়োজন কমপক্ষে ৳১,০০০।','Siblings count must be a whole number from 0 to 20.':'ভাইবোনের সংখ্যা ০ থেকে ২০-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।','Consent and verification are required before a profile is added.':'পরিচিতি যোগ করার আগে সম্মতি ও যাচাই প্রয়োজন।'
+};
+const MONTHS = {Jan:'জানু',Feb:'ফেব্রু',Mar:'মার্চ',Apr:'এপ্রিল',May:'মে',Jun:'জুন',Jul:'জুলাই',Aug:'আগস্ট',Sep:'সেপ্টে',Sept:'সেপ্টে',Oct:'অক্টো',Nov:'নভে',Dec:'ডিসে'};
+const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
+// sentences that carry a value
+const RULES = [
+  [new RegExp(`^(\\d{1,2}) (${MON}) (\\d{4})$`), m=>`${m[1]} ${MONTHS[m[2]]} ${m[3]}`],
+  [new RegExp(`^Pending work as of (\\d{1,2}) (${MON}) (\\d{4})\\.$`), m=>`${m[1]} ${MONTHS[m[2]]} ${m[3]} পর্যন্ত অপেক্ষমাণ কাজ।`],
+  [new RegExp(`^(${MON})$`), m=>MONTHS[m[1]]], // chart axis
+  [/^Class (\d+)$/, m=>`শ্রেণি ${m[1]}`],
+  [/^age (\d+)$/, m=>`বয়স ${m[1]}`],
+  [/^(\d+)K$/, m=>`${m[1]} হা.`],
+  [/^of (৳[\d,]+)$/, m=>`/ ${m[1]}`],
+  [/^(৳[\d,]+) needed$/, m=>`${m[1]} প্রয়োজন`],
+  [/^(৳[\d,]+) raised of (৳[\d,]+)$/, m=>`${m[2]}-এর মধ্যে ${m[1]} সংগৃহীত`],
+  [/^(৳[\d,]+) paid in 2026$/, m=>`2026-এ ${m[1]} পরিশোধিত`],
+  [/^(\d+)% of this year's need is funded$/, m=>`এ বছরের প্রয়োজনের ${m[1]}% সংগৃহীত`],
+  [/^(\d+) of (\d+) profiles$/, m=>`${m[2]}টির মধ্যে ${m[1]}টি পরিচিতি`],
+  [/^(\d+) yatims$/, m=>`${m[1]} জন ইয়াতিম`],
+  [/^(\d+) donors$/, m=>`${m[1]} জন দাতা`],
+  [/^(\d+) waiting for verification$/, m=>`${m[1]}টি যাচাইয়ের অপেক্ষায়`],
+  [/^(\d+) updates from institutions$/, m=>`প্রতিষ্ঠান থেকে ${m[1]}টি হালনাগাদ`],
+  [/^Showing (\d+)–(\d+) of (\d+) payments$/, m=>`${m[3]}টি পরিশোধের মধ্যে ${m[1]}–${m[2]} দেখানো হচ্ছে`],
+  [/^View all (\d+)$/, m=>`সব ${m[1]}টি দেখুন`],
+  [/^Page (\d+)$/, m=>`পাতা ${m[1]}`],
+  [/^Attendance (\d+|null)%$/, m=>`উপস্থিতি ${m[1]}%`],
+  [/^Dream: (.+)$/, m=>`স্বপ্ন: ${tr(m[1])}`],
+  [/^Sponsor (\S+)$/, m=>`${m[1]}-এর দায়িত্ব নিন`],
+  [/^Assalamu alaikum, (.+)$/, m=>`আসসালামু আলাইকুম, ${m[1]}`],
+  [/^Giving as (.+)\. It will appear in your portal\.$/, m=>`${m[1]} হিসেবে দান করছেন। এটি আপনার পোর্টালে দেখা যাবে।`],
+  [/^Welcome, (.+)\. Replace your code with a password only you know\.$/, m=>`স্বাগতম, ${m[1]}। কোডের বদলে এমন পাসওয়ার্ড দিন যা শুধু আপনি জানেন।`],
+  [/^Sign-in code for (.+) \($/, m=>`${m[1]}-এর সাইন-ইন কোড (`],
+  [/^Amount received for (\S+)$/, m=>`${m[1]}-এর প্রাপ্ত পরিমাণ`],
+  [/^(\S+) rejected\.$/, m=>`${m[1]} বাতিল করা হয়েছে।`],
+  [/^Enter the amount received for (\S+), then verify\.$/, m=>`${m[1]}-এর প্রাপ্ত পরিমাণ লিখে যাচাই করুন।`],
+  [/^(.+) needs only (৳[\d,]+)\. Reject this one or arrange a transfer with the donor\.$/, m=>`${m[1]}-এর শুধু ${m[2]} প্রয়োজন। এটি বাতিল করুন অথবা দাতার সাথে স্থানান্তরের ব্যবস্থা করুন।`],
+  [/^(\S+) verified for (.+): (৳[\d,]+) added$/, m=>`${m[1]} যাচাই হয়েছে — ${m[2]}: ${m[3]} যোগ হয়েছে`],
+  [/^Published on (.+)'s profile\.$/, m=>`${m[1]}-এর পরিচিতিতে প্রকাশিত হয়েছে।`],
+  [/^Enter a whole amount from 1 to (\d+)\.$/, m=>`1 থেকে ${m[1]}-এর মধ্যে পূর্ণ সংখ্যা দিন।`],
+  [/^(\S+) recorded for (.+): (৳[\d,]+) paid$/, m=>`${m[1]} লিপিবদ্ধ হয়েছে — ${m[2]}: ${m[3]} পরিশোধ`],
+  [/^(\S+) added\.$/, m=>`${m[1]} যোগ হয়েছে।`],
+  [/^Fill in (.+)\. Write "Unknown" if it is not known\.$/, m=>`${tr(m[1])} পূরণ করুন। জানা না থাকলে "Unknown" লিখুন।`],
+  [/^Sample only: no payment is taken\. (\S+) now waits for verification in the admin portal\.$/, m=>`শুধু নমুনা: কোনো টাকা নেওয়া হয়নি। ${m[1]} এখন অ্যাডমিন পোর্টালে যাচাইয়ের অপেক্ষায়।`]
+];
+function tr(s){
+  if(BN[s]) return BN[s];
+  for(const [re,fn] of RULES){ const m=s.match(re); if(m) return fn(m); }
+  if(s.includes('·')) return s.split(/(\s*·\s*)/).map((p,i)=>i%2||!p?p:tr(p)).join('');
+  const parts=s.split(', '); // "School, District"
+  return parts.length>1 && parts.every(p=>BN[p]) ? parts.map(p=>BN[p]).join(', ') : s;
+}
+// Bengali numerals, except inside IDs, emails and receipt numbers (anything with Latin letters)
+const bnDigits = s => s.split(/(\s+)/).map(w=>/[A-Za-z@#]/.test(w) ? w : w.replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d])).join('');
+const ATTRS = ['placeholder','aria-label','title'];
+let lang = 'en';
+try{ if(localStorage.getItem('lang')==='bn') lang='bn'; }catch(e){}
+function swapText(node){
+  if(node.parentElement?.closest('[data-noi18n],script,style')) return;
+  const en = node._en ?? node.nodeValue, key = en.trim();
+  if(!key) return;
+  node._en = en;
+  node.nodeValue = lang==='bn' ? en.replace(key, ()=>bnDigits(tr(key))) : en;
+}
+function swapAttrs(el){
+  if(el.closest('[data-noi18n]')) return;
+  for(const a of ATTRS){
+    if(!el.hasAttribute(a)) continue;
+    el._attr ??= {};
+    const en = el._attr[a] ??= el.getAttribute(a);
+    el.setAttribute(a, lang==='bn' ? bnDigits(tr(en)) : en);
+  }
+}
+function localize(root){
+  if(root.nodeType===Node.TEXT_NODE) return swapText(root);
+  if(root.nodeType!==Node.ELEMENT_NODE) return;
+  swapAttrs(root); root.querySelectorAll('*').forEach(swapAttrs);
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let n; (n=walk.nextNode());) swapText(n);
+}
+const TITLE = document.title;
+function setLanguage(next){
+  lang=next;
+  document.documentElement.lang=lang;
+  document.title = lang==='bn' ? BN[TITLE]||TITLE : TITLE;
+  const b=document.getElementById('lang');
+  b.textContent = lang==='bn' ? 'English' : 'বাংলা'; // the button names the language you can switch to
+  b.lang = lang==='bn' ? 'en' : 'bn';
+  localize(document.body);
+  try{ localStorage.setItem('lang',lang); }catch(e){}
+}
+// anything drawn later (page changes, messages, table pages) is translated as it appears
+new MutationObserver(list=>{ if(lang==='bn') list.forEach(m=>m.addedNodes.forEach(localize)); })
+  .observe(document.body,{childList:true,subtree:true});
+document.getElementById('lang').addEventListener('click', ()=>setLanguage(lang==='bn'?'en':'bn'));
+setLanguage(lang);
+</script>
+</body>
+</html>

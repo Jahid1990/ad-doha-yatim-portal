@@ -1,0 +1,14 @@
+# Local tools and settings
+.claude/
+connect-server.ps1
+
+# Working copies and backups
+index.before-*.html
+site/
+site-test/
+
+# Secrets and local data for the later server version
+.env
+*.sqlite3
+.venv/
+__pycache__/

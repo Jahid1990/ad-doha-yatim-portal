@@ -1,0 +1,75 @@
+# Ad-Doha Yatim Foundation: plan for the working portal
+
+`index.html` is a clickable sample. It has no database or payments, and changes are lost on reload. Its sign-in only shows how the screens behave: everything runs in the browser, so it protects nothing. Do not put real donor or child data in it.
+
+## Portals and roles
+
+| Role | Can do |
+|---|---|
+| Public visitor | Public site only: profiles (first name and initial only), the transparency ledger, and donate as a guest |
+| Donor | Public site and own portal only: own donations, receipts, supported children and their updates; notification preferences; change own password |
+| Admin | All three: admin portal, public site, and any donor's portal (read only). Add and edit yatims, add donors and issue sign-in codes, verify donations, record payments, approve updates |
+| Accountant (suggested) | Verify donations and record payments, but not edit child records |
+| Institution (suggested) | Submit results, attendance and updates for its own students, for admin approval |
+
+## Sign-in
+
+- Donors can sign up themselves (name, mobile number or email, password) and are signed in at once. Sign-up only ever creates a donor, never an admin.
+- Sign-up is refused for a mobile number or email that already has an account, so nobody can take over an existing donor's history.
+- An admin can also add a donor and gets a one-time sign-in code, shown once, to pass on privately.
+- A donor added that way signs in with the code and must set a password before seeing anything. The code then stops working.
+- For the working portal: verify the mobile number or email (one-time code) before a new account is usable, limit repeated sign-ups, and word the "already has an account" message so it does not reveal who is registered.
+- Passwords: at least 8 characters with a letter and a number. Donors can change their own.
+- Forgotten password: an admin issues a new code, which also cancels the old password.
+- For the working portal: store only hashes of passwords and codes, expire unused codes (suggested 7 days), lock after repeated wrong attempts, require a second factor for admins, and log who issued each code.
+
+## Languages
+
+- The sample has an English / Bengali button in the header and remembers the choice.
+- Names, sign-in IDs, codes, receipt and ID numbers, private family record values and anything a user types stay as written.
+- The sample translates the page after drawing it. The working portal should use Django's own translation support, and store Bengali versions of content such as profiles and updates.
+- Have a native speaker review the Bengali wording, especially religious and financial terms, before publishing.
+
+## Records
+
+- **Institution:** name, district, contact, verification documents
+- **Yatim:** ID, public name, private full details, institution, class, guardian consent, status
+- **Family (admin only):** father's name, profession and cause of death; mother's name and profession; siblings count; address; current location; home district
+- **Yearly need:** yatim, session, amount per head (education, food, clothes, medical)
+- **Donation:** donor, yatim or general fund, amount, fund type, method, gateway reference, status
+- **Allocation:** which donation funds which yatim and session
+- **Payment:** yatim, head, amount, date, receipt scan, recorded by
+- **Update:** yatim, text, results, submitted by, approved by
+- **Audit log:** who changed what, and when
+
+## Rules
+
+- Donors pay by bKash, Nagad, Bangla QR or bank transfer only. The donation form asks for no amount or frequency; the amount received is entered at verification.
+
+- All payments, including food, clothes and medical, go to the child's institution only, never to guardians, shops or clinics.
+
+- Only verified donations count towards funding.
+- A payment cannot exceed the balance held for that child.
+- Zakat is held and reported separately.
+- Financial records are corrected by a reversing entry, never deleted.
+- Every access check happens on the server.
+
+## Suggested technology
+
+Django with PostgreSQL. Django's built-in admin can serve as the first admin portal, with custom screens for the donor portal and public site.
+
+## Build order
+
+1. Logins, roles, institutions and yatim profiles
+2. Manual donations (bank transfer or mobile wallet reference), verification, payments, ledger
+3. Donor portal with receipts and notifications
+4. Online payment gateway
+5. Institution logins
+6. Bengali and English throughout (build the pages translatable from step 1)
+
+## To decide before building
+
+- Foundation registration and which payment gateway it can open an account with
+- Hosting provider and domain, outside the office network
+- Whether donors may see children's photos
+- How surplus money for a child is handled (carry forward or move to the general fund)
