@@ -33,7 +33,7 @@
 ## Records
 
 - **Institution:** name, district, contact, verification documents
-- **Yatim:** ID, public name, private full details, institution, class, guardian consent, status
+- **Yatim:** ID, boy or girl, eligibility and its last review date, public name, private full details, institution, class, guardian consent, status
 - **Family (admin only):** father's name, profession and cause of death; mother's name and profession; siblings count; address; current location; home district
 - **Yearly need:** yatim, session, amount per head (education, food, clothes, medical)
 - **Donation:** donor, yatim or general fund, amount, fund type, method, gateway reference, status
@@ -46,7 +46,8 @@
 
 - Donors pay by bKash, Nagad, Bangla QR or bank transfer only. The donation form asks for no amount or frequency; the amount received is entered at verification.
 
-- All payments, including food, clothes and medical, go to the child's institution only, never to guardians, shops or clinics.
+- A yatim is verified before receiving funds: the father has died. Support continues for boys until maturity (bulugh; the sample form refuses boys aged 15 or older) and for girls until marriage. The working portal should review eligibility regularly and stop new donations when it ends. Papers: father's death certificate, child's birth certificate, guardian's ID and proof of guardianship.
+- Payments go to the child's verified legal guardian. A receipt is collected from the institution and matched to the payment before it counts as validated.
 
 - Only verified donations count towards funding.
 - A payment cannot exceed the balance held for that child.

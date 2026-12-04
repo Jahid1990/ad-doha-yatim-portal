@@ -117,12 +117,42 @@ a.fact:hover,a.kid:hover{border-color:rgba(52,211,153,.6);transform:translateY(-
 .quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .quad h3,.steps h3{font-size:15.5px;font-weight:650;margin:0 0 4px}
 .quad .tile+h3+.note{min-height:3em}.quad .tile~.n{margin-top:10px}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0}
-.steps li{background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;list-style:none;margin:0;padding:0}
+.steps li{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
+/* the line that joins one step to the next */
+.steps li:not(:last-child)::after{content:"";position:absolute;left:58px;right:-12px;top:23px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(52,211,153,.55),rgba(52,211,153,.12))}
+.steps .mark{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:var(--accent-soft);border:1px solid rgba(52,211,153,.38);color:var(--accent-2)}
+.steps .mark .ico{width:22px;height:22px}
+.steps .num{display:block;margin-bottom:4px;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent-2)}
+.steps h3{line-height:1.35;margin-bottom:6px}
 .steps p{margin:0;font-size:13.5px;color:var(--ink-2)}
-.steps .num{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent-2);font-weight:700;margin-bottom:12px}
+.steps ul{list-style:none;margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel-2);font-size:12.5px;color:var(--ink-2)}
+.steps ul li{display:flex;grid-template-columns:none;gap:8px;align-items:flex-start;padding:3px 0}
+.steps ul li::after{content:none!important}
+.steps ul .ico{width:14px;height:14px;margin-top:3px;color:var(--accent-2)}
+.steps a{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600;color:var(--accent-2)}
+@media(max-width:1060px){.steps{grid-template-columns:minmax(0,1fr);gap:22px}.steps>li{grid-template-columns:48px minmax(0,1fr);column-gap:16px}.steps>li:not(:last-child)::after{left:23px;right:auto;top:54px;bottom:-16px;width:2px;height:auto;background:linear-gradient(180deg,rgba(52,211,153,.55),rgba(52,211,153,.12))}.steps ul{max-width:380px}}
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.about .story p{margin:0 0 14px;max-width:62ch;line-height:1.7;color:var(--ink-2)}
+.about blockquote{margin:20px 0 0;padding:16px 18px;border-left:3px solid var(--warn);border-radius:0 var(--r-sm) var(--r-sm) 0;background:var(--panel-2)}
+.about blockquote p{margin:0 0 6px;font-size:16px;color:var(--ink)}
+.about cite{font-style:normal;font-size:12.5px;color:var(--muted)}
+.values{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.values li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:16px 18px;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r)}
+.values .mark{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--accent-soft);color:var(--accent-2)}
+.values .mark .ico{width:20px;height:20px}
+.values h3{margin:0 0 3px;font-size:15.5px;font-weight:650;line-height:1.35}
+.values p{margin:0;font-size:13.5px;color:var(--ink-2)}
+@media(max-width:860px){.about{grid-template-columns:minmax(0,1fr);gap:22px}}
+.sec>h2,.sec .story h2,.sec.closing h2{font-size:clamp(21px,2.2vw,26px);font-weight:700;line-height:1.3;text-wrap:balance}
+.sec>h2{margin-bottom:20px}
+h3.name{margin:0;line-height:1.4}
+.photo{margin:0}
+.photo img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r);border:1px solid var(--line-2);background:var(--panel-2)}
+.photo figcaption{margin-top:6px;font-size:11.5px;color:var(--muted);text-align:right}
+.side-col{display:grid;gap:14px;min-width:0;align-content:start}
 .closing{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}.closing h2{margin:0 0 4px}
-@media(max-width:860px){.quad{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.quad{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.quad{gap:8px}.quad .fact{padding:14px 12px;overflow-wrap:anywhere}.quad .fact .n{font-size:21px}}
 @media(max-width:340px){.quad{grid-template-columns:minmax(0,1fr)}}
 .kid{display:block;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r);padding:18px;transition:border-color .18s,transform .18s}
@@ -269,7 +299,7 @@ html[lang=bn] h1{line-height:1.35!important}
 <footer>
   <div class="wrap">
     <div><b>Where the money goes</b>Funds are used only for education, food, clothes and medical needs.</div>
-    <div><b>How it is paid</b>Money is paid to the institution, not to individuals, and each payment has a receipt.</div>
+    <div><b>How it is paid</b>Money is paid to the child's legal guardian, and an institution receipt is collected for each payment.</div>
     <div><b>Child safety</b>Children's full names, addresses and contacts are never published.</div>
   </div>
   <div class="wrap"><div class="legal"><span>Ad-Doha Foundation · 2026</span><span>Sample site with fictitious data. No money is taken.</span></div></div>
@@ -303,9 +333,9 @@ const KIDS = [
  {id:'AD-006',name:'Aisha N.',age:8,cls:'Class 2',inst:'ilm',need:18000,funded:0,dream:'Become a doctor',att:93,res:[['2nd term','A',5]],
   pay:[],
   up:[['2026-11-01','Newly verified and enrolled in the programme. Waiting for a sponsor.']]},
- {id:'AD-007',name:'Hamza M.',age:17,cls:'Class 11',inst:'padma',need:48000,funded:36000,dream:'Study accounting',att:89,res:[['Year-change','A',8]],
+ {id:'AD-007',name:'Hamza M.',age:13,cls:'Class 7',inst:'padma',need:48000,funded:36000,dream:'Study accounting',att:89,res:[['Year-change','A',8]],
   pay:[['2026-07-05',0,12000],['2026-07-05',0,8000],['2026-07-05',2,3000],['2026-10-04',1,9000]],
-  up:[['2026-10-28','Settled in at college; joined the debate club.']]},
+  up:[['2026-10-28','Settled in at school; joined the debate club.']]},
  {id:'AD-008',name:'Khadija T.',age:12,cls:'Class 6',inst:'ilm',need:26000,funded:19500,dream:'Become a teacher',att:95,res:[['1st term','A',3],['2nd term','A+',2]],
   pay:[['2026-01-14',0,3500],['2026-01-14',2,2500],['2026-03-11',0,5000],['2026-06-10',1,5000]],
   up:[['2026-09-18','2nd term: A+, 2nd in class.']]}
@@ -327,7 +357,7 @@ const FAMILY = [
   ['Late Sattar S.','Shop assistant','Stroke','Village D, Mymensingh','Jahanara P.','Garment worker',0,'With mother'],
   ['Late Kader K.','Fisherman','Drowning','Village E, Rajshahi','Momena K.','Poultry rearing',2,'With uncle'],
   ['Late Noman N.','Driver','Road accident','Village F, Sylhet','Salma B.','Homemaker',1,'With grandparents'],
-  ['Late Mannan M.','Carpenter','Cancer','Village G, Rajshahi','Rokeya B.','Tailoring',2,'College hostel'],
+  ['Late Mannan M.','Carpenter','Cancer','Village G, Rajshahi','Rokeya B.','Tailoring',2,'Institution hostel'],
   ['Late Taher T.','Small trader','Kidney disease','Village H, Sylhet','Shirin A.','School cook',1,'With mother']
 ].forEach((row,i)=>KIDS[i].fam = Object.fromEntries(FAMILY.map(([key],j)=>[key,row[j] ?? row[3].split(', ')[1]])));
 
@@ -442,7 +472,7 @@ const ledger = (rows, withKid) => rows.length ? `<div class="tw"><table><tr><th>
   : '<div class="note">No payments yet.</div>';
 
 function chart(){
-  // cumulative: donations received vs paid to institutions, Jan–Nov 2026
+  // cumulative: donations received vs paid to guardians, Jan–Nov 2026
   const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
   const spent=months.map((_,i)=>sum(LEDGER.filter(r=>+r.date.slice(5,7)<=i+1).map(r=>r.amt)));
   // received = paid out + balance in hand, so it can never fall below payments
@@ -455,18 +485,38 @@ function chart(){
    ${Array.from({length:top/50000+1},(_,i)=>i*50000).map(v=>`<line x1="40" x2="500" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${v/1000}K</text>`).join('')}
    ${line(got,'var(--ink)')}${line(spent,'var(--accent)')}
    ${months.map((m,i)=>`<text x="${x(i)}" y="168" text-anchor="middle">${m}</text>`).join('')}</svg>
-   <div class="note"><span style="color:var(--ink)">━</span> Received &nbsp; <span style="color:var(--accent)">━</span> Paid to institutions (cumulative)</div>`;
+   <div class="note"><span style="color:var(--ink)">━</span> Received &nbsp; <span style="color:var(--accent)">━</span> Paid to guardians (cumulative)</div>`;
 }
 
 // icon and plain-language cover for each purpose, in the order of HEADS
 const PURPOSES = [['book','Fees, books and exams.'],['food','Daily meals.'],['shirt','Uniforms and clothing.'],['medical','Doctor visits and medicine.']];
+// icon, title, explanation
 const STEPS = [
-  ['You donate','By bKash, Nagad, Bangla QR or bank transfer.'],
-  ['We pay the institution','Money never goes to individuals.'],
-  ['You validate your donation','See each payment and its receipt number.']
+  ['heart','You give','Choose a child or the general fund, then pay by bKash, Nagad, Bangla QR or bank transfer.'],
+  ['shield','We verify the yatim','As Shariah defines it: a child whose father has died. We support boys until they reach maturity (bulugh), and girls until marriage.'],
+  ['wallet','We pay the legal guardian',"Your gift goes to the child's legal guardian, for education, food, clothes and medical needs."],
+  ['list','We collect the receipt','The school or madrasa issues a receipt for the money it has received.'],
+  ['check','The payment is validated','We match the receipt to the payment, so you can trace your gift.']
 ];
+const PAPERS = ["Father's death certificate","Child's birth certificate","Guardian's ID and proof of guardianship"];
+// stock pictures, labelled so nobody takes them for children the foundation supports
+const photo = (name,alt,by,lazy) => `<figure class="photo"><img src="images/${name}.webp" alt="${alt}" width="1200" height="800" decoding="async"${lazy?' loading="lazy"':''}><figcaption><span>Stock photo</span> · <span data-noi18n>${by}, Unsplash</span></figcaption></figure>`;
+// what the foundation promises, shown in the About section
+const VALUES = [
+  ['shield','Verified first',"Each child's yatim status and papers are checked before support is paid."],
+  ['list','Traceable giving','A receipt is collected for each payment and matched to it.'],
+  ['users','Dignity protected',"Children's full names, addresses and contacts are never published."]
+];
+const aboutSection = () => `<section class="panel about sec" aria-labelledby="about-title">
+    <div class="story"><div class="label">About us</div><h2 id="about-title">Standing beside children who have lost their father</h2>
+      <p>Ad-Doha Foundation raises funds for individual yatim children in Bangladesh, for their education, food, clothes and medical needs.</p>
+      <p>We want every donor to know who their gift is for, where it went and how the child is doing.</p>
+      <blockquote><p>The Prophet (peace be upon him) said that he and the one who cares for an orphan will be together in Paradise like this, and he held up two fingers.</p><cite>Sahih al-Bukhari 6005, meaning in brief</cite></blockquote></div>
+    <div class="side-col">${photo('about','Empty wooden tables and chairs in a library','Tuyen Vo',true)}
+    <ul class="values">${VALUES.map(([ic,title,text])=>`<li><span class="mark">${icon(ic)}</span><div><h3>${title}</h3><p>${text}</p></div></li>`).join('')}</ul></div>
+  </section>`;
 const urgentCard = k => `<div class="kid">
-  <div class="top"><div class="av">${ini(k.name)}</div><div><div class="name">${k.name}</div><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
+  <div class="top"><div class="av">${ini(k.name)}</div><div><h3 class="name">${k.name}</h3><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
   <div class="note">${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
   ${meter(k.funded,k.need)}
   <div class="gap"><b>${tk(k.gap)}</b> <span>still needed</span></div>
@@ -478,22 +528,26 @@ function overview(){
       <h1>Help an orphan child learn, eat and stay well.</h1>
       <p>Support education, food, clothes and medical needs, and follow each child's progress through the year.</p>
       <div class="row"><a class="btn primary" href="#donate">${icon('heart')}Donate Now</a><a class="btn" href="#yatims">${icon('users')}Meet the children</a></div>
-      <ul class="trust"><li>${icon('shield')}Verified by each institution</li><li>${icon('wallet')}Paid to institutions only</li><li>${icon('check')}A receipt for every payment</li></ul></div>
+      <ul class="trust"><li>${icon('shield')}Yatim status verified</li><li>${icon('wallet')}Paid to legal guardians</li><li>${icon('check')}A receipt for every payment</li></ul></div>
+    <div class="side-col">${photo('hero',"A child's hands holding an open book",'Annie Spratt')}
     <div class="fund"><div class="label">2026 support fund</div>
       <div class="amount">${tk(T.funded)}</div><div class="note">raised</div>
       <div class="bar" role="img" aria-label="${pct(T.funded,T.need)}% of this year's need is funded"><i style="width:${pct(T.funded,T.need)}%;background:var(--accent)"></i></div>
-      <div class="split"><div><b>${pct(T.funded,T.need)}%</b>funded for 2026</div><div style="text-align:right"><b>${tk(T.gap)}</b>Still needed</div></div></div>
+      <div class="split"><div><b>${pct(T.funded,T.need)}%</b>funded for 2026</div><div style="text-align:right"><b>${tk(T.gap)}</b>Still needed</div></div></div></div>
   </section>
-  <section class="panel"><div class="label">Most urgent</div><h2>Children who need help now</h2><div class="cards three">${need.slice(0,3).map(urgentCard).join('')}</div></section>
-  <section class="panel"><div class="label">Four purposes</div><h2>Where your money goes</h2><div class="quad">${
+  ${aboutSection()}
+  <section class="panel sec"><div class="label">How it works</div><h2>From your gift to a validated receipt</h2><ol class="steps">${
+    STEPS.map(([ic,title,text],i)=>`<li><span class="mark">${icon(ic)}</span><div><span class="num">Step ${i+1}</span><h3>${title}</h3><p>${text}</p>${
+      i===1?`<ul aria-label="Documents we check">${PAPERS.map(d=>`<li>${icon('check')}<span>${d}</span></li>`).join('')}</ul>`
+      :i===4?'<a href="#transparency">Validate Your Donation →</a>':''}</div></li>`).join('')}</ol></section>
+  <section class="panel sec"><div class="label">Four purposes</div><h2>Where your money goes</h2><div class="quad">${
     HEADS.map((h,i)=>`<div class="fact"><span class="tile">${icon(PURPOSES[i][0])}</span><h3>${h}</h3><div class="note">${PURPOSES[i][1]}</div><div class="n">${tk(sum(LEDGER.filter(r=>r.head===i).map(r=>r.amt)))}</div><div class="note">paid in 2026</div></div>`).join('')}</div></section>
-  <section class="panel"><div class="label">Simple and traceable</div><h2>How it works</h2><ol class="steps">${
-    STEPS.map(([title,text],i)=>`<li><span class="num">${i+1}</span><h3>${title}</h3><p>${text}</p></li>`).join('')}</ol></section>
-  <section class="panel"><div class="label">Fund position</div><h2>This year in numbers</h2>
-    <div class="quad">${[[T.funded,'Raised'],[T.paid,'Paid to institutions'],[T.funded-T.paid,'Held for upcoming fees'],[T.gap,'Still needed']]
+  <section class="panel sec"><div class="label">Fund position</div><h2>This year in numbers</h2>
+    <div class="quad">${[[T.funded,'Raised'],[T.paid,'Paid to guardians'],[T.funded-T.paid,'Held for upcoming fees'],[T.gap,'Still needed']]
       .map(([v,t])=>`<div class="fact"><div class="n">${tk(v)}</div><div class="note">${t}</div></div>`).join('')}</div>
     <div class="row" style="margin-top:16px"><a class="btn" href="#transparency">${icon('shield')}Validate Your Donation</a></div></section>
-  <section class="panel closing"><div><h2>Every gift keeps a child going.</h2><div class="note">Choose a child, or give where it is needed most.</div></div><a class="btn primary" href="#donate">${icon('heart')}Donate Now</a></section>`;
+  <section class="panel sec"><div class="label">Most urgent</div><h2>Children who need help now</h2><div class="cards three">${need.slice(0,3).map(urgentCard).join('')}</div></section>
+  <section class="panel closing sec"><div><h2>Every gift keeps a child going.</h2><div class="note">Choose a child, or give where it is needed most.</div></div><a class="btn primary" href="#donate">${icon('heart')}Donate Now</a></section>`;
 }
 
 function directory(preset){
@@ -515,7 +569,7 @@ function profile(id){
   return `<a class="note" href="#yatims">← All profiles</a>
   <section class="panel"><div class="row between"><div class="row"><div class="av lg">${ini(k.name)}</div>
       <div><h1 style="margin:0;font-size:24px">${k.name}</h1><div class="note">${k.id} · age ${k.age} · ${k.cls} · ${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
-      <div style="margin-top:6px">${badge(k.status)} <span class="badge ok">Verified by institution</span></div></div></div>
+      <div style="margin-top:6px">${badge(k.status)} <span class="badge ok">Verified yatim</span></div></div></div>
     ${k.gap?`<a class="btn primary" href="#donate/${k.id}">Sponsor ${k.name.split(' ')[0]}</a>`:''}</div></section>
   ${isAdmin()&&portal==='admin'?`<section class="panel"><div class="label">Family and residence · admin only</div><h2>Private record</h2><div class="cards">${
     FAMILY.map(([key,label])=>`<div class="fact"><div class="note">${label}</div>${k.fam[key]}</div>`).join('')}</div></section>`:''}
@@ -544,12 +598,7 @@ function donate(id){
       <button class="btn primary" id="give">Continue to payment</button><div class="note" style="margin-top:12px">${
         user?.role==='donor' ? `Giving as ${userName()}. It will appear in your portal.` : isAdmin() ? 'Signed in as admin: this is recorded as a guest donation.' : 'You are giving as a guest. <a href="#login"><b>Sign in</b></a> or <a href="#signup"><b>create an account</b></a> to keep it in your history.'}</div><div id="msg" role="status"></div></div>
     <div class="panel"><div class="label">What happens next</div><h2>You can follow your money</h2>
-      <div class="timeline">
-        <div class="ev"><b>You donate</b><div class="note">A receipt is sent by SMS or email.</div></div>
-        <div class="ev"><b>Foundation pays the institution</b><div class="note">Education, food, clothes and medical needs only.</div></div>
-        <div class="ev"><b>Receipt is posted</b><div class="note">It appears on the child's profile and in the public ledger.</div></div>
-        <div class="ev"><b>You get updates</b><div class="note">Results and news each term.</div></div>
-      </div></div></section>`;
+      <div class="timeline">${STEPS.map(([,title,text])=>`<div class="ev"><b>${title}</b><div class="note">${text}</div></div>`).join('')}</div></div></section>`;
 }
 
 const PER_PAGE = 5;
@@ -602,7 +651,7 @@ function myPortal(sub){
   if(sub==='settings') return picker+`<section class="two">
     <div class="panel"><div class="label">Notifications and privacy</div><h2>How should we update you?</h2>
     ${[['Email me each term with results','Results and attendance after each term.'],
-       ['SMS when a payment is made for my child','A message when money is paid to the institution.'],
+       ['SMS when a payment is made for my child','A message when money is paid to the guardian.'],
        ['Show my name as "Anonymous" in public lists','Your name is not shown with your gifts.']]
       .map(([t,d],i)=>`<label class="pref"><div><b>${t}</b><span>${d}</span></div><input type="checkbox" role="switch" ${me.prefs[i]?'checked':''} ${ro?'disabled':''}></label>`).join('')}
     ${ro?'':`<button class="btn primary" data-act="prefs" style="margin-top:12px">${icon('check')}Save changes</button>`}<div id="msg" role="status"></div></div>
@@ -646,7 +695,8 @@ function adminPortal(sub){
   if(sub==='yatims') return `<section class="panel"><div class="label">Register</div><h2>Add a yatim</h2>
       <div class="form">
         <label>First name and initial<input type="text" id="n-name" maxlength="30"></label>
-        <label>Age<input type="number" id="n-age" min="4" max="22"></label>
+        <label>Boy or girl<select id="n-sex"><option value="boy">Boy</option><option value="girl">Girl</option></select></label>
+        <label>Age<input type="number" id="n-age" min="4" max="99"></label>
         <label>Class<input type="text" id="n-cls" maxlength="12" placeholder="Class 4"></label>
         <label>Institution<select id="n-inst">${options(Object.entries(INST).map(([v,i])=>[v,i[0]]))}</select></label>
         <label>Yearly need (BDT)<input type="number" id="n-need" min="1000"></label>
@@ -654,7 +704,8 @@ function adminPortal(sub){
       <div class="label" style="margin-top:16px">Family and residence</div>
       <div class="note" style="margin-bottom:8px">Visible to admins only. Never shown on the public site or donor portal.</div>
       <div class="form">${FAMILY.map(([key,label])=>`<label>${label}<input id="n-${key}" ${key==='sib'?'type="number" min="0" max="20"':`type="text" maxlength="${key==='addr'?150:60}"`}></label>`).join('')}</div>
-      <label class="check"><input type="checkbox" id="n-consent">Guardian consent and institution verification are on file</label>
+      <label class="check"><input type="checkbox" id="n-consent">Guardian consent and yatim verification documents are on file</label>
+      <label class="check"><input type="checkbox" id="n-eligible">Eligible: a boy who has not reached maturity, or a girl who is not married</label>
       <button class="btn primary" data-act="addkid">Add profile</button>${note()}</section>
     <section class="panel"><div class="label">All profiles</div><h2>${KIDS.length} yatims</h2>${yatimTable()}</section>`;
   if(sub==='donors') return `<section class="panel"><div class="label">Register</div><h2>Add a donor</h2>
@@ -669,21 +720,21 @@ function adminPortal(sub){
   if(sub==='donations') return `<section class="panel"><div class="label">Donations</div><h2>${pending.length} waiting for verification</h2>
     <div class="note">Check the money has arrived before you verify. Only verified donations are counted.</div>${note()}${donationTable(DONATIONS,true)}</section>`;
   if(sub==='payments'){ const due = KIDS.filter(k=>k.funded>k.paid);
-    return `<section class="panel"><div class="label">Pay an institution</div><h2>Record a payment</h2>${due.length?`
+    return `<section class="panel"><div class="label">Pay a guardian</div><h2>Record a payment</h2>${due.length?`
       <div class="form">
         <label>Yatim (balance in hand)<select id="p-kid">${options(due.map(k=>[k.id,`${k.name} · ${tk(k.funded-k.paid)}`]))}</select></label>
         <label>Purpose<select id="p-head">${options(HEADS.map((h,i)=>[i,h]))}</select></label>
         <label>Amount (BDT)<input type="number" id="p-amt" min="1"></label>
-        <label>Receipt scan<input type="text" placeholder="Upload in live portal" disabled></label>
+        <label>Institution receipt scan<input type="text" placeholder="Upload in live portal" disabled></label>
       </div><button class="btn primary" data-act="pay">Record payment</button>`:'<div class="note">No balance is waiting to be paid out.</div>'}${note()}</section>
-    <section class="panel"><div class="label">Ledger</div><h2>Payments to institutions</h2><div id="admin-ledger">${pagedLedger('admin')}</div></section>`; }
+    <section class="panel"><div class="label">Ledger</div><h2>Payments to guardians</h2><div id="admin-ledger">${pagedLedger('admin')}</div></section>`; }
   if(sub==='updates') return `<section class="panel"><div class="label">Approvals</div><h2>${QUEUE.length} updates from institutions</h2>${note()}${
     QUEUE.map((q,i)=>`<div class="fact" style="margin-top:10px"><div class="note">${kid(q.kid).name} · ${INST[kid(q.kid).inst][0]}</div>${q.text}
       <div style="margin-top:8px"><button class="btn sm primary" data-act="approve" data-id="${i}">Publish</button> <button class="btn sm" data-act="discard" data-id="${i}">Discard</button></div></div>`).join('')||'<div class="note">Nothing is waiting.</div>'}</section>`;
   return `<section class="stats" aria-label="Needs your action">
       ${stat('bell',pending.length,'donations to verify','#admin/donations')}
       ${stat('list',QUEUE.length,'updates to approve','#admin/updates')}
-      ${stat('wallet',tk(T.funded-T.paid),'in hand, to pay institutions','#admin/payments')}
+      ${stat('wallet',tk(T.funded-T.paid),'in hand, to pay guardians','#admin/payments')}
       ${stat('users',KIDS.filter(k=>k.status==='Needs sponsor').length,'yatims without a sponsor','#admin/yatims')}</section>
     <section class="two"><div class="panel"><div class="label">Fund position</div><h2>${tk(T.funded)} raised of ${tk(T.need)}</h2>${chart()}</div>
       <div class="panel"><div class="label">Funding gap</div><h2>By institution</h2>${bars(Object.entries(INST).map(([v,i])=>[i[0],sum(KIDS.filter(k=>k.inst===v).map(k=>k.gap))]))}</div></section>`;
@@ -736,14 +787,17 @@ function act(name,id){
   }
   if(name==='addkid'){
     const nm=clean(val('n-name')), cls=clean(val('n-cls')), age=Number(val('n-age')), need=Number(val('n-need'));
-    if(!nm||!cls||!(age>=4&&age<=22)||!Number.isInteger(need)||need<1000){ document.getElementById('msg').textContent='Fill in every field. Age 4–22, need at least ৳1,000.'; return; }
+    const sex=val('n-sex');
+    if(!nm||!cls||!(age>=4&&age<=99)||!Number.isInteger(need)||need<1000){ document.getElementById('msg').textContent='Fill in every field. Age 4 or more, need at least ৳1,000.'; return; }
+    if(sex==='boy'&&age>=15){ document.getElementById('msg').textContent='A boy of 15 or older is treated as mature and cannot be added.'; return; }
+    if(!document.getElementById('n-eligible').checked){ document.getElementById('msg').textContent='Confirm that the child is eligible.'; return; }
     const fam=Object.fromEntries(FAMILY.map(([key])=>[key,clean(val('n-'+key))]));
     const missing=FAMILY.find(([key])=>!fam[key]);
     if(missing){ document.getElementById('msg').textContent=`Fill in ${missing[1]}. Write "Unknown" if it is not known.`; return; }
     if(!(Number.isInteger(+fam.sib)&&+fam.sib>=0&&+fam.sib<=20)){ document.getElementById('msg').textContent='Siblings count must be a whole number from 0 to 20.'; return; }
     if(!document.getElementById('n-consent').checked){ document.getElementById('msg').textContent='Consent and verification are required before a profile is added.'; return; }
     const newId='AD-'+String(KIDS.length+1).padStart(3,'0');
-    KIDS.push({id:newId,fam,name:nm,age,cls,inst:val('n-inst'),need,funded:0,dream:'Not recorded yet',att:null,res:[],pay:[],up:[[TODAY,'Verified and enrolled in the programme. Waiting for a sponsor.']]});
+    KIDS.push({id:newId,fam,sex,name:nm,age,cls,inst:val('n-inst'),need,funded:0,dream:'Not recorded yet',att:null,res:[],pay:[],up:[[TODAY,'Verified and enrolled in the programme. Waiting for a sponsor.']]});
     flash=`${newId} added.`;
   }
   recalc(); render(true);
@@ -874,7 +928,7 @@ const NAV = {
 };
 // Page title and one-line purpose. The overview and child profiles have their own headers.
 const PAGES = {
-  yatims:['Yatim profiles','Verified by each institution. See progress and what is still needed.'],
+  yatims:['Yatim profiles','Each child is verified as a yatim. See progress and what is still needed.'],
   donate:['Donate','Choose who to support and how to pay.'],
   transparency:['Validate Your Donation','Where the money went, receipt by receipt.'],
   my:['Donor portal','Giving in 2026 and the children supported.',true],
@@ -884,7 +938,7 @@ const PAGES = {
   'admin/yatims':['Yatims','Register children and review all profiles.'],
   'admin/donors':['Donors','Add donors and issue their sign-in codes.'],
   'admin/donations':['Donations','Verify money received before it counts.'],
-  'admin/payments':['Payments','Record money paid to institutions.'],
+  'admin/payments':['Payments','Record money paid to legal guardians.'],
   'admin/updates':['Updates','Approve news from institutions before donors see it.']
 };
 const pageHead = key => { const p = PAGES[key]; if(!p) return '';
@@ -971,9 +1025,58 @@ render();
    English is kept on each node so switching back needs no redraw (typed form values survive).
    Names, sign-in IDs, codes and anything typed by users stay as written. */
 const BN = {
+// photos
+'Stock photo':'প্রতীকী ছবি',"A child's hands holding an open book":'খোলা বই হাতে একটি শিশুর দুই হাত','Empty wooden tables and chairs in a library':'গ্রন্থাগারের খালি কাঠের টেবিল ও চেয়ার',
+// about
+'About us':'আমাদের সম্পর্কে',
+'Standing beside children who have lost their father':'পিতৃহারা শিশুদের পাশে',
+'Ad-Doha Foundation raises funds for individual yatim children in Bangladesh, for their education, food, clothes and medical needs.':'আদ-দোহা ফাউন্ডেশন বাংলাদেশের প্রতিটি ইয়াতিম শিশুর জন্য আলাদাভাবে তহবিল সংগ্রহ করে — তাদের শিক্ষা, খাদ্য, পোশাক ও চিকিৎসার প্রয়োজনে।',
+'We want every donor to know who their gift is for, where it went and how the child is doing.':'আমরা চাই প্রত্যেক দাতা জানুন তাঁর দান কার জন্য, কোথায় গেছে এবং শিশুটি কেমন আছে।',
+'The Prophet (peace be upon him) said that he and the one who cares for an orphan will be together in Paradise like this, and he held up two fingers.':'রাসূলুল্লাহ সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেছেন, তিনি ও ইয়াতিমের দায়িত্ব গ্রহণকারী জান্নাতে এভাবে পাশাপাশি থাকবেন — এই বলে তিনি দুটি আঙুল দেখান।',
+'Sahih al-Bukhari 6005, meaning in brief':'সহিহ বুখারি ৬০০৫, সংক্ষিপ্ত ভাবার্থ',
+'Verified first':'আগে যাচাই',
+"Each child's yatim status and papers are checked before support is paid.":'সহায়তা দেওয়ার আগে প্রতিটি শিশুর ইয়াতিম অবস্থা ও কাগজপত্র যাচাই করা হয়।',
+'Traceable giving':'হিসাবযোগ্য দান',
+'A receipt is collected for each payment and matched to it.':'প্রতিটি পরিশোধের রসিদ সংগ্রহ করে মিলিয়ে দেখা হয়।',
+'Dignity protected':'মর্যাদা সুরক্ষিত',
+// how it works
+'You give':'আপনি দান করেন',
+'Choose a child or the general fund, then pay by bKash, Nagad, Bangla QR or bank transfer.':'একটি শিশু বা সাধারণ তহবিল বেছে নিন, তারপর বিকাশ, নগদ, বাংলা কিউআর বা ব্যাংক ট্রান্সফারে পরিশোধ করুন।',
+'We verify the yatim':'আমরা ইয়াতিম যাচাই করি',
+'As Shariah defines it: a child whose father has died. We support boys until they reach maturity (bulugh), and girls until marriage.':'শরিয়াহর সংজ্ঞা অনুযায়ী যার পিতা মারা গেছেন। ছেলেদের বালেগ হওয়া পর্যন্ত এবং মেয়েদের বিয়ে পর্যন্ত আমরা সহায়তা করি।',
+'Boy or girl':'ছেলে না মেয়ে','Boy':'ছেলে','Girl':'মেয়ে',
+'Eligible: a boy who has not reached maturity, or a girl who is not married':'যোগ্য: এখনো বালেগ হয়নি এমন ছেলে, অথবা অবিবাহিত মেয়ে',
+'A boy of 15 or older is treated as mature and cannot be added.':'১৫ বা তার বেশি বয়সের ছেলেকে বালেগ ধরা হয়, তাই যোগ করা যাবে না।',
+'Confirm that the child is eligible.':'শিশুটি যোগ্য কিনা নিশ্চিত করুন।',
+"Father's death certificate":'পিতার মৃত্যু সনদ',
+"Child's birth certificate":'শিশুর জন্ম নিবন্ধন সনদ',
+"Guardian's ID and proof of guardianship":'অভিভাবকের পরিচয়পত্র ও অভিভাবকত্বের প্রমাণ',
+'Documents we check':'যেসব কাগজপত্র আমরা যাচাই করি',
+'We pay the legal guardian':'আমরা আইনগত অভিভাবককে দিই',
+"Your gift goes to the child's legal guardian, for education, food, clothes and medical needs.":'আপনার দান শিশুর আইনগত অভিভাবকের হাতে যায় — শিক্ষা, খাদ্য, পোশাক ও চিকিৎসার জন্য।',
+'We collect the receipt':'আমরা রসিদ সংগ্রহ করি',
+'The school or madrasa issues a receipt for the money it has received.':'স্কুল বা মাদরাসা প্রাপ্ত অর্থের রসিদ দেয়।',
+'The payment is validated':'পরিশোধ যাচাই করা হয়',
+'We match the receipt to the payment, so you can trace your gift.':'আমরা রসিদের সাথে পরিশোধ মিলিয়ে দেখি, যাতে আপনি আপনার দানের হিসাব পান।',
+'Validate Your Donation →':'আপনার দান যাচাই করুন →',
+'From your gift to a validated receipt':'আপনার দান থেকে যাচাইকৃত রসিদ পর্যন্ত',
+"Money is paid to the child's legal guardian, and an institution receipt is collected for each payment.":'টাকা শিশুর আইনগত অভিভাবককে দেওয়া হয় এবং প্রতিটি পরিশোধের জন্য প্রতিষ্ঠানের রসিদ সংগ্রহ করা হয়।',
+'Each child is verified as a yatim. See progress and what is still needed.':'প্রতিটি শিশু ইয়াতিম হিসেবে যাচাইকৃত। অগ্রগতি ও আরও কী প্রয়োজন দেখুন।',
+'Yatim status verified':'ইয়াতিম হিসেবে যাচাইকৃত',
+'Paid to legal guardians':'আইনগত অভিভাবককে পরিশোধ',
+'Paid to guardians':'অভিভাবককে পরিশোধিত',
+'Paid to guardians (cumulative)':'অভিভাবককে পরিশোধিত (ক্রমযোজিত)',
+'Verified yatim':'যাচাইকৃত ইয়াতিম',
+'A message when money is paid to the guardian.':'অভিভাবককে টাকা দেওয়া হলে বার্তা।',
+'Guardian consent and yatim verification documents are on file':'অভিভাবকের সম্মতি ও ইয়াতিম যাচাইয়ের কাগজপত্র সংরক্ষিত আছে',
+'Pay a guardian':'অভিভাবককে পরিশোধ',
+'Institution receipt scan':'প্রতিষ্ঠানের রসিদের স্ক্যান',
+'Payments to guardians':'অভিভাবককে পরিশোধ',
+'in hand, to pay guardians':'হাতে আছে, অভিভাবককে দিতে হবে',
+'Record money paid to legal guardians.':'আইনগত অভিভাবককে দেওয়া টাকা লিপিবদ্ধ করুন।',
 'Help an orphan child learn, eat and stay well.':'একটি ইয়াতিম শিশুর পড়াশোনা, খাবার ও সুস্থতায় পাশে থাকুন।','2026 support fund':'২০২৬ সহায়তা তহবিল','still needed':'আরও প্রয়োজন','Children who need help now':'যেসব শিশুর এখনই সাহায্য দরকার',
 'Four purposes':'চারটি খাত','Where your money goes':'আপনার দান কোথায় যায়','Fees, books and exams.':'ফি, বই ও পরীক্ষা।','Daily meals.':'প্রতিদিনের খাবার।','Uniforms and clothing.':'ইউনিফর্ম ও পোশাক।','Doctor visits and medicine.':'চিকিৎসক ও ওষুধ।','paid in 2026':'২০২৬-এ পরিশোধিত',
-'Simple and traceable':'সহজ ও যাচাইযোগ্য','How it works':'যেভাবে কাজ করে','By bKash, Nagad, Bangla QR or bank transfer.':'বিকাশ, নগদ, বাংলা কিউআর বা ব্যাংক ট্রান্সফারে।','We pay the institution':'আমরা প্রতিষ্ঠানকে পরিশোধ করি','Money never goes to individuals.':'টাকা কোনো ব্যক্তির হাতে যায় না।','You validate your donation':'আপনি দান যাচাই করেন','See each payment and its receipt number.':'প্রতিটি পরিশোধ ও রসিদ নম্বর দেখুন।',
+'How it works':'যেভাবে কাজ করে',
 'This year in numbers':'সংখ্যায় এ বছর','Raised':'সংগৃহীত','Every gift keeps a child going.':'প্রতিটি দান একটি শিশুকে এগিয়ে রাখে।','Choose a child, or give where it is needed most.':'একটি শিশু বেছে নিন, অথবা যেখানে বেশি দরকার সেখানে দিন।',
 'Over the year':'বছরজুড়ে','Open sample admin portal':'নমুনা অ্যাডমিন পোর্টাল খুলুন','Open sample donor portal':'নমুনা দাতা পোর্টাল খুলুন',
 // header, footer, navigation
@@ -983,25 +1086,25 @@ const BN = {
 'Overview':'প্রচ্ছদ','Yatim profiles':'ইয়াতিমদের পরিচিতি','Donate':'দান করুন','Validate Your Donation':'আপনার দান যাচাই করুন','Location':'অবস্থান','Contact':'যোগাযোগ','Joydebpur, Gazipur':'জয়দেবপুর, গাজীপুর','Sadar, Mymensingh':'সদর, ময়মনসিংহ','Boalia, Rajshahi':'বোয়ালিয়া, রাজশাহী','Zindabazar, Sylhet':'জিন্দাবাজার, সিলেট','My dashboard':'আমার ড্যাশবোর্ড','My donations':'আমার দান','Settings':'সেটিংস','Donate Now':'এখনই দান করুন',
 'Dashboard':'ড্যাশবোর্ড','Yatims':'ইয়াতিম','Donors':'দাতা','Donations':'দান','Payments':'পরিশোধ','Updates':'হালনাগাদ',
 'Where the money goes':'টাকা কোথায় যায়','Funds are used only for education, food, clothes and medical needs.':'অর্থ শুধু শিক্ষা, খাদ্য, পোশাক ও চিকিৎসায় ব্যয় হয়।',
-'How it is paid':'কীভাবে পরিশোধ হয়','Money is paid to the institution, not to individuals, and each payment has a receipt.':'টাকা কোনো ব্যক্তিকে নয়, প্রতিষ্ঠানকে দেওয়া হয় এবং প্রতিটি পরিশোধের রসিদ থাকে।',
+'How it is paid':'কীভাবে পরিশোধ হয়',
 'Child safety':'শিশু সুরক্ষা',"Children's full names, addresses and contacts are never published.":'শিশুদের পূর্ণ নাম, ঠিকানা ও যোগাযোগের তথ্য কখনো প্রকাশ করা হয় না।',
 'Sample site with fictitious data. No money is taken.':'কাল্পনিক তথ্যের নমুনা সাইট। কোনো টাকা নেওয়া হয় না।',
 // page headings
-'Verified by each institution. See progress and what is still needed.':'প্রতিটি প্রতিষ্ঠান যাচাই করেছে। অগ্রগতি ও আরও কী প্রয়োজন দেখুন।','Choose who to support and how to pay.':'কাকে সহায়তা করবেন ও কীভাবে দেবেন বেছে নিন।',
+'Choose who to support and how to pay.':'কাকে সহায়তা করবেন ও কীভাবে দেবেন বেছে নিন।',
 'Where the money went, receipt by receipt.':'প্রতিটি রসিদসহ টাকা কোথায় গেছে।','Giving in 2026 and the children supported.':'২০২৬ সালের দান ও সহায়তাপ্রাপ্ত শিশুরা।','Every gift, with receipts.':'রসিদসহ প্রতিটি দান।',
 'Notifications, account and password.':'বিজ্ঞপ্তি, অ্যাকাউন্ট ও পাসওয়ার্ড।','Register children and review all profiles.':'শিশু নিবন্ধন করুন ও সব পরিচিতি দেখুন।','Add donors and issue their sign-in codes.':'দাতা যোগ করুন ও সাইন-ইন কোড দিন।',
-'Verify money received before it counts.':'গণনার আগে টাকা পাওয়া গেছে কিনা যাচাই করুন।','Record money paid to institutions.':'প্রতিষ্ঠানকে দেওয়া টাকা লিপিবদ্ধ করুন।','Approve news from institutions before donors see it.':'দাতারা দেখার আগে প্রতিষ্ঠানের খবর অনুমোদন করুন।',
+'Verify money received before it counts.':'গণনার আগে টাকা পাওয়া গেছে কিনা যাচাই করুন।','Approve news from institutions before donors see it.':'দাতারা দেখার আগে প্রতিষ্ঠানের খবর অনুমোদন করুন।',
 // overview
 'Education':'শিক্ষা','Food':'খাদ্য','Clothes':'পোশাক','Medical':'চিকিৎসা','Help an orphan child keep learning.':'একটি ইয়াতিম শিশুর পড়াশোনা চালু রাখতে সাহায্য করুন।',
 "Support education, food, clothes and medical needs, and follow each child's progress through the year.":'শিক্ষা, খাদ্য, পোশাক ও চিকিৎসায় সহায়তা করুন, আর সারা বছর প্রতিটি শিশুর অগ্রগতি দেখুন।',
-'Meet the children':'শিশুদের সাথে পরিচিত হোন','Verified by each institution':'প্রতিটি প্রতিষ্ঠান দ্বারা যাচাইকৃত','Paid to institutions only':'শুধু প্রতিষ্ঠানকে পরিশোধ','A receipt for every payment':'প্রতিটি পরিশোধের রসিদ',
+'Meet the children':'শিশুদের সাথে পরিচিত হোন','A receipt for every payment':'প্রতিটি পরিশোধের রসিদ',
 'funded for 2026':'২০২৬-এর অর্থ সংগ্রহ','Support fund · session 2026':'সহায়তা তহবিল','Support fund':'সহায়তা তহবিল','session 2026':'শিক্ষাবর্ষ 2026','raised':'সংগৃহীত',
-'Paid to institutions':'প্রতিষ্ঠানকে পরিশোধিত','Held for upcoming fees':'আগামী ফি-র জন্য জমা','Still needed':'আরও প্রয়োজন','Received':'প্রাপ্ত','Paid to institutions (cumulative)':'প্রতিষ্ঠানকে পরিশোধিত (ক্রমযোজিত)','Donations received and paid out by month':'মাসভিত্তিক প্রাপ্ত দান ও পরিশোধ',
+'Held for upcoming fees':'আগামী ফি-র জন্য জমা','Still needed':'আরও প্রয়োজন','Received':'প্রাপ্ত','Donations received and paid out by month':'মাসভিত্তিক প্রাপ্ত দান ও পরিশোধ',
 'Where to help':'কোথায় সাহায্য করবেন','Choose how you give':'কীভাবে দেবেন বেছে নিন','waiting for a first sponsor':'প্রথম পৃষ্ঠপোষকের অপেক্ষায়','See profile →':'পরিচিতি দেখুন →','partly funded':'আংশিক অর্থায়িত','Close the gap →':'ঘাটতি পূরণ করুন →',
 'average cost per child per month':'শিশুপ্রতি গড় মাসিক খরচ','Donate →':'দান করুন →','receipted payments in 2026':'২০২৬-এ রসিদসহ পরিশোধ','See the ledger →':'খতিয়ান দেখুন →','Most urgent':'সবচেয়ে জরুরি','These children need your support':'এই শিশুদের আপনার সহায়তা প্রয়োজন','View profile →':'পরিচিতি দেখুন →',
 // profiles and filters
 'Fully funded':'পূর্ণ অর্থায়িত','Needs sponsor':'পৃষ্ঠপোষক প্রয়োজন','Partly funded':'আংশিক অর্থায়িত','Funding status':'অর্থায়নের অবস্থা','Institution':'প্রতিষ্ঠান','No profile matches these filters.':'এই বাছাইয়ে কোনো পরিচিতি মেলেনি।','Profile not found.':'পরিচিতি পাওয়া যায়নি।',
-'← All profiles':'← সব পরিচিতি','Verified by institution':'প্রতিষ্ঠান দ্বারা যাচাইকৃত','Family and residence · admin only':'পরিবার ও বাসস্থান','Family and residence':'পরিবার ও বাসস্থান','admin only':'শুধু অ্যাডমিন','Private record':'গোপন তথ্য',
+'← All profiles':'← সব পরিচিতি','Family and residence · admin only':'পরিবার ও বাসস্থান','Family and residence':'পরিবার ও বাসস্থান','admin only':'শুধু অ্যাডমিন','Private record':'গোপন তথ্য',
 "Father's name":'বাবার নাম',"Father's profession":'বাবার পেশা',"Cause of father's death":'বাবার মৃত্যুর কারণ','Address':'ঠিকানা',"Mother's name":'মায়ের নাম',"Mother's profession":'মায়ের পেশা','Siblings count':'ভাইবোনের সংখ্যা','Current location':'বর্তমান অবস্থান','Home district':'নিজ জেলা',
 '2026 budget':'২০২৬-এর বাজেট','Paid out':'পরিশোধিত','In hand':'হাতে আছে','Needed':'প্রয়োজন','Latest news':'সর্বশেষ খবর','Updates for donors':'দাতাদের জন্য হালনাগাদ','Study progress':'পড়াশোনার অগ্রগতি','No results yet':'এখনো কোনো ফলাফল নেই',
 'Exam':'পরীক্ষা','Grade':'গ্রেড','Class position':'শ্রেণিতে অবস্থান','Receipts':'রসিদ','Payments for this child':'এই শিশুর জন্য পরিশোধ','No payments yet.':'এখনো কোনো পরিশোধ নেই।','Not recorded yet':'এখনো লিপিবদ্ধ হয়নি',
@@ -1012,31 +1115,31 @@ const BN = {
 'Finished memorising 18 para. Teacher reports steady revision.':'১৮ পারা মুখস্থ শেষ করেছে। শিক্ষক জানিয়েছেন নিয়মিত পুনরাবৃত্তি চলছে।','2nd term result: grade A, 4th in class.':'২য় সাময়িকের ফল: গ্রেড A, শ্রেণিতে ৪র্থ।',
 'Ranked 1st in the pre-annual test.':'প্রাক-বার্ষিক পরীক্ষায় প্রথম হয়েছে।','Received new geometry box and reference books.':'নতুন জ্যামিতি বক্স ও সহায়ক বই পেয়েছে।','Reading has improved; now joins the evening revision group.':'পড়ায় উন্নতি হয়েছে; এখন সন্ধ্যার পুনরাবৃত্তি দলে যোগ দেয়।',
 'Passed the SSC test exam. Form fill-up fee paid.':'এসএসসি নির্বাচনী পরীক্ষায় উত্তীর্ণ। ফরম পূরণের ফি পরিশোধ করা হয়েছে।','Half-yearly result: A-. Needs support in English.':'অর্ধবার্ষিক ফল: A-। ইংরেজিতে সহায়তা প্রয়োজন।',
-'Newly verified and enrolled in the programme. Waiting for a sponsor.':'সদ্য যাচাই হয়ে কর্মসূচিতে যুক্ত হয়েছে। পৃষ্ঠপোষকের অপেক্ষায়।','Settled in at college; joined the debate club.':'কলেজে মানিয়ে নিয়েছে; বিতর্ক ক্লাবে যোগ দিয়েছে।','2nd term: A+, 2nd in class.':'২য় সাময়িক: A+, শ্রেণিতে ২য়।',
+'Newly verified and enrolled in the programme. Waiting for a sponsor.':'সদ্য যাচাই হয়ে কর্মসূচিতে যুক্ত হয়েছে। পৃষ্ঠপোষকের অপেক্ষায়।','Settled in at school; joined the debate club.':'স্কুলে মানিয়ে নিয়েছে; বিতর্ক ক্লাবে যোগ দিয়েছে।','2nd term: A+, 2nd in class.':'২য় সাময়িক: A+, শ্রেণিতে ২য়।',
 'Annual exam finished. Attendance has improved this term.':'বার্ষিক পরীক্ষা শেষ হয়েছে। এই সাময়িকে উপস্থিতি বেড়েছে।','Class test average rose. Needs two reference books for next session.':'শ্রেণি পরীক্ষার গড় বেড়েছে। আগামী বর্ষের জন্য দুটি সহায়ক বই প্রয়োজন।','Verified and enrolled in the programme. Waiting for a sponsor.':'যাচাই হয়ে কর্মসূচিতে যুক্ত হয়েছে। পৃষ্ঠপোষকের অপেক্ষায়।',
 // donate
 'Support a child':'একটি শিশুকে সহায়তা করুন','Give to':'কাকে দেবেন','Where most needed (general fund)':'যেখানে সবচেয়ে প্রয়োজন (সাধারণ তহবিল)','Fund type':'তহবিলের ধরন','Pay by':'যেভাবে দেবেন',
 'Sadaqah':'সদকা','Zakat':'যাকাত','General':'সাধারণ','bKash':'বিকাশ','Nagad':'নগদ','Bangla QR':'বাংলা কিউআর','Bank transfer':'ব্যাংক ট্রান্সফার','Continue to payment':'পরিশোধে এগিয়ে যান',
 'You are giving as a guest.':'আপনি অতিথি হিসেবে দান করছেন।','or':'অথবা','create an account':'অ্যাকাউন্ট খুলুন','to keep it in your history.':'— তাহলে এটি আপনার ইতিহাসে থাকবে।','Signed in as admin: this is recorded as a guest donation.':'অ্যাডমিন হিসেবে সাইন ইন করা আছে: এটি অতিথি দান হিসেবে লিপিবদ্ধ হবে।',
-'What happens next':'এরপর যা হবে','You can follow your money':'আপনার টাকার গতিপথ দেখতে পারবেন','You donate':'আপনি দান করেন','A receipt is sent by SMS or email.':'এসএমএস বা ইমেইলে রসিদ পাঠানো হয়।','Foundation pays the institution':'ফাউন্ডেশন প্রতিষ্ঠানকে পরিশোধ করে','Education, food, clothes and medical needs only.':'শুধু শিক্ষা, খাদ্য, পোশাক ও চিকিৎসার প্রয়োজনে।',
-'Receipt is posted':'রসিদ প্রকাশ করা হয়',"It appears on the child's profile and in the public ledger.":'এটি শিশুর পরিচিতি ও প্রকাশ্য খতিয়ানে দেখা যায়।','You get updates':'আপনি হালনাগাদ পান','Results and news each term.':'প্রতি সাময়িকে ফলাফল ও খবর।',
+'What happens next':'এরপর যা হবে','You can follow your money':'আপনার টাকার গতিপথ দেখতে পারবেন',
+
 // ledger and tables
 'Spending by purpose':'খাতভিত্তিক ব্যয়','Institutions':'প্রতিষ্ঠানসমূহ','Where the children study':'শিশুরা যেখানে পড়ে','Paid':'পরিশোধিত','Public ledger':'প্রকাশ্য খতিয়ান','Every payment, with receipt number':'রসিদ নম্বরসহ প্রতিটি পরিশোধ',
 'Date':'তারিখ','Receipt':'রসিদ','Yatim':'ইয়াতিম','Purpose':'খাত','Amount':'পরিমাণ','Rows per page':'প্রতি পাতায় সারি','All':'সব','Show 5 rows':'৫টি সারি দেখান','Previous':'আগের','Next':'পরের','Previous page':'আগের পাতা','Next page':'পরের পাতা','Ledger pages':'খতিয়ানের পাতা',
 'No.':'নম্বর','Donor':'দাতা','For':'যার জন্য','Fund':'তহবিল','Method':'মাধ্যম','Status':'অবস্থা','Pending':'অপেক্ষমাণ','Verified':'যাচাইকৃত','Rejected':'বাতিল','Verify':'যাচাই করুন','Reject':'বাতিল করুন','Received':'প্রাপ্ত','To be confirmed':'নিশ্চিত হওয়া বাকি','Where most needed':'যেখানে সবচেয়ে প্রয়োজন','Guest donor':'অতিথি দাতা',
 // donor portal
 'Viewing the portal of':'যার পোর্টাল দেখছেন','Admin view, read only.':'অ্যাডমিন ভিউ, শুধু দেখা যাবে।','History and receipts':'ইতিহাস ও রসিদ','No donations yet.':'এখনো কোনো দান নেই।','No donations yet':'এখনো কোনো দান নেই','Welcome':'স্বাগতম','After a donation is verified, the child and their news appear here.':'দান যাচাই হলে শিশু ও তার খবর এখানে দেখা যাবে।',
-'Notifications and privacy':'বিজ্ঞপ্তি ও গোপনীয়তা','How should we update you?':'আপনাকে কীভাবে জানাব?','Email me each term with results':'প্রতি সাময়িকে ফলাফল ইমেইল করুন','Results and attendance after each term.':'প্রতি সাময়িকের পর ফলাফল ও উপস্থিতি।','SMS when a payment is made for my child':'আমার শিশুর জন্য পরিশোধ হলে এসএমএস দিন','A message when money is paid to the institution.':'প্রতিষ্ঠানকে টাকা দেওয়া হলে বার্তা।',
+'Notifications and privacy':'বিজ্ঞপ্তি ও গোপনীয়তা','How should we update you?':'আপনাকে কীভাবে জানাব?','Email me each term with results':'প্রতি সাময়িকে ফলাফল ইমেইল করুন','Results and attendance after each term.':'প্রতি সাময়িকের পর ফলাফল ও উপস্থিতি।','SMS when a payment is made for my child':'আমার শিশুর জন্য পরিশোধ হলে এসএমএস দিন',
 'Show my name as "Anonymous" in public lists':'প্রকাশ্য তালিকায় আমার নাম "বেনামি" দেখান','Your name is not shown with your gifts.':'আপনার দানের সাথে নাম দেখানো হবে না।','Save changes':'পরিবর্তন সংরক্ষণ করুন','Account':'অ্যাকাউন্ট','Sign-in ID':'সাইন-ইন আইডি','Children supported':'সহায়তাপ্রাপ্ত শিশু','Given in 2026':'২০২৬-এ দান','Verified donations':'যাচাইকৃত দান',
 'Security':'নিরাপত্তা','Change password':'পাসওয়ার্ড পরিবর্তন','Current password':'বর্তমান পাসওয়ার্ড','New password':'নতুন পাসওয়ার্ড','New password again':'নতুন পাসওয়ার্ড আবার','Support in 2026':'২০২৬-এর সহায়তা','given this year':'এ বছর দান','children supported':'সহায়তাপ্রাপ্ত শিশু','children you support':'আপনার সহায়তাপ্রাপ্ত শিশু','of it as Zakat':'এর মধ্যে যাকাত',
 'My children':'আমার শিশুরা','Follow their progress':'তাদের অগ্রগতি দেখুন','Recent news':'সাম্প্রতিক খবর','From your children':'আপনার শিশুদের থেকে',
 // admin
 'Register':'নিবন্ধন','Add a yatim':'ইয়াতিম যোগ করুন','First name and initial':'নাম ও পদবির আদ্যক্ষর','Age':'বয়স','Class':'শ্রেণি','Yearly need (BDT)':'বার্ষিক প্রয়োজন (টাকা)','Visible to admins only. Never shown on the public site or donor portal.':'শুধু অ্যাডমিন দেখতে পারেন। সাধারণ সাইট বা দাতা পোর্টালে কখনো দেখানো হয় না।',
-'Guardian consent and institution verification are on file':'অভিভাবকের সম্মতি ও প্রতিষ্ঠানের যাচাই সংরক্ষিত আছে','Add profile':'পরিচিতি যোগ করুন','All profiles':'সব পরিচিতি','ID':'আইডি','Name':'নাম','Home District':'নিজ জেলা','Monthly Cost':'মাসিক খরচ','Fund Available (#Months)':'জমা অর্থ (মাস)','Donator':'দাতা','No donor yet':'এখনো দাতা নেই',
+'Add profile':'পরিচিতি যোগ করুন','All profiles':'সব পরিচিতি','ID':'আইডি','Name':'নাম','Home District':'নিজ জেলা','Monthly Cost':'মাসিক খরচ','Fund Available (#Months)':'জমা অর্থ (মাস)','Donator':'দাতা','No donor yet':'এখনো দাতা নেই',
 'Add a donor':'দাতা যোগ করুন','Full name':'পূর্ণ নাম','Mobile number or email':'মোবাইল নম্বর বা ইমেইল','Add donor and create code':'দাতা যোগ করে কোড তৈরি করুন','Accounts':'অ্যাকাউন্টসমূহ','Sign-in':'সাইন-ইন','Added by':'যোগ করেছেন','Self sign-up':'নিজে নিবন্ধিত','Verified gifts':'যাচাইকৃত দান',
 'Invited':'আমন্ত্রিত','Active':'সক্রিয়','No sign-in yet':'এখনো সাইন-ইন নেই','Reset with new code':'নতুন কোডে রিসেট','New code':'নতুন কোড','Create code':'কোড তৈরি','Give it to the donor privately. It is shown only once and works until they set a password.':'দাতাকে গোপনে দিন। এটি একবারই দেখানো হয় এবং পাসওয়ার্ড সেট করা পর্যন্ত কাজ করে।',
-'Check the money has arrived before you verify. Only verified donations are counted.':'যাচাইয়ের আগে টাকা পৌঁছেছে কিনা নিশ্চিত হোন। শুধু যাচাইকৃত দান গণনা করা হয়।','Pay an institution':'প্রতিষ্ঠানকে পরিশোধ','Record a payment':'পরিশোধ লিপিবদ্ধ করুন','Yatim (balance in hand)':'ইয়াতিম (হাতে থাকা অর্থ)','Amount (BDT)':'পরিমাণ (টাকা)','Receipt scan':'রসিদের স্ক্যান','Upload in live portal':'আসল পোর্টালে আপলোড হবে','Record payment':'পরিশোধ লিপিবদ্ধ করুন','No balance is waiting to be paid out.':'পরিশোধের জন্য কোনো অর্থ জমা নেই।','Ledger':'খতিয়ান','Payments to institutions':'প্রতিষ্ঠানকে পরিশোধ',
-'Approvals':'অনুমোদন','Publish':'প্রকাশ করুন','Discard':'বাদ দিন','Nothing is waiting.':'কিছুই অপেক্ষমাণ নেই।','Needs your action':'আপনার পদক্ষেপ প্রয়োজন','donations to verify':'দান যাচাই বাকি','updates to approve':'হালনাগাদ অনুমোদন বাকি','in hand, to pay institutions':'হাতে আছে, প্রতিষ্ঠানকে দিতে হবে','yatims without a sponsor':'পৃষ্ঠপোষকহীন ইয়াতিম','Fund position':'তহবিলের অবস্থা','Funding gap':'অর্থের ঘাটতি','By institution':'প্রতিষ্ঠানভিত্তিক',
+'Check the money has arrived before you verify. Only verified donations are counted.':'যাচাইয়ের আগে টাকা পৌঁছেছে কিনা নিশ্চিত হোন। শুধু যাচাইকৃত দান গণনা করা হয়।','Record a payment':'পরিশোধ লিপিবদ্ধ করুন','Yatim (balance in hand)':'ইয়াতিম (হাতে থাকা অর্থ)','Amount (BDT)':'পরিমাণ (টাকা)','Upload in live portal':'আসল পোর্টালে আপলোড হবে','Record payment':'পরিশোধ লিপিবদ্ধ করুন','No balance is waiting to be paid out.':'পরিশোধের জন্য কোনো অর্থ জমা নেই।','Ledger':'খতিয়ান',
+'Approvals':'অনুমোদন','Publish':'প্রকাশ করুন','Discard':'বাদ দিন','Nothing is waiting.':'কিছুই অপেক্ষমাণ নেই।','Needs your action':'আপনার পদক্ষেপ প্রয়োজন','donations to verify':'দান যাচাই বাকি','updates to approve':'হালনাগাদ অনুমোদন বাকি','yatims without a sponsor':'পৃষ্ঠপোষকহীন ইয়াতিম','Fund position':'তহবিলের অবস্থা','Funding gap':'অর্থের ঘাটতি','By institution':'প্রতিষ্ঠানভিত্তিক',
 // sign in, sign up, passwords
 'Donor and admin access':'দাতা ও অ্যাডমিন প্রবেশ','First time? Enter the code the foundation gave you in place of a password.':'প্রথমবার? পাসওয়ার্ডের জায়গায় ফাউন্ডেশনের দেওয়া কোডটি দিন।','Password or sign-in code':'পাসওয়ার্ড বা সাইন-ইন কোড','New donor?':'নতুন দাতা?','Create an account':'অ্যাকাউন্ট খুলুন','Forgot your password? Ask the foundation for a new code.':'পাসওয়ার্ড ভুলে গেছেন? ফাউন্ডেশনের কাছে নতুন কোড চান।',
 'Sample sign-ins':'নমুনা সাইন-ইন','not secure, for trying the screens':'নিরাপদ নয়, শুধু পর্দা দেখার জন্য','password has since changed':'পাসওয়ার্ড বদলানো হয়েছে',
@@ -1046,12 +1149,13 @@ const BN = {
 // messages
 'Use at least 8 characters, with a letter and a number.':'অন্তত ৮ অক্ষর দিন, একটি ইংরেজি বর্ণ ও একটি সংখ্যাসহ।','The two new passwords do not match.':'দুটি নতুন পাসওয়ার্ড মেলেনি।','Choose a password that is not the code.':'কোড ছাড়া অন্য পাসওয়ার্ড দিন।','Your current password is not correct.':'বর্তমান পাসওয়ার্ড সঠিক নয়।','The new password must differ from the current one.':'নতুন পাসওয়ার্ড বর্তমানটির থেকে আলাদা হতে হবে।','Password changed.':'পাসওয়ার্ড পরিবর্তন হয়েছে।','Checking…':'যাচাই করা হচ্ছে…',
 'Mobile number or email, or password, is not correct.':'মোবাইল নম্বর/ইমেইল বা পাসওয়ার্ড সঠিক নয়।','Enter an 11-digit mobile number (01…) or an email address.':'১১ সংখ্যার মোবাইল নম্বর (০১…) বা ইমেইল ঠিকানা দিন।','That mobile number or email already has an account.':'এই মোবাইল নম্বর বা ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে।','Enter your name.':'আপনার নাম লিখুন।',"Enter the donor's name.":'দাতার নাম লিখুন।',
-'Sample only: the live portal would download a PDF receipt.':'শুধু নমুনা: আসল পোর্টালে পিডিএফ রসিদ ডাউনলোড হবে।','Saved (sample only).':'সংরক্ষিত হয়েছে (শুধু নমুনা)।','Update discarded.':'হালনাগাদ বাদ দেওয়া হয়েছে।','Fill in every field. Age 4–22, need at least ৳1,000.':'সব ঘর পূরণ করুন। বয়স ৪–২২, প্রয়োজন কমপক্ষে ৳১,০০০।','Siblings count must be a whole number from 0 to 20.':'ভাইবোনের সংখ্যা ০ থেকে ২০-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।','Consent and verification are required before a profile is added.':'পরিচিতি যোগ করার আগে সম্মতি ও যাচাই প্রয়োজন।'
+'Sample only: the live portal would download a PDF receipt.':'শুধু নমুনা: আসল পোর্টালে পিডিএফ রসিদ ডাউনলোড হবে।','Saved (sample only).':'সংরক্ষিত হয়েছে (শুধু নমুনা)।','Update discarded.':'হালনাগাদ বাদ দেওয়া হয়েছে।','Fill in every field. Age 4 or more, need at least ৳1,000.':'সব ঘর পূরণ করুন। বয়স ৪ বা তার বেশি, প্রয়োজন কমপক্ষে ৳১,০০০।','Siblings count must be a whole number from 0 to 20.':'ভাইবোনের সংখ্যা ০ থেকে ২০-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।','Consent and verification are required before a profile is added.':'পরিচিতি যোগ করার আগে সম্মতি ও যাচাই প্রয়োজন।'
 };
 const MONTHS = {Jan:'জানু',Feb:'ফেব্রু',Mar:'মার্চ',Apr:'এপ্রিল',May:'মে',Jun:'জুন',Jul:'জুলাই',Aug:'আগস্ট',Sep:'সেপ্টে',Sept:'সেপ্টে',Oct:'অক্টো',Nov:'নভে',Dec:'ডিসে'};
 const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
 // sentences that carry a value
 const RULES = [
+  [/^Step (\d+)$/, m=>`ধাপ ${m[1]}`],
   [/^View (\d+) →$/, m=>`${m[1]} জন দেখুন →`],
   [new RegExp(`^(\\d{1,2}) (${MON}) (\\d{4})$`), m=>`${m[1]} ${MONTHS[m[2]]} ${m[3]}`],
   [new RegExp(`^Pending work as of (\\d{1,2}) (${MON}) (\\d{4})\\.$`), m=>`${m[1]} ${MONTHS[m[2]]} ${m[3]} পর্যন্ত অপেক্ষমাণ কাজ।`],
@@ -1100,7 +1204,7 @@ function tr(s){
 }
 // Bengali numerals, except inside IDs, emails and receipt numbers (anything with Latin letters)
 const bnDigits = s => s.split(/(\s+)/).map(w=>/[A-Za-z@#]/.test(w) ? w : w.replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d])).join('');
-const ATTRS = ['placeholder','aria-label','title'];
+const ATTRS = ['placeholder','aria-label','title','alt'];
 let lang = 'en';
 try{ if(localStorage.getItem('lang')==='bn') lang='bn'; }catch(e){}
 function swapText(node){
