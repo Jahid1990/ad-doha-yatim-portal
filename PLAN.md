@@ -72,5 +72,5 @@ Django with PostgreSQL. Django's built-in admin can serve as the first admin por
 
 - Foundation registration and which payment gateway it can open an account with
 - Hosting provider and domain, outside the office network
-- Whether donors may see children's photos
+- Children's photos: decided that only admins and donors with a verified gift to that child see them, with the guardian's consent. Still to decide: how consent is recorded and when a photo is deleted
 - How surplus money for a child is handled (carry forward or move to the general fund)

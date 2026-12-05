@@ -1,4 +1,5 @@
 """JSON API behind the page. Every permission check happens here, never only in the browser."""
+import base64
 import json
 import re
 import secrets
@@ -30,6 +31,9 @@ CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'  # no look-alike characters
 WRONG_SIGN_IN = 'Mobile number or email, or password, is not correct.'
 TOO_MANY = 'Too many attempts. Try again later.'
 BROKEN = 'Something went wrong. Try again.'
+BAD_PHOTO = 'The photo could not be accepted.'
+PHOTO_PREFIX = 'data:image/jpeg;base64,'
+PHOTO_MAX = 40_000  # bytes; the page shrinks photos to fit
 
 
 class Refused(Exception):
@@ -208,13 +212,16 @@ def state(request):
     for u in Update.objects.filter(approved=True).order_by('-date', '-pk'):
         updates.setdefault(u.yatim_id, []).append([u.date.isoformat(), u.text])
 
+    mine = set(Donation.objects.filter(donor=me, status='Verified').values_list('yatim_id', flat=True)) if me else set()
     kids = []
-    for y in Yatim.objects.order_by('pk'):
-        kid = {'id': y.code, 'name': y.name, 'age': y.age, 'cls': y.cls, 'inst': y.institution_id,
+    for y in Yatim.objects.defer('photo').order_by('pk'):
+        kid = {'id': y.code, 'name': y.name, 'sex': y.sex, 'age': y.age, 'cls': y.cls, 'inst': y.institution_id,
                'need': y.need, 'funded': totals.get(y.pk, 0), 'dream': y.dream, 'att': y.attendance,
                'res': y.results, 'pay': payments.get(y.pk, []), 'up': updates.get(y.pk, [])}
         if admin:
-            kid['fam'], kid['sex'] = y.family, y.sex
+            kid['fam'] = y.family
+        if y.photo_id and (admin or y.pk in mine):
+            kid['photo'] = f'/api/photo/{y.code}?v={y.photo_id}'
         kids.append(kid)
 
     donations = Donation.objects.select_related('donor', 'yatim').order_by('-date', '-pk')
@@ -241,6 +248,20 @@ def state(request):
         'queue': [{'id': u.pk, 'kid': u.yatim.code, 'text': u.text}
                   for u in Update.objects.filter(approved=False).select_related('yatim').order_by('pk')] if admin else [],
     })
+
+
+@require_GET
+def photo_file(request, code):
+    """A child's photo, for admins and donors with a verified gift to that child. Others learn nothing."""
+    yatim = Yatim.objects.filter(code=code).exclude(photo_id='').first()
+    donor = donor_of(request)
+    allowed = yatim and (request.user.is_staff or donor and
+                         Donation.objects.filter(donor=donor, yatim=yatim, status='Verified').exists())
+    if not allowed:
+        return HttpResponse(status=404)
+    response = HttpResponse(bytes(yatim.photo), content_type='image/jpeg')
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 
 # ---------- accounts ----------
@@ -430,6 +451,50 @@ def pay(request, body):
 
 
 # ---------- admin registers ----------
+def clean_jpeg(data):
+    """Accept a small JPEG only, and drop embedded details such as location (EXIF) and comments."""
+    if len(data) > PHOTO_MAX or data[:2] != b'\xff\xd8' or data[-2:] != b'\xff\xd9':
+        raise Refused(BAD_PHOTO)
+    kept, i, size = bytearray(data[:2]), 2, None
+    while i + 4 <= len(data) and data[i] == 0xFF:
+        marker, end = data[i + 1], i + 2 + int.from_bytes(data[i + 2:i + 4], 'big')
+        if marker == 0xDA:  # the picture itself starts here
+            if not size or not all(0 < side <= 800 for side in size):
+                break
+            return bytes(kept + data[i:])
+        if end < i + 4 or end > len(data):
+            break
+        if marker in (0xC0, 0xC1, 0xC2):
+            size = (int.from_bytes(data[i + 5:i + 7], 'big'), int.from_bytes(data[i + 7:i + 9], 'big'))
+        if not (0xE1 <= marker <= 0xEF or marker == 0xFE):
+            kept += data[i:end]
+        i = end
+    raise Refused(BAD_PHOTO)
+
+
+@api('admin')
+def set_photo(request, body):
+    yatim = Yatim.objects.select_for_update().filter(code=str(body.get('kid', ''))[:40]).first()
+    if not yatim:
+        raise Refused('Profile not found.')
+    if body.get('remove') is True:
+        yatim.photo, yatim.photo_id, message = b'', '', 'Photo removed.'
+    else:
+        if body.get('consent') is not True:
+            raise Refused('Confirm the guardian has agreed.')
+        image = str(body.get('image', ''))
+        if not image.startswith(PHOTO_PREFIX):
+            raise Refused(BAD_PHOTO)
+        try:
+            data = base64.b64decode(image[len(PHOTO_PREFIX):], validate=True)
+        except ValueError:
+            raise Refused(BAD_PHOTO)
+        yatim.photo, yatim.photo_id, message = clean_jpeg(data), secrets.token_hex(8), 'Photo saved.'
+    yatim.save(update_fields=['photo', 'photo_id'])
+    log(request, 'photo', f'{yatim.code} {message}')
+    return {'msg': message}
+
+
 @api('admin')
 def add_yatim(request, body):
     name, cls, sex = clean(body.get('name'), 30), clean(body.get('cls'), 12), body.get('sex')

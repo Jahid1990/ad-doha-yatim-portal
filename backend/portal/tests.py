@@ -1,3 +1,4 @@
+import base64
 import json
 from io import StringIO
 
@@ -7,6 +8,17 @@ from django.core.management import call_command
 from django.test import Client, TestCase
 
 from .models import Donation, Donor, Payment, Yatim
+
+
+def segment(marker, payload):
+    return bytes([0xFF, marker]) + (len(payload) + 2).to_bytes(2, 'big') + payload
+
+
+# the smallest structure the photo check accepts, carrying a location tag that must be removed
+JPEG = (b'\xff\xd8' + segment(0xE0, b'JFIF\0') + segment(0xE1, b'Exif\0SECRET-LOCATION')
+        + segment(0xC0, b'\x08\x00\x0a\x00\x0a\x01\x01\x11\x00') + segment(0xDA, b'\x01\x01\x00\x00\x3f\x00')
+        + b'\x00\xff\xd9')
+IMAGE = 'data:image/jpeg;base64,' + base64.b64encode(JPEG).decode()
 
 
 class PortalTests(TestCase):
@@ -62,7 +74,7 @@ class PortalTests(TestCase):
 
     def test_only_admins_can_use_admin_actions(self):
         for client in (Client(), self.donor()):
-            for path in ('verify', 'reject', 'approve', 'discard', 'pay', 'yatim', 'donor', 'newcode'):
+            for path in ('verify', 'reject', 'approve', 'discard', 'pay', 'yatim', 'donor', 'newcode', 'photo'):
                 self.assertEqual(self.post(client, f'admin/{path}').status_code, 403, path)
 
     def test_csrf_is_required(self):
@@ -127,6 +139,34 @@ class PortalTests(TestCase):
         self.assertEqual(add(sex='boy', age=14, eligible=True), 200)
         self.assertEqual(add(sex='girl', age=19, eligible=True), 200)
         self.assertEqual(Yatim.objects.count(), 10)
+
+    def test_photo_needs_consent_and_a_real_jpeg(self):
+        admin = self.admin()
+        self.assertEqual(self.post(admin, 'admin/photo', kid='AD-006', image=IMAGE).status_code, 400)
+        for bad in ('data:image/png;base64,AAAA', 'data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,???'):
+            self.assertEqual(self.post(admin, 'admin/photo', kid='AD-006', image=bad, consent=True).status_code, 400)
+        self.assertEqual(Yatim.objects.get(code='AD-006').photo_id, '')
+
+    def test_photo_is_only_for_admins_and_that_childs_donors(self):
+        admin = self.admin()
+        r = self.post(admin, 'admin/photo', kid='AD-006', image=IMAGE, consent=True)
+        self.assertEqual(r.status_code, 200, r.content)
+        stored = admin.get('/api/photo/AD-006')
+        self.assertEqual(stored.status_code, 200)
+        self.assertNotIn(b'SECRET-LOCATION', stored.content)
+        shown = lambda client: 'photo' in self.state(client)['kids'][5]
+        donor = self.donor()
+        for client in (Client(), donor):
+            self.assertEqual(client.get('/api/photo/AD-006').status_code, 404)
+            self.assertFalse(shown(client))
+        number = self.post(donor, 'donate', kid='AD-006', type='Zakat', via='bKash').json()['no']
+        self.assertEqual(donor.get('/api/photo/AD-006').status_code, 404)  # not verified yet
+        self.post(admin, 'admin/verify', no=number, amount=500)
+        self.assertEqual(donor.get('/api/photo/AD-006').status_code, 200)
+        self.assertTrue(shown(donor))
+        self.post(admin, 'admin/photo', kid='AD-006', remove=True)
+        self.assertEqual(admin.get('/api/photo/AD-006').status_code, 404)
+        self.assertFalse(shown(admin))
 
     def test_markup_is_stripped_from_names(self):
         self.post(Client(), 'signup', name='<img src=x>Bad', login='bad@example.org',

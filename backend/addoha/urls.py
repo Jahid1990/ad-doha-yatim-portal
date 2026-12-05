@@ -7,6 +7,7 @@ from portal import views
 urlpatterns = [
     path('', views.index),
     path('api/state', views.state),
+    path('api/photo/<slug:code>', views.photo_file),
     path('api/login', views.sign_in),
     path('api/logout', views.sign_out),
     path('api/signup', views.sign_up),
@@ -22,6 +23,7 @@ urlpatterns = [
     path('api/admin/yatim', views.add_yatim),
     path('api/admin/donor', views.add_donor),
     path('api/admin/newcode', views.new_code),
+    path('api/admin/photo', views.set_photo),
 ]
 if settings.DEBUG:  # on the server, nginx serves the images itself
     urlpatterns.append(re_path(r'^images/(?P<path>.*)$', serve, {'document_root': settings.SITE_DIR / 'images'}))

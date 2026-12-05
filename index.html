@@ -152,8 +152,8 @@ h3.name{margin:0;line-height:1.4}
 .kid .bar{height:7px;margin:14px 0 8px;background:var(--line)}
 .kid .figs{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:12px}
 .kid .figs b{color:var(--ink)}
-.av{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,rgba(52,211,153,.34),rgba(52,211,153,.08));border:1px solid rgba(52,211,153,.3);color:#a7f3d0;display:grid;place-items:center;font-weight:700;flex:none}
-.av.lg{width:80px;height:80px;font-size:25px;border-radius:22px}
+.av{overflow:hidden;width:64px;height:64px;border-radius:14px;background:linear-gradient(145deg,rgba(52,211,153,.34),rgba(52,211,153,.08));border:1px solid rgba(52,211,153,.3);color:#a7f3d0;display:grid;place-items:center;font-weight:700;flex:none}
+.av.lg{width:112px;height:112px;border-radius:22px}.av img,.av svg{display:block;width:100%;height:100%;object-fit:cover}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--ink-2);white-space:nowrap}
 .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .badge.ok{color:var(--good);background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.25)}
@@ -307,28 +307,28 @@ const INST = {
 };
 // pay: [date, head index, amount]
 const KIDS = [
- {id:'AD-001',name:'Abdullah R.',age:11,cls:'Class 5',inst:'noor',need:24000,funded:24000,dream:'Complete Hifz and become a teacher',att:94,res:[['1st term','A',6],['2nd term','A',4]],
+ {id:'AD-001',sex:'boy',name:'Abdullah R.',age:11,cls:'Class 5',inst:'noor',need:24000,funded:24000,dream:'Complete Hifz and become a teacher',att:94,res:[['1st term','A',6],['2nd term','A',4]],
   pay:[['2026-01-12',0,3500],['2026-01-12',2,2500],['2026-03-05',0,4500],['2026-06-04',1,4500],['2026-09-03',0,4500],['2026-10-18',3,1500]],
   up:[['2026-11-15','Finished memorising 18 para. Teacher reports steady revision.'],['2026-08-20','2nd term result: grade A, 4th in class.']]},
- {id:'AD-002',name:'Fatema A.',age:14,cls:'Class 8',inst:'shapla',need:30000,funded:22500,dream:'Study medicine',att:97,res:[['Half-yearly','A+',2],['Pre-annual','A+',1]],
+ {id:'AD-002',sex:'girl',name:'Fatema A.',age:14,cls:'Class 8',inst:'shapla',need:30000,funded:22500,dream:'Study medicine',att:97,res:[['Half-yearly','A+',2],['Pre-annual','A+',1]],
   pay:[['2026-01-10',0,4500],['2026-02-08',0,6000],['2026-05-07',1,6000],['2026-08-06',0,6000]],
   up:[['2026-10-30','Ranked 1st in the pre-annual test.'],['2026-07-12','Received new geometry box and reference books.']]},
- {id:'AD-003',name:'Yusuf H.',age:9,cls:'Class 3',inst:'noor',need:20000,funded:8000,dream:'Become an imam',att:88,res:[['1st term','B',12],['2nd term','A-',9]],
+ {id:'AD-003',sex:'boy',name:'Yusuf H.',age:9,cls:'Class 3',inst:'noor',need:20000,funded:8000,dream:'Become an imam',att:88,res:[['1st term','B',12],['2nd term','A-',9]],
   pay:[['2026-01-15',0,2500],['2026-03-05',1,4000]],
   up:[['2026-09-10','Reading has improved; now joins the evening revision group.']]},
- {id:'AD-004',name:'Maryam S.',age:16,cls:'Class 10',inst:'shapla',need:42000,funded:42000,dream:'Become a software engineer',att:96,res:[['Pre-test','A+',3],['Test exam','A',5]],
+ {id:'AD-004',sex:'girl',name:'Maryam S.',age:16,cls:'Class 10',inst:'shapla',need:42000,funded:42000,dream:'Become a software engineer',att:96,res:[['Pre-test','A+',3],['Test exam','A',5]],
   pay:[['2026-01-09',0,7000],['2026-01-09',2,3000],['2026-02-08',0,9000],['2026-05-07',1,9000],['2026-08-06',0,9000],['2026-11-02',0,4500]],
   up:[['2026-11-20','Passed the SSC test exam. Form fill-up fee paid.']]},
- {id:'AD-005',name:'Ibrahim K.',age:13,cls:'Class 7',inst:'padma',need:28000,funded:7000,dream:'Join the civil service',att:91,res:[['Half-yearly','A-',14]],
+ {id:'AD-005',sex:'boy',name:'Ibrahim K.',age:13,cls:'Class 7',inst:'padma',need:28000,funded:7000,dream:'Join the civil service',att:91,res:[['Half-yearly','A-',14]],
   pay:[['2026-01-20',0,3000],['2026-02-15',3,4000]],
   up:[['2026-07-25','Half-yearly result: A-. Needs support in English.']]},
- {id:'AD-006',name:'Aisha N.',age:8,cls:'Class 2',inst:'ilm',need:18000,funded:0,dream:'Become a doctor',att:93,res:[['2nd term','A',5]],
+ {id:'AD-006',sex:'girl',name:'Aisha N.',age:8,cls:'Class 2',inst:'ilm',need:18000,funded:0,dream:'Become a doctor',att:93,res:[['2nd term','A',5]],
   pay:[],
   up:[['2026-11-01','Newly verified and enrolled in the programme. Waiting for a sponsor.']]},
- {id:'AD-007',name:'Hamza M.',age:13,cls:'Class 7',inst:'padma',need:48000,funded:36000,dream:'Study accounting',att:89,res:[['Year-change','A',8]],
+ {id:'AD-007',sex:'boy',name:'Hamza M.',age:13,cls:'Class 7',inst:'padma',need:48000,funded:36000,dream:'Study accounting',att:89,res:[['Year-change','A',8]],
   pay:[['2026-07-05',0,12000],['2026-07-05',0,8000],['2026-07-05',2,3000],['2026-10-04',1,9000]],
   up:[['2026-10-28','Settled in at school; joined the debate club.']]},
- {id:'AD-008',name:'Khadija T.',age:12,cls:'Class 6',inst:'ilm',need:26000,funded:19500,dream:'Become a teacher',att:95,res:[['1st term','A',3],['2nd term','A+',2]],
+ {id:'AD-008',sex:'girl',name:'Khadija T.',age:12,cls:'Class 6',inst:'ilm',need:26000,funded:19500,dream:'Become a teacher',att:95,res:[['1st term','A',3],['2nd term','A+',2]],
   pay:[['2026-01-14',0,3500],['2026-01-14',2,2500],['2026-03-11',0,5000],['2026-06-10',1,5000]],
   up:[['2026-09-18','2nd term: A+, 2nd in class.']]}
 ];
@@ -448,11 +448,35 @@ const ICONS = {
   medical:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'
 };
 const icon = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
-const ini = n => n.split(' ').map(w=>w[0]).join('');
 const badge = s => `<span class="badge ${s==='Fully funded'?'ok':s==='Needs sponsor'?'bad':'warn'}">${s}</span>`;
 const meter = (v,max) => `<div class="bar"><i style="width:${pct(v,max)}%;background:var(--accent)"></i></div>`;
+// A photo is shown only to admins and to donors with a verified gift to that child; everyone else gets a drawing.
+const canSeePhoto = k => isAdmin() || !!user && DONATIONS.some(d=>d.did===user.id && d.kid===k.id && d.status==='Verified');
+const drawing = k => {
+  const n=Number(k.id.slice(3))||0, back=['#134e3a','#14532d','#115e59','#3f3f1f'][n%4], cloth=['#34d399','#fcd34d','#7dd3fc','#f9a8d4'][(n+1)%4];
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${back}"/>
+    <path d="M10 64c2-15 12-20 22-20s20 5 22 20z" fill="${cloth}"/>${k.sex==='girl'?`<path d="M32 8C19 8 15 19 16 30c1 10-3 17-3 17h38s-4-7-3-17C49 19 45 8 32 8z" fill="${cloth}"/>`:''}
+    <circle cx="32" cy="29" r="12" fill="#e8b48c"/><circle cx="27.500" cy="29" r="1.600" fill="#3b2a20"/><circle cx="36.500" cy="29" r="1.600" fill="#3b2a20"/>
+    <path d="M27 35q5 4 10 0" fill="none" stroke="#3b2a20" stroke-width="1.600" stroke-linecap="round"/>${k.sex==='girl'?'':'<path d="M19.500 24c0-9 5.500-13 12.500-13s12.500 4 12.500 13c-8-3.500-17-3.500-25 0z" fill="#fff"/>'}</svg>`;
+};
+const avatar = (k, big) => `<div class="av${big?' lg':''}">${k.photo&&canSeePhoto(k)?`<img src="${k.photo}" alt="Photo of ${k.name}">`:drawing(k)}</div>`;
+// the browser crops and shrinks the file; re-drawing it also leaves out the location and camera details
+async function readPhoto(file){
+  if(!file) throw new Error('Choose a photo file.');
+  if(file.size>15e6) throw new Error('That file is too large. Use one under 15 MB.');
+  const img=await createImageBitmap(file).catch(()=>{ throw new Error('That file is not a photo the browser can read.'); });
+  const side=Math.min(img.width,img.height), canvas=document.createElement('canvas'), draw=canvas.getContext('2d');
+  canvas.width=canvas.height=360;
+  draw.fillStyle='#fff'; draw.fillRect(0,0,360,360);
+  draw.drawImage(img,(img.width-side)/2,(img.height-side)*.3,side,side,0,0,360,360);
+  for(const quality of [.85,.7,.55,.4]){
+    const url=canvas.toDataURL('image/jpeg',quality);
+    if(url.length<=53000) return url;
+  }
+  throw new Error('That photo is too detailed. Try another.');
+}
 const card = k => `<a class="kid" href="#y/${k.id}">
-  <div class="top"><div class="av">${ini(k.name)}</div><div><div class="name">${k.name}</div><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
+  <div class="top">${avatar(k)}<div><div class="name">${k.name}</div><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
   <div class="note">${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
   ${meter(k.funded,k.need)}
   <div class="figs"><span><b>${tk(k.funded)}</b> of ${tk(k.need)}</span><b>${pct(k.funded,k.need)}%</b></div>
@@ -501,7 +525,7 @@ const aboutSection = () => `<section class="panel about sec" aria-labelledby="ab
     <div class="side-col">${photo('about','Empty wooden tables and chairs in a library','Tuyen Vo',true)}</div>
   </section>`;
 const urgentCard = k => `<div class="kid">
-  <div class="top"><div class="av">${ini(k.name)}</div><div><h3 class="name">${k.name}</h3><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
+  <div class="top">${avatar(k)}<div><h3 class="name">${k.name}</h3><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
   <div class="note">${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
   ${meter(k.funded,k.need)}
   <div class="gap"><b>${tk(k.gap)}</b> <span>still needed</span></div>
@@ -556,12 +580,17 @@ function applyFilters(){
 function profile(id){
   const k=KIDS.find(x=>x.id===id); if(!k) return '<div class="panel">Profile not found.</div>';
   return `<a class="note" href="#yatims">← All profiles</a>
-  <section class="panel"><div class="row between"><div class="row"><div class="av lg">${ini(k.name)}</div>
+  <section class="panel"><div class="row between"><div class="row">${avatar(k,true)}
       <div><h1 style="margin:0;font-size:24px">${k.name}</h1><div class="note">${k.id} · age ${k.age} · ${k.cls} · ${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
       <div style="margin-top:6px">${badge(k.status)} <span class="badge ok">Verified yatim</span></div></div></div>
     ${k.gap?`<a class="btn primary" href="#donate/${k.id}">Sponsor ${k.name.split(' ')[0]}</a>`:''}</div></section>
   ${isAdmin()&&portal==='admin'?`<section class="panel"><div class="label">Family and residence · admin only</div><h2>Private record</h2><div class="cards">${
     FAMILY.map(([key,label])=>`<div class="fact"><div class="note">${label}</div>${k.fam[key]}</div>`).join('')}</div></section>`:''}
+  ${isAdmin()?`<section class="panel"><div class="label">Photo · admin only</div><h2>${k.photo?'Change photo':'Add a photo'}</h2>
+    <div class="note">Only admins and donors with a verified gift to this child can see it. Everyone else sees a drawing.</div>
+    <div class="form" style="margin-top:12px"><label>Photo file<input type="file" id="ph-file" accept="image/jpeg,image/png,image/webp"></label></div>
+    <label class="check"><input type="checkbox" id="ph-consent">The legal guardian has agreed in writing to this photo being shown to the child's donors</label>
+    <div class="row"><button class="btn primary" data-act="photo" data-id="${k.id}">Save photo</button>${k.photo?`<button class="btn" data-act="photodel" data-id="${k.id}">Remove photo</button>`:''}</div>${note()}</section>`:''}
   <section class="two">
     <div class="panel"><div class="label">2026 budget</div><div class="big" style="font-size:44px">${tk(k.funded)}<small>of ${tk(k.need)}</small></div>
       <div style="margin:12px 0">${meter(k.funded,k.need)}</div>
@@ -668,11 +697,11 @@ function myPortal(sub){
 /* ---------- Admin portal ---------- */
 // Monthly cost is the yearly need over 12. Fund available is money received but not yet paid out.
 function yatimTable(){
-  return `<div class="tw"><table><tr><th>ID</th><th>Name</th><th class="r">Age</th><th>Home District</th><th>Class</th><th>Institution</th><th class="r">Monthly Cost</th><th class="r">Fund Available (#Months)</th><th>Donator</th></tr>${
+  return `<div class="tw"><table><tr><th>ID</th><th>Name</th><th class="r">Age</th><th>Home District</th><th>Class</th><th>Institution</th><th class="r">Monthly Cost</th><th class="r">Fund Available (#Months)</th><th>Donator</th><th>Photo</th></tr>${
     KIDS.map(k=>{
       const monthly=k.need/12, inHand=k.funded-k.paid;
       const donors=[...new Set(DONATIONS.filter(d=>d.kid===k.id&&d.status==='Verified').map(d=>d.donor))];
-      return `<tr><td>${k.id}</td><td><a href="#y/${k.id}">${k.name}</a></td><td class="r">${k.age}</td><td>${k.fam.district}</td><td>${k.cls}</td><td>${INST[k.inst][0]}</td><td class="r">${tk(Math.round(monthly))}</td><td class="r">${(inHand/monthly).toFixed(1)} <span class="note">(${tk(inHand)})</span></td><td>${donors.join(', ')||'<span class="note">No donor yet</span>'}</td></tr>`;
+      return `<tr><td>${k.id}</td><td><a href="#y/${k.id}">${k.name}</a></td><td class="r">${k.age}</td><td>${k.fam.district}</td><td>${k.cls}</td><td>${INST[k.inst][0]}</td><td class="r">${tk(Math.round(monthly))}</td><td class="r">${(inHand/monthly).toFixed(1)} <span class="note">(${tk(inHand)})</span></td><td>${donors.join(', ')||'<span class="note">No donor yet</span>'}</td><td><a href="#y/${k.id}">${k.photo?'Change':'Add photo'}</a></td></tr>`;
     }).join('')}</table></div>`;
 }
 const options = list => list.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
@@ -731,7 +760,7 @@ function adminPortal(sub){
 
 /* ---------- Actions (kept in memory only; reload resets) ---------- */
 const val = id => document.getElementById(id).value;
-const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','newcode'];
+const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','newcode','photo','photodel'];
 // the code is shown once; give it to the donor privately
 const codeNotice = (d,code) => `Sign-in code for ${d.name} (<span data-noi18n>${d.login}</span>):<br><span class="code" data-noi18n>${code}</span><br>Give it to the donor privately. It is shown only once and works until they set a password.`;
 function act(name,id){
@@ -743,6 +772,15 @@ function act(name,id){
     if(user.role!=='donor') return;
     donorById(user.id).prefs=[...document.querySelectorAll('.pref input')].map(c=>c.checked);
     return document.getElementById('msg').textContent='Saved (sample only).';
+  }
+  if(name==='photodel'){ kid(id).photo=null; flash='Photo removed.'; return render(true); }
+  if(name==='photo'){
+    const msg=document.getElementById('msg');
+    if(!document.getElementById('ph-consent').checked) return msg.textContent='Confirm the guardian has agreed.';
+    return readPhoto(document.getElementById('ph-file').files[0]).then(url=>{
+      if(!isAdmin()) return;
+      kid(id).photo=url; flash='Photo saved (sample only).'; render(true);
+    }, e=>msg.textContent=e.message);
   }
   if(name==='newcode'){
     const d=donorById(id);
@@ -1075,7 +1113,7 @@ const BN = {
 // header, footer, navigation
 'Ad-Doha Foundation':'আদ-দোহা ফাউন্ডেশন',"Sponsor a child's future":'একটি শিশুর ভবিষ্যতের দায়িত্ব নিন','Ad-Doha Foundation · Sample portal':'আদ-দোহা ফাউন্ডেশন · নমুনা পোর্টাল',
 'Skip to main content':'মূল অংশে যান','Choose portal':'পোর্টাল বেছে নিন','Pages':'পাতাসমূহ',
-'Public site':'সাধারণ সাইট','View':'দেখুন','Donor portal':'দাতা পোর্টাল','My portal':'আমার পোর্টাল','Admin portal':'অ্যাডমিন পোর্টাল','Admin':'অ্যাডমিন','Sign in':'সাইন ইন','Sign up':'নিবন্ধন','Sign out':'সাইন আউট',
+'Public site':'সাধারণ সাইট','Photo · admin only':'ছবি · শুধু অ্যাডমিন','Add a photo':'ছবি যোগ করুন','Change photo':'ছবি পরিবর্তন করুন','Only admins and donors with a verified gift to this child can see it. Everyone else sees a drawing.':'শুধু অ্যাডমিন এবং এই শিশুর জন্য যাচাইকৃত দান আছে এমন দাতা এটি দেখতে পারেন। অন্যরা একটি আঁকা ছবি দেখেন।','Photo file':'ছবির ফাইল',"The legal guardian has agreed in writing to this photo being shown to the child's donors":'শিশুর দাতাদের এই ছবি দেখানোয় আইনগত অভিভাবক লিখিত সম্মতি দিয়েছেন','Save photo':'ছবি সংরক্ষণ করুন','Remove photo':'ছবি মুছে ফেলুন','Photo':'ছবি','Add photo':'ছবি যোগ করুন','Change':'পরিবর্তন','Choose a photo file.':'একটি ছবির ফাইল বাছুন।','Confirm the guardian has agreed.':'অভিভাবকের সম্মতি নিশ্চিত করুন।','That file is not a photo the browser can read.':'ব্রাউজার এই ফাইলটি ছবি হিসেবে পড়তে পারছে না।','That photo is too detailed. Try another.':'ছবিটিতে অতিরিক্ত খুঁটিনাটি আছে। অন্য একটি দিন।','That file is too large. Use one under 15 MB.':'ফাইলটি অনেক বড়। ১৫ MB-এর কম আকারের ফাইল দিন।','The photo could not be accepted.':'ছবিটি গ্রহণ করা যায়নি।','Photo saved.':'ছবি সংরক্ষিত হয়েছে।','Photo saved (sample only).':'ছবি সংরক্ষিত হয়েছে (শুধু নমুনা)।','Photo removed.':'ছবি মুছে ফেলা হয়েছে।','View':'দেখুন','Donor portal':'দাতা পোর্টাল','My portal':'আমার পোর্টাল','Admin portal':'অ্যাডমিন পোর্টাল','Admin':'অ্যাডমিন','Sign in':'সাইন ইন','Sign up':'নিবন্ধন','Sign out':'সাইন আউট',
 'Overview':'প্রচ্ছদ','Yatim profiles':'ইয়াতিমদের পরিচিতি','Donate':'দান করুন','Validate Your Donation':'আপনার দান যাচাই করুন','Location':'অবস্থান','Contact':'যোগাযোগ','Joydebpur, Gazipur':'জয়দেবপুর, গাজীপুর','Sadar, Mymensingh':'সদর, ময়মনসিংহ','Boalia, Rajshahi':'বোয়ালিয়া, রাজশাহী','Zindabazar, Sylhet':'জিন্দাবাজার, সিলেট','My dashboard':'আমার ড্যাশবোর্ড','My donations':'আমার দান','Settings':'সেটিংস','Donate Now':'এখনই দান করুন',
 'Dashboard':'ড্যাশবোর্ড','Yatims':'ইয়াতিম','Donors':'দাতা','Donations':'দান','Payments':'পরিশোধ','Updates':'হালনাগাদ',
 'Where the money goes':'টাকা কোথায় যায়','Funds are used only for education, food, clothes and medical needs.':'অর্থ শুধু শিক্ষা, খাদ্য, পোশাক ও চিকিৎসায় ব্যয় হয়।',
@@ -1148,6 +1186,7 @@ const MONTHS = {Jan:'জানু',Feb:'ফেব্রু',Mar:'মার্চ
 const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
 // sentences that carry a value
 const RULES = [
+  [/^Photo of (.+)$/, m=>`${m[1]}-এর ছবি`],
   [/^Step (\d+)$/, m=>`ধাপ ${m[1]}`],
   [/^View (\d+) →$/, m=>`${m[1]} জন দেখুন →`],
   [new RegExp(`^(\\d{1,2}) (${MON}) (\\d{4})$`), m=>`${m[1]} ${MONTHS[m[2]]} ${m[3]}`],

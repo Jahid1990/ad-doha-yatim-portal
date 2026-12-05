@@ -23,6 +23,9 @@ class Yatim(models.Model):
     attendance = models.PositiveSmallIntegerField(null=True, blank=True)
     results = models.JSONField(default=list, blank=True)
     family = models.JSONField(default=dict, blank=True)  # admin only
+    # a small JPEG, seen only by admins and this child's donors; photo_id is empty when there is none
+    photo = models.BinaryField(blank=True, default=b'')
+    photo_id = models.CharField(max_length=16, blank=True)
 
 
 class Update(models.Model):

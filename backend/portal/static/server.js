@@ -118,6 +118,11 @@ act = (name, id) => {
       return say('Saved.');
     }
     let done;
+    if(name === 'photo') {
+      if(!document.getElementById('ph-consent').checked) return say('Confirm the guardian has agreed.');
+      done = await api('admin/photo', {kid:id, consent:true, image:await readPhoto(document.getElementById('ph-file').files[0])});
+    }
+    if(name === 'photodel') done = await api('admin/photo', {kid:id, remove:true});
     if(name === 'newcode') {
       const made = await api('admin/newcode', {id});
       await refresh();
