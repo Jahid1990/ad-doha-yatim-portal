@@ -1,0 +1,860 @@
+{
+ "inst": {
+  "noor": [
+   "Noor Hifz Madrasa",
+   "Gazipur",
+   "Joydebpur",
+   "01000-000101",
+   "office@noor.example.org"
+  ],
+  "shapla": [
+   "Shapla Girls' School",
+   "Mymensingh",
+   "Sadar",
+   "01000-000102",
+   "office@shapla.example.org"
+  ],
+  "padma": [
+   "Padma School & College",
+   "Rajshahi",
+   "Boalia",
+   "01000-000103",
+   "office@padma.example.org"
+  ],
+  "ilm": [
+   "Darul Ilm Madrasa",
+   "Sylhet",
+   "Zindabazar",
+   "01000-000104",
+   "office@ilm.example.org"
+  ]
+ },
+ "kids": [
+  {
+   "id": "AD-001",
+   "name": "Abdullah R.",
+   "age": 11,
+   "sex": "boy",
+   "cls": "Class 5",
+   "inst": "noor",
+   "need": 24000,
+   "dream": "Complete Hifz and become a teacher",
+   "att": 94,
+   "res": [
+    [
+     "1st term",
+     "A",
+     6
+    ],
+    [
+     "2nd term",
+     "A",
+     4
+    ]
+   ],
+   "up": [
+    [
+     "2026-11-15",
+     "Finished memorising 18 para. Teacher reports steady revision."
+    ],
+    [
+     "2026-08-20",
+     "2nd term result: grade A, 4th in class."
+    ]
+   ],
+   "fam": {
+    "father": "Late Karim R.",
+    "fjob": "Day labourer",
+    "fdeath": "Road accident",
+    "addr": "Village A, Gazipur",
+    "mother": "Rahima B.",
+    "mjob": "Tailoring",
+    "sib": 2,
+    "loc": "Institution hostel",
+    "district": "Gazipur"
+   }
+  },
+  {
+   "id": "AD-002",
+   "name": "Fatema A.",
+   "age": 14,
+   "sex": "girl",
+   "cls": "Class 8",
+   "inst": "shapla",
+   "need": 30000,
+   "dream": "Study medicine",
+   "att": 97,
+   "res": [
+    [
+     "Half-yearly",
+     "A+",
+     2
+    ],
+    [
+     "Pre-annual",
+     "A+",
+     1
+    ]
+   ],
+   "up": [
+    [
+     "2026-10-30",
+     "Ranked 1st in the pre-annual test."
+    ],
+    [
+     "2026-07-12",
+     "Received new geometry box and reference books."
+    ]
+   ],
+   "fam": {
+    "father": "Late Salam A.",
+    "fjob": "Farmer",
+    "fdeath": "Heart disease",
+    "addr": "Village B, Mymensingh",
+    "mother": "Nasima K.",
+    "mjob": "Homemaker",
+    "sib": 1,
+    "loc": "With mother",
+    "district": "Mymensingh"
+   }
+  },
+  {
+   "id": "AD-003",
+   "name": "Yusuf H.",
+   "age": 9,
+   "sex": "boy",
+   "cls": "Class 3",
+   "inst": "noor",
+   "need": 20000,
+   "dream": "Become an imam",
+   "att": 88,
+   "res": [
+    [
+     "1st term",
+     "B",
+     12
+    ],
+    [
+     "2nd term",
+     "A-",
+     9
+    ]
+   ],
+   "up": [
+    [
+     "2026-09-10",
+     "Reading has improved; now joins the evening revision group."
+    ]
+   ],
+   "fam": {
+    "father": "Late Habib H.",
+    "fjob": "Rickshaw puller",
+    "fdeath": "Illness",
+    "addr": "Village C, Gazipur",
+    "mother": "Amena B.",
+    "mjob": "Domestic worker",
+    "sib": 3,
+    "loc": "Institution hostel",
+    "district": "Gazipur"
+   }
+  },
+  {
+   "id": "AD-004",
+   "name": "Maryam S.",
+   "age": 16,
+   "sex": "girl",
+   "cls": "Class 10",
+   "inst": "shapla",
+   "need": 42000,
+   "dream": "Become a software engineer",
+   "att": 96,
+   "res": [
+    [
+     "Pre-test",
+     "A+",
+     3
+    ],
+    [
+     "Test exam",
+     "A",
+     5
+    ]
+   ],
+   "up": [
+    [
+     "2026-11-20",
+     "Passed the SSC test exam. Form fill-up fee paid."
+    ]
+   ],
+   "fam": {
+    "father": "Late Sattar S.",
+    "fjob": "Shop assistant",
+    "fdeath": "Stroke",
+    "addr": "Village D, Mymensingh",
+    "mother": "Jahanara P.",
+    "mjob": "Garment worker",
+    "sib": 0,
+    "loc": "With mother",
+    "district": "Mymensingh"
+   }
+  },
+  {
+   "id": "AD-005",
+   "name": "Ibrahim K.",
+   "age": 13,
+   "sex": "boy",
+   "cls": "Class 7",
+   "inst": "padma",
+   "need": 28000,
+   "dream": "Join the civil service",
+   "att": 91,
+   "res": [
+    [
+     "Half-yearly",
+     "A-",
+     14
+    ]
+   ],
+   "up": [
+    [
+     "2026-07-25",
+     "Half-yearly result: A-. Needs support in English."
+    ]
+   ],
+   "fam": {
+    "father": "Late Kader K.",
+    "fjob": "Fisherman",
+    "fdeath": "Drowning",
+    "addr": "Village E, Rajshahi",
+    "mother": "Momena K.",
+    "mjob": "Poultry rearing",
+    "sib": 2,
+    "loc": "With uncle",
+    "district": "Rajshahi"
+   }
+  },
+  {
+   "id": "AD-006",
+   "name": "Aisha N.",
+   "age": 8,
+   "sex": "girl",
+   "cls": "Class 2",
+   "inst": "ilm",
+   "need": 18000,
+   "dream": "Become a doctor",
+   "att": 93,
+   "res": [
+    [
+     "2nd term",
+     "A",
+     5
+    ]
+   ],
+   "up": [
+    [
+     "2026-11-01",
+     "Newly verified and enrolled in the programme. Waiting for a sponsor."
+    ]
+   ],
+   "fam": {
+    "father": "Late Noman N.",
+    "fjob": "Driver",
+    "fdeath": "Road accident",
+    "addr": "Village F, Sylhet",
+    "mother": "Salma B.",
+    "mjob": "Homemaker",
+    "sib": 1,
+    "loc": "With grandparents",
+    "district": "Sylhet"
+   }
+  },
+  {
+   "id": "AD-007",
+   "name": "Hamza M.",
+   "age": 13,
+   "sex": "boy",
+   "cls": "Class 7",
+   "inst": "padma",
+   "need": 48000,
+   "dream": "Study accounting",
+   "att": 89,
+   "res": [
+    [
+     "Year-change",
+     "A",
+     8
+    ]
+   ],
+   "up": [
+    [
+     "2026-10-28",
+     "Settled in at school; joined the debate club."
+    ]
+   ],
+   "fam": {
+    "father": "Late Mannan M.",
+    "fjob": "Carpenter",
+    "fdeath": "Cancer",
+    "addr": "Village G, Rajshahi",
+    "mother": "Rokeya B.",
+    "mjob": "Tailoring",
+    "sib": 2,
+    "loc": "Institution hostel",
+    "district": "Rajshahi"
+   }
+  },
+  {
+   "id": "AD-008",
+   "name": "Khadija T.",
+   "age": 12,
+   "sex": "girl",
+   "cls": "Class 6",
+   "inst": "ilm",
+   "need": 26000,
+   "dream": "Become a teacher",
+   "att": 95,
+   "res": [
+    [
+     "1st term",
+     "A",
+     3
+    ],
+    [
+     "2nd term",
+     "A+",
+     2
+    ]
+   ],
+   "up": [
+    [
+     "2026-09-18",
+     "2nd term: A+, 2nd in class."
+    ]
+   ],
+   "fam": {
+    "father": "Late Taher T.",
+    "fjob": "Small trader",
+    "fdeath": "Kidney disease",
+    "addr": "Village H, Sylhet",
+    "mother": "Shirin A.",
+    "mjob": "School cook",
+    "sib": 1,
+    "loc": "With mother",
+    "district": "Sylhet"
+   }
+  }
+ ],
+ "payments": [
+  {
+   "rcpt": "RC-26001",
+   "date": "2026-01-09",
+   "kid": "AD-004",
+   "head": 2,
+   "amt": 3000
+  },
+  {
+   "rcpt": "RC-26002",
+   "date": "2026-01-09",
+   "kid": "AD-004",
+   "head": 0,
+   "amt": 7000
+  },
+  {
+   "rcpt": "RC-26003",
+   "date": "2026-01-10",
+   "kid": "AD-002",
+   "head": 0,
+   "amt": 4500
+  },
+  {
+   "rcpt": "RC-26004",
+   "date": "2026-01-12",
+   "kid": "AD-001",
+   "head": 2,
+   "amt": 2500
+  },
+  {
+   "rcpt": "RC-26005",
+   "date": "2026-01-12",
+   "kid": "AD-001",
+   "head": 0,
+   "amt": 3500
+  },
+  {
+   "rcpt": "RC-26006",
+   "date": "2026-01-14",
+   "kid": "AD-008",
+   "head": 2,
+   "amt": 2500
+  },
+  {
+   "rcpt": "RC-26007",
+   "date": "2026-01-14",
+   "kid": "AD-008",
+   "head": 0,
+   "amt": 3500
+  },
+  {
+   "rcpt": "RC-26008",
+   "date": "2026-01-15",
+   "kid": "AD-003",
+   "head": 0,
+   "amt": 2500
+  },
+  {
+   "rcpt": "RC-26009",
+   "date": "2026-01-20",
+   "kid": "AD-005",
+   "head": 0,
+   "amt": 3000
+  },
+  {
+   "rcpt": "RC-26010",
+   "date": "2026-02-08",
+   "kid": "AD-004",
+   "head": 0,
+   "amt": 9000
+  },
+  {
+   "rcpt": "RC-26011",
+   "date": "2026-02-08",
+   "kid": "AD-002",
+   "head": 0,
+   "amt": 6000
+  },
+  {
+   "rcpt": "RC-26012",
+   "date": "2026-02-15",
+   "kid": "AD-005",
+   "head": 3,
+   "amt": 4000
+  },
+  {
+   "rcpt": "RC-26013",
+   "date": "2026-03-05",
+   "kid": "AD-003",
+   "head": 1,
+   "amt": 4000
+  },
+  {
+   "rcpt": "RC-26014",
+   "date": "2026-03-05",
+   "kid": "AD-001",
+   "head": 0,
+   "amt": 4500
+  },
+  {
+   "rcpt": "RC-26015",
+   "date": "2026-03-11",
+   "kid": "AD-008",
+   "head": 0,
+   "amt": 5000
+  },
+  {
+   "rcpt": "RC-26016",
+   "date": "2026-05-07",
+   "kid": "AD-004",
+   "head": 1,
+   "amt": 9000
+  },
+  {
+   "rcpt": "RC-26017",
+   "date": "2026-05-07",
+   "kid": "AD-002",
+   "head": 1,
+   "amt": 6000
+  },
+  {
+   "rcpt": "RC-26018",
+   "date": "2026-06-04",
+   "kid": "AD-001",
+   "head": 1,
+   "amt": 4500
+  },
+  {
+   "rcpt": "RC-26019",
+   "date": "2026-06-10",
+   "kid": "AD-008",
+   "head": 1,
+   "amt": 5000
+  },
+  {
+   "rcpt": "RC-26020",
+   "date": "2026-07-05",
+   "kid": "AD-007",
+   "head": 2,
+   "amt": 3000
+  },
+  {
+   "rcpt": "RC-26021",
+   "date": "2026-07-05",
+   "kid": "AD-007",
+   "head": 0,
+   "amt": 8000
+  },
+  {
+   "rcpt": "RC-26022",
+   "date": "2026-07-05",
+   "kid": "AD-007",
+   "head": 0,
+   "amt": 12000
+  },
+  {
+   "rcpt": "RC-26023",
+   "date": "2026-08-06",
+   "kid": "AD-004",
+   "head": 0,
+   "amt": 9000
+  },
+  {
+   "rcpt": "RC-26024",
+   "date": "2026-08-06",
+   "kid": "AD-002",
+   "head": 0,
+   "amt": 6000
+  },
+  {
+   "rcpt": "RC-26025",
+   "date": "2026-09-03",
+   "kid": "AD-001",
+   "head": 0,
+   "amt": 4500
+  },
+  {
+   "rcpt": "RC-26026",
+   "date": "2026-10-04",
+   "kid": "AD-007",
+   "head": 1,
+   "amt": 9000
+  },
+  {
+   "rcpt": "RC-26027",
+   "date": "2026-10-18",
+   "kid": "AD-001",
+   "head": 3,
+   "amt": 1500
+  },
+  {
+   "rcpt": "RC-26028",
+   "date": "2026-11-02",
+   "kid": "AD-004",
+   "head": 0,
+   "amt": 4500
+  }
+ ],
+ "donors": [
+  {
+   "id": "D-001",
+   "name": "R. Ahmed",
+   "login": "ahmed@example.com",
+   "prefs": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": "D-002",
+   "name": "M. Hasan",
+   "login": "hasan@example.com",
+   "prefs": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": "D-003",
+   "name": "F. Sultana",
+   "login": "sultana@example.com",
+   "prefs": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": "D-004",
+   "name": "A. Rahman",
+   "login": "rahman@example.com",
+   "prefs": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": "D-005",
+   "name": "T. Akter",
+   "login": "akter@example.com",
+   "prefs": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": "D-006",
+   "name": "S. Karim",
+   "login": "karim@example.com",
+   "prefs": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": "D-007",
+   "name": "N. Begum",
+   "login": "begum@example.com",
+   "prefs": [
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "donations": [
+  {
+   "no": "DN-0143",
+   "date": "2026-12-02",
+   "donor": "S. Karim",
+   "did": "D-006",
+   "kid": "AD-006",
+   "amt": 6000,
+   "type": "Sadaqah",
+   "via": "Bank transfer",
+   "status": "Pending"
+  },
+  {
+   "no": "DN-0142",
+   "date": "2026-12-01",
+   "donor": "N. Begum",
+   "did": "D-007",
+   "kid": "AD-005",
+   "amt": 2500,
+   "type": "Zakat",
+   "via": "bKash",
+   "status": "Pending"
+  },
+  {
+   "no": "DN-0131",
+   "date": "2026-11-05",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-002",
+   "amt": 1500,
+   "type": "Sadaqah",
+   "via": "bKash",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0130",
+   "date": "2026-10-05",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-002",
+   "amt": 1500,
+   "type": "Sadaqah",
+   "via": "bKash",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0129",
+   "date": "2026-09-05",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-002",
+   "amt": 1500,
+   "type": "Sadaqah",
+   "via": "bKash",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0128",
+   "date": "2026-08-05",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-002",
+   "amt": 1500,
+   "type": "Sadaqah",
+   "via": "bKash",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0127",
+   "date": "2026-07-05",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-002",
+   "amt": 1500,
+   "type": "Sadaqah",
+   "via": "bKash",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0126",
+   "date": "2026-06-05",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-002",
+   "amt": 1500,
+   "type": "Sadaqah",
+   "via": "bKash",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0125",
+   "date": "2026-05-05",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-002",
+   "amt": 1500,
+   "type": "Sadaqah",
+   "via": "bKash",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0124",
+   "date": "2026-04-05",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-002",
+   "amt": 1500,
+   "type": "Sadaqah",
+   "via": "bKash",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0119",
+   "date": "2026-03-20",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-003",
+   "amt": 5000,
+   "type": "Zakat",
+   "via": "Bangla QR",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0123",
+   "date": "2026-03-05",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-002",
+   "amt": 1500,
+   "type": "Sadaqah",
+   "via": "bKash",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0122",
+   "date": "2026-02-05",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-002",
+   "amt": 1500,
+   "type": "Sadaqah",
+   "via": "bKash",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0107",
+   "date": "2026-01-07",
+   "donor": "T. Akter",
+   "did": "D-005",
+   "kid": "AD-008",
+   "amt": 19500,
+   "type": "Sadaqah",
+   "via": "Bank transfer",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0106",
+   "date": "2026-01-06",
+   "donor": "M. Hasan",
+   "did": "D-002",
+   "kid": "AD-007",
+   "amt": 36000,
+   "type": "Sadaqah",
+   "via": "Bank transfer",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0121",
+   "date": "2026-01-05",
+   "donor": "R. Ahmed",
+   "did": "D-001",
+   "kid": "AD-002",
+   "amt": 1500,
+   "type": "Sadaqah",
+   "via": "bKash",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0105",
+   "date": "2026-01-05",
+   "donor": "A. Rahman",
+   "did": "D-004",
+   "kid": "AD-005",
+   "amt": 7000,
+   "type": "Sadaqah",
+   "via": "Bank transfer",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0104",
+   "date": "2026-01-04",
+   "donor": "F. Sultana",
+   "did": "D-003",
+   "kid": "AD-004",
+   "amt": 42000,
+   "type": "Sadaqah",
+   "via": "Bank transfer",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0103",
+   "date": "2026-01-03",
+   "donor": "A. Rahman",
+   "did": "D-004",
+   "kid": "AD-003",
+   "amt": 3000,
+   "type": "Sadaqah",
+   "via": "Bank transfer",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0102",
+   "date": "2026-01-02",
+   "donor": "F. Sultana",
+   "did": "D-003",
+   "kid": "AD-002",
+   "amt": 6000,
+   "type": "Sadaqah",
+   "via": "Bank transfer",
+   "status": "Verified"
+  },
+  {
+   "no": "DN-0101",
+   "date": "2026-01-01",
+   "donor": "M. Hasan",
+   "did": "D-002",
+   "kid": "AD-001",
+   "amt": 24000,
+   "type": "Sadaqah",
+   "via": "Bank transfer",
+   "status": "Verified"
+  }
+ ],
+ "queue": [
+  {
+   "kid": "AD-003",
+   "text": "Annual exam finished. Attendance has improved this term."
+  },
+  {
+   "kid": "AD-007",
+   "text": "Class test average rose. Needs two reference books for next session."
+  }
+ ]
+}

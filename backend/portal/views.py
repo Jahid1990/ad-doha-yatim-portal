@@ -1,0 +1,483 @@
+"""JSON API behind the page. Every permission check happens here, never only in the browser."""
+import json
+import re
+import secrets
+import uuid
+from functools import wraps
+
+from django.conf import settings
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Sum
+from django.http import HttpResponse, JsonResponse
+from django.utils import timezone
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET, require_POST
+
+from .models import AuditLog, Donation, Donor, Institution, Payment, Update, Yatim
+
+FUND_TYPES = ['Sadaqah', 'Zakat', 'General']
+METHODS = ['bKash', 'Nagad', 'Bangla QR', 'Bank transfer']
+FAMILY = [('father', "Father's name"), ('fjob', "Father's profession"), ('fdeath', "Cause of father's death"),
+          ('addr', 'Address'), ('mother', "Mother's name"), ('mjob', "Mother's profession"),
+          ('sib', 'Siblings count'), ('loc', 'Current location'), ('district', 'Home district')]
+CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'  # no look-alike characters
+WRONG_SIGN_IN = 'Mobile number or email, or password, is not correct.'
+TOO_MANY = 'Too many attempts. Try again later.'
+BROKEN = 'Something went wrong. Try again.'
+
+
+class Refused(Exception):
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.status = status
+
+
+def client_ip(request):
+    # gunicorn listens on this machine only, so this header can only come from nginx
+    return request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR', '')
+
+
+def count(key, seconds):
+    cache.add(key, 0, seconds)
+    return cache.incr(key)
+
+
+def api(role=None, hourly=None):
+    """POST endpoint taking and returning JSON.
+
+    role: None (anyone), 'donor' or 'admin'. hourly: most calls per visitor address in an hour.
+    """
+    def wrap(view):
+        @require_POST
+        @wraps(view)
+        def inner(request):
+            try:
+                if role == 'admin' and not request.user.is_staff:
+                    raise Refused('This page is for admins', 403)
+                if role == 'donor' and not donor_of(request):
+                    raise Refused('Sign in first.', 403)
+                # counted outside the transaction, so a refused attempt still counts
+                if hourly and count(f'{view.__name__}:{client_ip(request)}', 3600) > hourly:
+                    raise Refused(TOO_MANY, 429)
+                try:
+                    body = json.loads(request.body or b'{}')
+                except ValueError:
+                    body = None
+                if not isinstance(body, dict):
+                    raise Refused(BROKEN)
+                with transaction.atomic():
+                    return JsonResponse(view(request, body) or {})
+            except Refused as problem:
+                return JsonResponse({'error': str(problem)}, status=problem.status)
+        return inner
+    return wrap
+
+
+# ---------- helpers ----------
+def clean(value, length=60):
+    return re.sub(r'[<>&"\'`\\]', '', str(value or '')).strip()[:length]
+
+
+def whole(value):
+    try:
+        number = int(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+    return number if 0 <= number <= 100_000_000 else None
+
+
+def norm_login(value):
+    value = str(value or '').strip().lower()[:80]
+    return value if '@' in value else re.sub(r'[\s-]', '', value)
+
+
+def taka(n):
+    s = str(n)
+    head, tail = s[:-3], s[-3:]
+    head = re.sub(r'(?<=\d)(?=(\d\d)+$)', ',', head)  # lakh grouping
+    return '৳' + (f'{head},{tail}' if head else tail)
+
+
+def today():
+    return timezone.localdate()
+
+
+def donor_of(request):
+    if not request.user.is_authenticated or request.user.is_staff:
+        return None
+    return Donor.objects.filter(user=request.user).first()
+
+
+def log(request, action, detail):
+    actor = request.user.get_username() if request.user.is_authenticated else 'guest'
+    AuditLog.objects.create(actor=actor, action=action, detail=detail[:200])
+
+
+def numbered(model, field, pattern, offset=0, **values):
+    """Create a row whose public number comes from its database id, so two can never collide."""
+    row = model.objects.create(**{field: uuid.uuid4().hex}, **values)
+    setattr(row, field, pattern.format(row.pk + offset))
+    row.save(update_fields=[field])
+    return row
+
+
+def password_problem(password, again, user=None):
+    if len(password) < 8 or not re.search(r'[A-Za-z]', password) or not re.search(r'\d', password):
+        return 'Use at least 8 characters, with a letter and a number.'
+    if password != again:
+        return 'The two new passwords do not match.'
+    try:
+        validate_password(password, user)
+    except ValidationError:
+        return 'That password is too common. Choose another.'
+    return ''
+
+
+def login_problem(value):
+    if not re.fullmatch(r'01\d{9}', value) and not re.fullmatch(r'[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}', value):
+        return 'Enter an 11-digit mobile number (01…) or an email address.'
+    if User.objects.filter(username__iexact=value).exists():
+        return 'That mobile number or email already has an account.'
+    return ''
+
+
+def create_donor(name, username, password=None, self_signup=False):
+    try:
+        user = User.objects.create_user(username=username, password=password)
+    except IntegrityError:
+        raise Refused('That mobile number or email already has an account.')
+    return numbered(Donor, 'code', 'D-{:03d}', user=user, name=name,
+                    self_signup=self_signup, prefs=[True, True, False])
+
+
+def issue_code(donor):
+    code = ''.join(secrets.choice(CODE_LETTERS) for _ in range(8))
+    donor.signin_code = make_password(code)
+    donor.save(update_fields=['signin_code'])
+    donor.user.set_unusable_password()  # a new code also cancels the old password
+    donor.user.save(update_fields=['password'])
+    return code
+
+
+def funded(yatim):
+    return Donation.objects.filter(yatim=yatim, status='Verified').aggregate(t=Sum('amount'))['t'] or 0
+
+
+def paid(yatim):
+    return Payment.objects.filter(yatim=yatim).aggregate(t=Sum('amount'))['t'] or 0
+
+
+# ---------- reading ----------
+@ensure_csrf_cookie
+@require_GET
+def index(request):
+    page = (settings.SITE_DIR / 'index.html').read_text(encoding='utf-8')
+    head, tag, tail = page.rpartition('</body>')
+    return HttpResponse(head + '<script src="/static/server.js"></script>\n' + tag + tail)
+
+
+def donor_row(d, full):
+    row = {'id': d.code, 'name': d.name, 'login': d.user.username}
+    if full:
+        row.update(pw=True if d.user.has_usable_password() else None,
+                   code=True if d.signin_code else None, self=d.self_signup, prefs=d.prefs)
+    return row
+
+
+@ensure_csrf_cookie
+@require_GET
+def state(request):
+    """Only what this visitor is allowed to see."""
+    admin = request.user.is_staff
+    me = donor_of(request)
+    pending = None
+    if not request.user.is_authenticated and request.session.get('set_password_for'):
+        pending = Donor.objects.filter(pk=request.session['set_password_for']).exclude(signin_code='').first()
+
+    totals = dict(Donation.objects.filter(status='Verified', yatim__isnull=False)
+                  .values_list('yatim').annotate(t=Sum('amount')))
+    payments, updates = {}, {}
+    for p in Payment.objects.order_by('date', 'pk'):
+        payments.setdefault(p.yatim_id, []).append([p.date.isoformat(), p.head, p.amount, p.receipt])
+    for u in Update.objects.filter(approved=True).order_by('-date', '-pk'):
+        updates.setdefault(u.yatim_id, []).append([u.date.isoformat(), u.text])
+
+    kids = []
+    for y in Yatim.objects.order_by('pk'):
+        kid = {'id': y.code, 'name': y.name, 'age': y.age, 'cls': y.cls, 'inst': y.institution_id,
+               'need': y.need, 'funded': totals.get(y.pk, 0), 'dream': y.dream, 'att': y.attendance,
+               'res': y.results, 'pay': payments.get(y.pk, []), 'up': updates.get(y.pk, [])}
+        if admin:
+            kid['fam'], kid['sex'] = y.family, y.sex
+        kids.append(kid)
+
+    donations = Donation.objects.select_related('donor', 'yatim').order_by('-date', '-pk')
+    if not admin:
+        donations = donations.filter(donor=me) if me else donations.none()
+    if admin:
+        donors = [donor_row(d, True) for d in Donor.objects.select_related('user').order_by('pk')]
+    elif me:
+        donors = [donor_row(me, True)]
+    else:
+        donors = [donor_row(pending, False)] if pending else []
+
+    return JsonResponse({
+        'user': {'role': 'admin'} if admin else {'role': 'donor', 'id': me.code} if me else None,
+        'mustChange': pending.code if pending else None,
+        'today': today().isoformat(),
+        'inst': {i.code: [i.name, i.district, i.area, i.phone, i.email] for i in Institution.objects.all()},
+        'kids': kids,
+        'donations': [{'no': d.number, 'date': d.date.isoformat(), 'donor': d.donor_name,
+                       'did': d.donor.code if d.donor else None, 'kid': d.yatim.code if d.yatim else None,
+                       'amt': d.amount, 'type': d.fund_type, 'via': d.method, 'status': d.status}
+                      for d in donations],
+        'donors': donors,
+        'queue': [{'id': u.pk, 'kid': u.yatim.code, 'text': u.text}
+                  for u in Update.objects.filter(approved=False).select_related('yatim').order_by('pk')] if admin else [],
+    })
+
+
+# ---------- accounts ----------
+@require_POST
+def sign_in(request):
+    """Not wrapped in @api, so failed attempts are counted outside any transaction."""
+    try:
+        body = json.loads(request.body)
+        raw, secret = str(body['login']).strip()[:150], str(body['secret'])[:128]
+    except (ValueError, KeyError, TypeError):
+        return JsonResponse({'error': WRONG_SIGN_IN}, status=400)
+    username = norm_login(raw)
+    address = client_ip(request)
+    keys = [(f'fail-ip:{address}', 30), (re.sub(r'\s', '', f'fail-id:{address}:{username}'), 6)]
+    if any(cache.get(key, 0) >= most for key, most in keys):
+        return JsonResponse({'error': TOO_MANY}, status=429)
+    request.session.pop('set_password_for', None)
+
+    account = User.objects.filter(username=raw).first() or User.objects.filter(username=username).first()
+    donor = Donor.objects.filter(user=account).first() if account else None
+    if donor and donor.signin_code and check_password(secret.strip().upper(), donor.signin_code):
+        logout(request)
+        request.session['set_password_for'] = donor.pk  # not signed in until a password is set
+        return JsonResponse({})
+    user = authenticate(request, username=account.username if account else username, password=secret)
+    if user:
+        login(request, user)
+        return JsonResponse({})
+    for key, _ in keys:
+        count(key, 15 * 60)
+    return JsonResponse({'error': WRONG_SIGN_IN}, status=400)
+
+
+@api()
+def sign_out(request, body):
+    logout(request)
+
+
+@api(hourly=5)
+def sign_up(request, body):
+    name, username = clean(body.get('name')), norm_login(body.get('login'))
+    password, again = str(body.get('password', ''))[:128], str(body.get('again', ''))[:128]
+    if len(name) < 2:
+        raise Refused('Enter your name.')
+    problem = login_problem(username) or password_problem(password, again)
+    if problem:
+        raise Refused(problem)
+    donor = create_donor(name, username, password, self_signup=True)
+    login(request, donor.user)
+    log(request, 'sign-up', donor.code)
+
+
+@api(hourly=20)
+def set_first_password(request, body):
+    donor = Donor.objects.filter(pk=request.session.get('set_password_for')).exclude(signin_code='').first()
+    if not donor:
+        raise Refused('Sign in with your code again.', 403)
+    password = str(body.get('password', ''))[:128]
+    problem = password_problem(password, str(body.get('again', ''))[:128], donor.user)
+    if not problem and check_password(password.upper(), donor.signin_code):
+        problem = 'Choose a password that is not the code.'
+    if problem:
+        raise Refused(problem)
+    donor.user.set_password(password)
+    donor.user.save(update_fields=['password'])
+    donor.signin_code = ''
+    donor.save(update_fields=['signin_code'])
+    request.session.pop('set_password_for', None)
+    login(request, donor.user)
+
+
+@api('donor', hourly=10)
+def change_password(request, body):
+    old, new = str(body.get('old', ''))[:128], str(body.get('password', ''))[:128]
+    if not request.user.check_password(old):
+        raise Refused('Your current password is not correct.')
+    problem = password_problem(new, str(body.get('again', ''))[:128], request.user)
+    if not problem and new == old:
+        problem = 'The new password must differ from the current one.'
+    if problem:
+        raise Refused(problem)
+    request.user.set_password(new)
+    request.user.save(update_fields=['password'])
+    update_session_auth_hash(request, request.user)
+
+
+@api('donor')
+def save_prefs(request, body):
+    prefs = body.get('prefs')
+    if not isinstance(prefs, list) or len(prefs) != 3:
+        raise Refused(BROKEN)
+    donor = donor_of(request)
+    donor.prefs = [bool(p) for p in prefs]
+    donor.save(update_fields=['prefs'])
+
+
+# ---------- donations ----------
+@api(hourly=10)
+def donate(request, body):
+    """Records an intention to give. No money moves; an admin verifies what arrived."""
+    fund_type, method, code = body.get('type'), body.get('via'), body.get('kid')
+    if fund_type not in FUND_TYPES or method not in METHODS:
+        raise Refused(BROKEN)
+    yatim = None
+    if code:
+        yatim = Yatim.objects.filter(code=str(code)[:40]).first()
+        if not yatim:
+            raise Refused('Profile not found.')
+    donor = donor_of(request)
+    row = numbered(Donation, 'number', 'DN-{:04d}', offset=200, date=today(), donor=donor,
+                   donor_name=donor.name if donor else 'Guest donor', yatim=yatim,
+                   fund_type=fund_type, method=method)
+    log(request, 'donate', row.number)
+    return {'no': row.number}
+
+
+def pending_donation(body):
+    row = Donation.objects.select_for_update().filter(number=str(body.get('no', ''))[:40], status='Pending').first()
+    if not row:
+        raise Refused('This donation is no longer waiting.')
+    return row
+
+
+@api('admin')
+def verify(request, body):
+    row = pending_donation(body)
+    yatims = list(Yatim.objects.select_for_update().order_by('pk'))
+    yatim = next((y for y in yatims if y.pk == row.yatim_id), None) or max(yatims, key=lambda y: y.need - funded(y))
+    amount = row.amount if row.amount is not None else whole(body.get('amount'))
+    if not amount:
+        raise Refused(f'Enter the amount received for {row.number}, then verify.')
+    gap = yatim.need - funded(yatim)
+    if amount > gap:
+        raise Refused(f'{yatim.name} needs only {taka(gap)}. Reject this one or arrange a transfer with the donor.')
+    row.amount, row.yatim, row.status = amount, yatim, 'Verified'
+    row.save(update_fields=['amount', 'yatim', 'status'])
+    log(request, 'verify', f'{row.number} {yatim.code} {amount}')
+    return {'msg': f'{row.number} verified for {yatim.name}: {taka(amount)} added'}
+
+
+@api('admin')
+def reject(request, body):
+    row = pending_donation(body)
+    row.status = 'Rejected'
+    row.save(update_fields=['status'])
+    log(request, 'reject', row.number)
+    return {'msg': f'{row.number} rejected.'}
+
+
+# ---------- updates and payments ----------
+def waiting_update(body):
+    row = Update.objects.select_for_update().filter(pk=whole(body.get('id')), approved=False).first()
+    if not row:
+        raise Refused('Nothing is waiting.')
+    return row
+
+
+@api('admin')
+def approve(request, body):
+    row = waiting_update(body)
+    row.approved, row.date = True, today()
+    row.save(update_fields=['approved', 'date'])
+    log(request, 'approve', str(row.pk))
+    return {'msg': f"Published on {row.yatim.name}'s profile."}
+
+
+@api('admin')
+def discard(request, body):
+    row = waiting_update(body)
+    log(request, 'discard', row.text)
+    row.delete()
+    return {'msg': 'Update discarded.'}
+
+
+@api('admin')
+def pay(request, body):
+    yatim = Yatim.objects.select_for_update().filter(code=str(body.get('kid', ''))[:40]).first()
+    if not yatim:
+        raise Refused('Profile not found.')
+    amount, head, balance = whole(body.get('amount')), whole(body.get('head')), funded(yatim) - paid(yatim)
+    if head not in (0, 1, 2, 3) or not amount or amount > balance:
+        raise Refused(f'Enter a whole amount from 1 to {balance}.')
+    row = numbered(Payment, 'receipt', f'RC-{today():%y}' + '{:03d}', date=today(), yatim=yatim,
+                   head=head, amount=amount)
+    log(request, 'pay', f'{row.receipt} {yatim.code} {amount}')
+    return {'msg': f'{row.receipt} recorded for {yatim.name}: {taka(amount)} paid'}
+
+
+# ---------- admin registers ----------
+@api('admin')
+def add_yatim(request, body):
+    name, cls, sex = clean(body.get('name'), 30), clean(body.get('cls'), 12), body.get('sex')
+    age, need = whole(body.get('age')), whole(body.get('need'))
+    institution = Institution.objects.filter(code=str(body.get('inst', ''))[:50]).first()
+    if not name or not cls or not institution or sex not in ('boy', 'girl') \
+            or age is None or not 4 <= age <= 99 or need is None or need < 1000:
+        raise Refused('Fill in every field. Age 4 or more, need at least ৳1,000.')
+    if sex == 'boy' and age >= 15:
+        raise Refused('A boy of 15 or older is treated as mature and cannot be added.')
+    if body.get('eligible') is not True:
+        raise Refused('Confirm that the child is eligible.')
+    given = body.get('family') if isinstance(body.get('family'), dict) else {}
+    family = {key: clean(given.get(key), 150 if key == 'addr' else 60) for key, _ in FAMILY}
+    for key, label in FAMILY:
+        if not family[key]:
+            raise Refused(f'Fill in {label}. Write "Unknown" if it is not known.')
+    siblings = whole(family['sib'])
+    if siblings is None or siblings > 20:
+        raise Refused('Siblings count must be a whole number from 0 to 20.')
+    if body.get('consent') is not True:
+        raise Refused('Consent and verification are required before a profile is added.')
+    family['sib'] = siblings
+    yatim = numbered(Yatim, 'code', 'AD-{:03d}', name=name, age=age, sex=sex, cls=cls, institution=institution,
+                     need=need, dream='Not recorded yet', family=family)
+    Update.objects.create(yatim=yatim, date=today(), approved=True,
+                          text='Verified and enrolled in the programme. Waiting for a sponsor.')
+    log(request, 'add-yatim', yatim.code)
+    return {'msg': f'{yatim.code} added.'}
+
+
+@api('admin')
+def add_donor(request, body):
+    name, username = clean(body.get('name')), norm_login(body.get('login'))
+    if len(name) < 2:
+        raise Refused("Enter the donor's name.")
+    problem = login_problem(username)
+    if problem:
+        raise Refused(problem)
+    donor = create_donor(name, username)
+    log(request, 'add-donor', donor.code)
+    return {'id': donor.code, 'code': issue_code(donor)}
+
+
+@api('admin')
+def new_code(request, body):
+    donor = Donor.objects.select_for_update().filter(code=str(body.get('id', ''))[:40]).first()
+    if not donor:
+        raise Refused('Profile not found.')
+    log(request, 'new-code', donor.code)
+    return {'id': donor.code, 'code': issue_code(donor)}

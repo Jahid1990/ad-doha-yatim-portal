@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs a Django management command with the demo's settings, as the demo's own user.
+# Example: /opt/addoha/manage createsuperuser
+cd /opt/addoha/backend || exit 1
+set -a
+. /etc/addoha.env
+set +a
+exec runuser -u addoha -- ../venv/bin/python manage.py "$@"

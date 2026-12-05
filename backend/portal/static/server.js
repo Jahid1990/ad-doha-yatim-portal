@@ -1,0 +1,162 @@
+/* Server mode. The Django backend adds this file to index.html; without it the page stays a standalone sample.
+   It replaces the in-memory data with what the server allows this visitor to see, and sends every change to
+   the server. Nothing here is a security control: the server checks each request itself. */
+(() => {
+const BROKEN = 'Something went wrong. Try again.';
+let busy = false;
+
+const csrf = () => document.cookie.match(/(?:^|; )addoha_csrf=([^;]+)/)?.[1] || '';
+async function api(path, body) {
+  const options = body === undefined ? {credentials:'same-origin'} : {method:'POST', credentials:'same-origin',
+    headers:{'Content-Type':'application/json', 'X-CSRFToken':csrf()}, body:JSON.stringify(body)};
+  let response, data;
+  try { response = await fetch('/api/'+path, options); data = await response.json(); }
+  catch(e) { throw Object.assign(new Error(BROKEN), {status:response?.status}); }
+  if(!response.ok) throw Object.assign(new Error(data.error || BROKEN), {status:response.status});
+  return data;
+}
+
+const replace = (list, items) => list.splice(0, list.length, ...items);
+function load(s) {
+  for(const key in INST) delete INST[key];
+  Object.assign(INST, s.inst);
+  s.kids.forEach(k => k.fam ??= {});
+  replace(KIDS, s.kids);
+  replace(DONATIONS, s.donations);
+  replace(DONORS, s.donors);
+  replace(QUEUE, s.queue);
+  replace(LEDGER, KIDS.flatMap(k => k.pay.map(p => ({date:p[0], head:p[1], amt:p[2], rcpt:p[3], kid:k})))
+    .sort((a,b) => b.date.localeCompare(a.date) || b.rcpt.localeCompare(a.rcpt, undefined, {numeric:true})));
+  recalc();
+  HELD0 = T.funded - T.paid;
+  TODAY = s.today;
+  PAGES.admin[1] = `Pending work as of ${day(TODAY)}.`;
+  user = s.user;
+  mustChange = s.mustChange;
+  if(!DONORS.some(d => d.id === viewing)) viewing = DONORS[0]?.id;
+}
+const refresh = async () => load(await api('state'));
+
+const say = (text, id='msg') => { const el = document.getElementById(id); if(el) el.textContent = text; };
+// one request at a time, so a double click cannot act twice
+async function run(work, id='msg') {
+  if(busy) return;
+  busy = true;
+  try { await work(); }
+  catch(e) {
+    if(e.status === 403) { await refresh().catch(()=>{}); render(true); }
+    say(e.message, id);
+  }
+  finally { busy = false; }
+}
+
+/* ---------- accounts ---------- */
+signInView = () => `<section class="panel auth"><div class="label">Donor and admin access</div><h1 style="margin:4px 0;font-size:24px">Sign in</h1>
+    <div class="note">First time? Enter the code the foundation gave you in place of a password.</div>
+    <form id="loginform" class="stack" novalidate>
+      <label>Mobile number or email<input type="text" id="l-id" autocomplete="username" autocapitalize="none"></label>
+      <label>Password or sign-in code<input type="password" id="l-pw" autocomplete="current-password"></label>
+      <button class="btn primary">Sign in</button><div id="msg" role="alert"></div></form>
+    <div class="note">New donor? <a href="#signup"><b>Create an account</b></a></div>
+    <div class="note">Forgot your password? Ask the foundation for a new code.</div>
+    <div class="sample"><b>Demo site</b> · use made-up details only. Do not use a real password.</div></section>`;
+
+const sampleSignUpView = signUpView;
+signUpView = () => sampleSignUpView().replace(/<div class="sample">.*?<\/div>/,
+  '<div class="sample"><b>Demo site</b> · use made-up details only. Do not use a real password.</div>');
+
+signIn = () => run(async () => {
+  await api('login', {login:val('l-id'), secret:val('l-pw')});
+  await refresh();
+  mustChange ? go('set-password') : enter();
+});
+signUp = () => run(async () => {
+  await api('signup', {name:val('u-name'), login:val('u-login'), password:val('u-new'), again:val('u-again')});
+  await refresh();
+  go('my');
+});
+setFirstPassword = () => run(async () => {
+  await api('set-password', {password:val('s-new'), again:val('s-again')});
+  await refresh();
+  go('my');
+});
+changePassword = () => run(async () => {
+  await api('change-password', {old:val('c-old'), password:val('c-new'), again:val('c-again')});
+  document.getElementById('changeform').reset();
+  say('Password changed.', 'pwmsg');
+}, 'pwmsg');
+signOut = () => run(async () => {
+  await api('logout', {});
+  portal = 'public';
+  await refresh();
+  go('overview');
+});
+openSample = () => {};
+
+addDonor = () => run(async () => {
+  const made = await api('admin/donor', {name:val('d-name'), login:val('d-login')});
+  await refresh();
+  flash = codeNotice(donorById(made.id), made.code);
+  render(true);
+});
+
+/* ---------- donations and admin actions ---------- */
+giveDonation = () => run(async () => {
+  const [type, via] = [...document.querySelectorAll('.pick .on')].map(x => x.dataset.v);
+  const made = await api('donate', {kid:val('who') || null, type, via});
+  await refresh();
+  say(`Demo only: no payment is taken. ${made.no} now waits for verification.`);
+});
+
+const sampleAct = act;
+act = (name, id) => {
+  if(name === 'receipt') return sampleAct(name, id);
+  run(async () => {
+    if(name === 'prefs') {
+      await api('prefs', {prefs:[...document.querySelectorAll('.pref input')].map(c => c.checked)});
+      await refresh();
+      return say('Saved.');
+    }
+    let done;
+    if(name === 'newcode') {
+      const made = await api('admin/newcode', {id});
+      await refresh();
+      flash = codeNotice(donorById(made.id), made.code);
+      return render(true);
+    }
+    if(name === 'verify') done = await api('admin/verify', {no:id, amount:document.getElementById('amt-'+id)?.value ?? null});
+    if(name === 'reject') done = await api('admin/reject', {no:id});
+    if(name === 'approve' || name === 'discard') done = await api('admin/'+name, {id:QUEUE[+id].id});
+    if(name === 'pay') done = await api('admin/pay', {kid:val('p-kid'), head:val('p-head'), amount:val('p-amt')});
+    if(name === 'addkid') done = await api('admin/yatim', {
+      name:val('n-name'), cls:val('n-cls'), sex:val('n-sex'), age:val('n-age'), need:val('n-need'), inst:val('n-inst'),
+      family:Object.fromEntries(FAMILY.map(([key]) => [key, val('n-'+key)])),
+      eligible:document.getElementById('n-eligible').checked, consent:document.getElementById('n-consent').checked});
+    if(!done) return;
+    await refresh();
+    if(name === 'pay') ledgerPage.admin = 1;
+    flash = done.msg;
+    render(true);
+  });
+};
+
+/* ---------- Bengali for the messages that only exist in server mode ---------- */
+Object.assign(BN, {
+  'Loading…':'লোড হচ্ছে…', 'Demo site':'প্রদর্শনী সাইট',
+  '· use made-up details only. Do not use a real password.':'· শুধু বানানো তথ্য ব্যবহার করুন। আসল পাসওয়ার্ড দেবেন না।',
+  'Saved.':'সংরক্ষিত হয়েছে।',
+  'Too many attempts. Try again later.':'অনেকবার চেষ্টা হয়েছে। পরে আবার চেষ্টা করুন।',
+  'Something went wrong. Try again.':'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+  'That password is too common. Choose another.':'এই পাসওয়ার্ডটি খুব প্রচলিত। অন্যটি বেছে নিন।',
+  'Could not reach the server. Reload the page.':'সার্ভারে পৌঁছানো যাচ্ছে না। পাতাটি আবার লোড করুন।'
+});
+RULES.push([/^Demo only: no payment is taken\. (\S+) now waits for verification\.$/,
+  m => `প্রদর্শনী মাত্র: কোনো অর্থ নেওয়া হয় না। ${m[1]} যাচাইয়ের অপেক্ষায়।`]);
+
+/* ---------- start ---------- */
+const app = document.getElementById('app');
+// drop the built-in sample data at once, so only server data is ever acted on
+replace(KIDS, []); replace(DONATIONS, []); replace(DONORS, []); replace(QUEUE, []); replace(LEDGER, []);
+app.innerHTML = '<div class="panel">Loading…</div>';
+refresh().then(() => render(), () => { app.innerHTML = '<div class="panel">Could not reach the server. Reload the page.</div>'; });
+})();

@@ -1,0 +1,21 @@
+[Unit]
+Description=Ad-Doha Foundation demo (Django)
+After=network.target postgresql.service
+
+[Service]
+User=addoha
+Group=addoha
+WorkingDirectory=/opt/addoha/backend
+EnvironmentFile=/etc/addoha.env
+# listens on this machine only; nginx is the public side
+ExecStart=/opt/addoha/venv/bin/gunicorn addoha.wsgi --bind 127.0.0.1:8020 --workers 2 --access-logfile - --no-control-socket
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# keeps the demo from crowding out other applications on a small server
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target
