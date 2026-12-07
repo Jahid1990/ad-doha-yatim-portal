@@ -7,7 +7,7 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.test import Client, TestCase
 
-from .models import Donation, Donor, Payment, Yatim
+from .models import AuditLog, Donation, Donor, Payment, Yatim
 
 
 def segment(marker, payload):
@@ -74,7 +74,8 @@ class PortalTests(TestCase):
 
     def test_only_admins_can_use_admin_actions(self):
         for client in (Client(), self.donor()):
-            for path in ('verify', 'reject', 'approve', 'discard', 'pay', 'yatim', 'donor', 'newcode', 'photo'):
+            for path in ('verify', 'reject', 'approve', 'discard', 'pay', 'yatim', 'yatim-edit', 'donor', 'newcode',
+                         'photo'):
                 self.assertEqual(self.post(client, f'admin/{path}').status_code, 403, path)
 
     def test_csrf_is_required(self):
@@ -139,6 +140,30 @@ class PortalTests(TestCase):
         self.assertEqual(add(sex='boy', age=14, eligible=True), 200)
         self.assertEqual(add(sex='girl', age=19, eligible=True), 200)
         self.assertEqual(Yatim.objects.count(), 10)
+
+    def test_admin_can_edit_a_child(self):
+        admin = self.admin()
+        old = self.state(admin)['kids'][0]  # AD-001: a boy whose year is fully funded
+        base = dict(kid='AD-001', name='Changed C.', cls='Class 6', sex='boy', age=12, inst='ilm', need=30000,
+                    dream='<b>Teach</b>', family={**old['fam'], 'sib': '0', 'addr': 'New village'})
+        edit = lambda **kw: self.post(admin, 'admin/yatim-edit', **{**base, **kw})
+        for bad in (dict(kid='AD-999'), dict(age=15), dict(need=old['funded'] - 1), dict(name=''),
+                    dict(family={}), dict(inst='nowhere')):
+            self.assertEqual(edit(**bad).status_code, 400, bad)
+        self.assertEqual(self.state(admin)['kids'][0], old)  # a refused edit changes nothing
+
+        r = edit()
+        self.assertEqual(r.status_code, 200, r.content)
+        new = self.state(admin)['kids'][0]
+        self.assertEqual((new['name'], new['cls'], new['age'], new['inst'], new['need'], new['dream']),
+                         ('Changed C.', 'Class 6', 12, 'ilm', 30000, 'bTeach/b'))
+        self.assertEqual((new['fam']['sib'], new['fam']['addr']), (0, 'New village'))
+        self.assertEqual((new['funded'], new['pay'], new['up']), (old['funded'], old['pay'], old['up']))
+        entry = AuditLog.objects.get(action='edit-yatim')
+        self.assertIn('need 24000 to 30000', entry.detail)
+        self.assertNotIn('New village', entry.detail)
+        edit()
+        self.assertEqual(AuditLog.objects.filter(action='edit-yatim').count(), 1)  # nothing changed, nothing logged
 
     def test_photo_needs_consent_and_a_real_jpeg(self):
         admin = self.admin()

@@ -108,9 +108,14 @@ giveDonation = () => run(async () => {
   say(`Demo only: no payment is taken. ${made.no} now waits for verification.`);
 });
 
+const kidForm = () => ({
+  name:val('n-name'), cls:val('n-cls'), sex:val('n-sex'), age:val('n-age'), need:val('n-need'), inst:val('n-inst'),
+  family:Object.fromEntries(FAMILY.map(([key]) => [key, val('n-'+key)]))});
+
 const sampleAct = act;
 act = (name, id) => {
   if(name === 'receipt') return sampleAct(name, id);
+  const at = name.startsWith('photo') ? 'ph-msg' : 'msg';
   run(async () => {
     if(name === 'prefs') {
       await api('prefs', {prefs:[...document.querySelectorAll('.pref input')].map(c => c.checked)});
@@ -119,7 +124,7 @@ act = (name, id) => {
     }
     let done;
     if(name === 'photo') {
-      if(!document.getElementById('ph-consent').checked) return say('Confirm the guardian has agreed.');
+      if(!document.getElementById('ph-consent').checked) return say('Confirm the guardian has agreed.', at);
       done = await api('admin/photo', {kid:id, consent:true, image:await readPhoto(document.getElementById('ph-file').files[0])});
     }
     if(name === 'photodel') done = await api('admin/photo', {kid:id, remove:true});
@@ -133,16 +138,16 @@ act = (name, id) => {
     if(name === 'reject') done = await api('admin/reject', {no:id});
     if(name === 'approve' || name === 'discard') done = await api('admin/'+name, {id:QUEUE[+id].id});
     if(name === 'pay') done = await api('admin/pay', {kid:val('p-kid'), head:val('p-head'), amount:val('p-amt')});
-    if(name === 'addkid') done = await api('admin/yatim', {
-      name:val('n-name'), cls:val('n-cls'), sex:val('n-sex'), age:val('n-age'), need:val('n-need'), inst:val('n-inst'),
-      family:Object.fromEntries(FAMILY.map(([key]) => [key, val('n-'+key)])),
+    if(name === 'addkid') done = await api('admin/yatim', {...kidForm(),
       eligible:document.getElementById('n-eligible').checked, consent:document.getElementById('n-consent').checked});
+    if(name === 'editkid') done = await api('admin/yatim-edit', {...kidForm(), kid:id, dream:val('n-dream')});
     if(!done) return;
     await refresh();
     if(name === 'pay') ledgerPage.admin = 1;
     flash = done.msg;
+    flashAt = at;
     render(true);
-  });
+  }, at);
 };
 
 /* ---------- Bengali for the messages that only exist in server mode ---------- */

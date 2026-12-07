@@ -583,14 +583,9 @@ function profile(id){
   <section class="panel"><div class="row between"><div class="row">${avatar(k,true)}
       <div><h1 style="margin:0;font-size:24px">${k.name}</h1><div class="note">${k.id} · age ${k.age} · ${k.cls} · ${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
       <div style="margin-top:6px">${badge(k.status)} <span class="badge ok">Verified yatim</span></div></div></div>
-    ${k.gap?`<a class="btn primary" href="#donate/${k.id}">Sponsor ${k.name.split(' ')[0]}</a>`:''}</div></section>
+    <div class="row">${isAdmin()?`<a class="btn" href="#admin/edit/${k.id}">Edit profile</a>`:''}${k.gap?`<a class="btn primary" href="#donate/${k.id}">Sponsor ${k.name.split(' ')[0]}</a>`:''}</div></div></section>
   ${isAdmin()&&portal==='admin'?`<section class="panel"><div class="label">Family and residence · admin only</div><h2>Private record</h2><div class="cards">${
     FAMILY.map(([key,label])=>`<div class="fact"><div class="note">${label}</div>${k.fam[key]}</div>`).join('')}</div></section>`:''}
-  ${isAdmin()?`<section class="panel"><div class="label">Photo · admin only</div><h2>${k.photo?'Change photo':'Add a photo'}</h2>
-    <div class="note">Only admins and donors with a verified gift to this child can see it. Everyone else sees a drawing.</div>
-    <div class="form" style="margin-top:12px"><label>Photo file<input type="file" id="ph-file" accept="image/jpeg,image/png,image/webp"></label></div>
-    <label class="check"><input type="checkbox" id="ph-consent">The legal guardian has agreed in writing to this photo being shown to the child's donors</label>
-    <div class="row"><button class="btn primary" data-act="photo" data-id="${k.id}">Save photo</button>${k.photo?`<button class="btn" data-act="photodel" data-id="${k.id}">Remove photo</button>`:''}</div>${note()}</section>`:''}
   <section class="two">
     <div class="panel"><div class="label">2026 budget</div><div class="big" style="font-size:44px">${tk(k.funded)}<small>of ${tk(k.need)}</small></div>
       <div style="margin:12px 0">${meter(k.funded,k.need)}</div>
@@ -697,31 +692,52 @@ function myPortal(sub){
 /* ---------- Admin portal ---------- */
 // Monthly cost is the yearly need over 12. Fund available is money received but not yet paid out.
 function yatimTable(){
-  return `<div class="tw"><table><tr><th>ID</th><th>Name</th><th class="r">Age</th><th>Home District</th><th>Class</th><th>Institution</th><th class="r">Monthly Cost</th><th class="r">Fund Available (#Months)</th><th>Donator</th><th>Photo</th></tr>${
+  return `<div class="tw"><table><tr><th>ID</th><th>Name</th><th class="r">Age</th><th>Home District</th><th>Class</th><th>Institution</th><th class="r">Monthly Cost</th><th class="r">Fund Available (#Months)</th><th>Donator</th></tr>${
     KIDS.map(k=>{
       const monthly=k.need/12, inHand=k.funded-k.paid;
       const donors=[...new Set(DONATIONS.filter(d=>d.kid===k.id&&d.status==='Verified').map(d=>d.donor))];
-      return `<tr><td>${k.id}</td><td><a href="#y/${k.id}">${k.name}</a></td><td class="r">${k.age}</td><td>${k.fam.district}</td><td>${k.cls}</td><td>${INST[k.inst][0]}</td><td class="r">${tk(Math.round(monthly))}</td><td class="r">${(inHand/monthly).toFixed(1)} <span class="note">(${tk(inHand)})</span></td><td>${donors.join(', ')||'<span class="note">No donor yet</span>'}</td><td><a href="#y/${k.id}">${k.photo?'Change':'Add photo'}</a></td></tr>`;
+      return `<tr><td>${k.id}</td><td><a href="#y/${k.id}">${k.name}</a><div><a class="btn sm" href="#admin/edit/${k.id}">Edit</a></div></td><td class="r">${k.age}</td><td>${k.fam.district}</td><td>${k.cls}</td><td>${INST[k.inst][0]}</td><td class="r">${tk(Math.round(monthly))}</td><td class="r">${(inHand/monthly).toFixed(1)} <span class="note">(${tk(inHand)})</span></td><td>${donors.join(', ')||'<span class="note">No donor yet</span>'}</td></tr>`;
     }).join('')}</table></div>`;
 }
-const options = list => list.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
-const note = () => `<div id="msg" role="status">${flash}</div>`;
-let flash = '';
+const options = (list,on) => list.map(([v,t])=>`<option value="${v}"${v===on?' selected':''}>${t}</option>`).join('');
+// a page with two forms has two message places; flashAt says which one gets the message
+const note = (id='msg') => `<div id="${id}" role="status">${id===flashAt?flash:''}</div>`;
+let flash = '', flashAt = 'msg';
+
+// the child's details, empty when adding and filled in when editing
+function yatimFields(k){
+  const v = x => x==null ? '' : `value="${x}"`;
+  return `<div class="form">
+        <label>First name and initial<input type="text" id="n-name" maxlength="30" ${v(k?.name)}></label>
+        <label>Boy or girl<select id="n-sex">${options([['boy','Boy'],['girl','Girl']],k?.sex)}</select></label>
+        <label>Age<input type="number" id="n-age" min="4" max="99" ${v(k?.age)}></label>
+        <label>Class<input type="text" id="n-cls" maxlength="12" placeholder="Class 4" ${v(k?.cls)}></label>
+        <label>Institution<select id="n-inst">${options(Object.entries(INST).map(([c,i])=>[c,i[0]]),k?.inst)}</select></label>
+        <label>Yearly need (BDT)<input type="number" id="n-need" min="1000" ${v(k?.need)}></label>
+        ${k?`<label>Dream (shown on the public profile)<input type="text" id="n-dream" maxlength="100" ${v(k.dream==='Not recorded yet'?'':k.dream)}></label>`:''}
+      </div>
+      <div class="label" style="margin-top:16px">Family and residence</div>
+      <div class="note" style="margin-bottom:8px">Visible to admins only. Never shown on the public site or donor portal.</div>
+      <div class="form">${FAMILY.map(([key,label])=>`<label>${label}<input id="n-${key}" ${key==='sib'?'type="number" min="0" max="20"':`type="text" maxlength="${key==='addr'?150:60}"`} ${v(k?.fam[key])}></label>`).join('')}</div>`;
+}
+
+function editYatim(id){
+  const k=kid(id); if(!k) return '<div class="panel">Profile not found.</div>';
+  return `<a class="note" href="#y/${k.id}">← Back to profile</a>
+  <section class="panel"><div class="row">${avatar(k,true)}<div><div class="label">Edit details · admin only</div><h1 style="margin:4px 0;font-size:24px" data-noi18n>${k.name}</h1><div class="note">${k.id}</div></div></div></section>
+  <section class="panel">${yatimFields(k)}
+    <button class="btn primary" data-act="editkid" data-id="${k.id}">Save changes</button>${note()}</section>
+  <section class="panel"><div class="label">Photo · admin only</div><h2>${k.photo?'Change photo':'Add a photo'}</h2>
+    <div class="note">Only admins and donors with a verified gift to this child can see it. Everyone else sees a drawing.</div>
+    <div class="form" style="margin-top:12px"><label>Photo file<input type="file" id="ph-file" accept="image/jpeg,image/png,image/webp"></label></div>
+    <label class="check"><input type="checkbox" id="ph-consent">The legal guardian has agreed in writing to this photo being shown to the child's donors</label>
+    <div class="row"><button class="btn primary" data-act="photo" data-id="${k.id}">Save photo</button>${k.photo?`<button class="btn" data-act="photodel" data-id="${k.id}">Remove photo</button>`:''}</div>${note('ph-msg')}</section>`;
+}
 
 function adminPortal(sub){
   const pending = DONATIONS.filter(d=>d.status==='Pending');
   if(sub==='yatims') return `<section class="panel"><div class="label">Register</div><h2>Add a yatim</h2>
-      <div class="form">
-        <label>First name and initial<input type="text" id="n-name" maxlength="30"></label>
-        <label>Boy or girl<select id="n-sex"><option value="boy">Boy</option><option value="girl">Girl</option></select></label>
-        <label>Age<input type="number" id="n-age" min="4" max="99"></label>
-        <label>Class<input type="text" id="n-cls" maxlength="12" placeholder="Class 4"></label>
-        <label>Institution<select id="n-inst">${options(Object.entries(INST).map(([v,i])=>[v,i[0]]))}</select></label>
-        <label>Yearly need (BDT)<input type="number" id="n-need" min="1000"></label>
-      </div>
-      <div class="label" style="margin-top:16px">Family and residence</div>
-      <div class="note" style="margin-bottom:8px">Visible to admins only. Never shown on the public site or donor portal.</div>
-      <div class="form">${FAMILY.map(([key,label])=>`<label>${label}<input id="n-${key}" ${key==='sib'?'type="number" min="0" max="20"':`type="text" maxlength="${key==='addr'?150:60}"`}></label>`).join('')}</div>
+      ${yatimFields()}
       <label class="check"><input type="checkbox" id="n-consent">Guardian consent and yatim verification documents are on file</label>
       <label class="check"><input type="checkbox" id="n-eligible">Eligible: a boy who has not reached maturity, or a girl who is not married</label>
       <button class="btn primary" data-act="addkid">Add profile</button>${note()}</section>
@@ -760,7 +776,18 @@ function adminPortal(sub){
 
 /* ---------- Actions (kept in memory only; reload resets) ---------- */
 const val = id => document.getElementById(id).value;
-const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','newcode','photo','photodel'];
+const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','editkid','newcode','photo','photodel'];
+// reads the add or edit form: returns the checked details, or {error}
+function readKid(tooOld){
+  const name=clean(val('n-name')), cls=clean(val('n-cls')), sex=val('n-sex'), age=Number(val('n-age')), need=Number(val('n-need'));
+  if(!name||!cls||!(age>=4&&age<=99)||!Number.isInteger(need)||need<1000) return {error:'Fill in every field. Age 4 or more, need at least ৳1,000.'};
+  if(sex==='boy'&&age>=15) return {error:tooOld};
+  const fam=Object.fromEntries(FAMILY.map(([key])=>[key,clean(val('n-'+key))]));
+  const missing=FAMILY.find(([key])=>!fam[key]);
+  if(missing) return {error:`Fill in ${missing[1]}. Write "Unknown" if it is not known.`};
+  if(!(Number.isInteger(+fam.sib)&&+fam.sib>=0&&+fam.sib<=20)) return {error:'Siblings count must be a whole number from 0 to 20.'};
+  return {name,cls,sex,age,need,inst:val('n-inst'),fam};
+}
 // the code is shown once; give it to the donor privately
 const codeNotice = (d,code) => `Sign-in code for ${d.name} (<span data-noi18n>${d.login}</span>):<br><span class="code" data-noi18n>${code}</span><br>Give it to the donor privately. It is shown only once and works until they set a password.`;
 function act(name,id){
@@ -773,13 +800,13 @@ function act(name,id){
     donorById(user.id).prefs=[...document.querySelectorAll('.pref input')].map(c=>c.checked);
     return document.getElementById('msg').textContent='Saved (sample only).';
   }
-  if(name==='photodel'){ kid(id).photo=null; flash='Photo removed.'; return render(true); }
+  if(name==='photodel'){ kid(id).photo=null; flash='Photo removed.'; flashAt='ph-msg'; return render(true); }
   if(name==='photo'){
-    const msg=document.getElementById('msg');
+    const msg=document.getElementById('ph-msg');
     if(!document.getElementById('ph-consent').checked) return msg.textContent='Confirm the guardian has agreed.';
     return readPhoto(document.getElementById('ph-file').files[0]).then(url=>{
       if(!isAdmin()) return;
-      kid(id).photo=url; flash='Photo saved (sample only).'; render(true);
+      kid(id).photo=url; flash='Photo saved (sample only).'; flashAt='ph-msg'; render(true);
     }, e=>msg.textContent=e.message);
   }
   if(name==='newcode'){
@@ -813,19 +840,20 @@ function act(name,id){
     }
   }
   if(name==='addkid'){
-    const nm=clean(val('n-name')), cls=clean(val('n-cls')), age=Number(val('n-age')), need=Number(val('n-need'));
-    const sex=val('n-sex');
-    if(!nm||!cls||!(age>=4&&age<=99)||!Number.isInteger(need)||need<1000){ document.getElementById('msg').textContent='Fill in every field. Age 4 or more, need at least ৳1,000.'; return; }
-    if(sex==='boy'&&age>=15){ document.getElementById('msg').textContent='A boy of 15 or older is treated as mature and cannot be added.'; return; }
-    if(!document.getElementById('n-eligible').checked){ document.getElementById('msg').textContent='Confirm that the child is eligible.'; return; }
-    const fam=Object.fromEntries(FAMILY.map(([key])=>[key,clean(val('n-'+key))]));
-    const missing=FAMILY.find(([key])=>!fam[key]);
-    if(missing){ document.getElementById('msg').textContent=`Fill in ${missing[1]}. Write "Unknown" if it is not known.`; return; }
-    if(!(Number.isInteger(+fam.sib)&&+fam.sib>=0&&+fam.sib<=20)){ document.getElementById('msg').textContent='Siblings count must be a whole number from 0 to 20.'; return; }
-    if(!document.getElementById('n-consent').checked){ document.getElementById('msg').textContent='Consent and verification are required before a profile is added.'; return; }
+    const msg=document.getElementById('msg'), made=readKid('A boy of 15 or older is treated as mature and cannot be added.');
+    if(made.error) return msg.textContent=made.error;
+    if(!document.getElementById('n-eligible').checked) return msg.textContent='Confirm that the child is eligible.';
+    if(!document.getElementById('n-consent').checked) return msg.textContent='Consent and verification are required before a profile is added.';
     const newId='AD-'+String(KIDS.length+1).padStart(3,'0');
-    KIDS.push({id:newId,fam,sex,name:nm,age,cls,inst:val('n-inst'),need,funded:0,dream:'Not recorded yet',att:null,res:[],pay:[],up:[[TODAY,'Verified and enrolled in the programme. Waiting for a sponsor.']]});
+    KIDS.push({id:newId,...made,funded:0,dream:'Not recorded yet',att:null,res:[],pay:[],up:[[TODAY,'Verified and enrolled in the programme. Waiting for a sponsor.']]});
     flash=`${newId} added.`;
+  }
+  if(name==='editkid'){
+    const k=kid(id), msg=document.getElementById('msg'), made=readKid('A boy of 15 or older is treated as mature and is no longer eligible.');
+    if(made.error) return msg.textContent=made.error;
+    if(made.need<k.funded) return msg.textContent=`Yearly need cannot be less than the ${tk(k.funded)} already received.`;
+    Object.assign(k, made, {dream:clean(val('n-dream'))||'Not recorded yet'});
+    flash=`${k.id} saved.`;
   }
   recalc(); render(true);
 }
@@ -989,7 +1017,7 @@ function renderHeader(){
 let portal = 'public';
 function render(stay){
   const route = decodeURIComponent(location.hash.slice(1)||'overview');
-  const [page,arg] = route.split('/');
+  const [page,arg,item] = route.split('/');
   if((page==='login'||page==='signup') && user) return go(isAdmin()?'admin':'my');
   if(page!=='set-password') mustChange=null;
   // authorization: donor pages need a sign-in, admin pages need the admin role
@@ -997,13 +1025,13 @@ function render(stay){
   const needSignIn = page==='login' || (isPrivate&&!user) || (page==='set-password'&&!mustChange);
   const denied = page==='admin' && !!user && !isAdmin();
   const view = needSignIn ? signInView : denied ? deniedView : {overview, yatims:()=>directory(arg), y:()=>profile(arg), donate:()=>donate(arg), transparency,
-    my:()=>myPortal(arg), admin:()=>adminPortal(arg), signup:signUpView, 'set-password':setPasswordView}[page] || overview;
+    my:()=>myPortal(arg), admin:()=>arg==='edit'?editYatim(item):adminPortal(arg), signup:signUpView, 'set-password':setPasswordView}[page] || overview;
   const open = isPrivate && !needSignIn && !denied;
   // profile and donate pages keep whichever portal you came from
   if(open) portal=page; else if(page!=='y'&&page!=='donate') portal='public';
   document.getElementById('app').innerHTML = (needSignIn||denied ? '' : pageHead(isPrivate ? route : page)) + view();
-  flash = '';
-  const tab = page==='y' ? (portal==='admin'?'admin/yatims':'yatims') : isPrivate ? route : page;
+  flash = ''; flashAt = 'msg';
+  const tab = page==='y' ? (portal==='admin'?'admin/yatims':'yatims') : page==='admin'&&arg==='edit' ? 'admin/yatims' : isPrivate ? route : page;
   document.getElementById('nav').innerHTML = NAV[portal].map(([h,t,ic])=>`<a href="#${h}" ${h===tab?'class="on" aria-current="page"':''}>${icon(ic)}${t}</a>`).join('');
   renderHeader();
   if(view!==signInView && page==='yatims') applyFilters();
@@ -1113,7 +1141,7 @@ const BN = {
 // header, footer, navigation
 'Ad-Doha Foundation':'আদ-দোহা ফাউন্ডেশন',"Sponsor a child's future":'একটি শিশুর ভবিষ্যতের দায়িত্ব নিন','Ad-Doha Foundation · Sample portal':'আদ-দোহা ফাউন্ডেশন · নমুনা পোর্টাল',
 'Skip to main content':'মূল অংশে যান','Choose portal':'পোর্টাল বেছে নিন','Pages':'পাতাসমূহ',
-'Public site':'সাধারণ সাইট','Photo · admin only':'ছবি · শুধু অ্যাডমিন','Add a photo':'ছবি যোগ করুন','Change photo':'ছবি পরিবর্তন করুন','Only admins and donors with a verified gift to this child can see it. Everyone else sees a drawing.':'শুধু অ্যাডমিন এবং এই শিশুর জন্য যাচাইকৃত দান আছে এমন দাতা এটি দেখতে পারেন। অন্যরা একটি আঁকা ছবি দেখেন।','Photo file':'ছবির ফাইল',"The legal guardian has agreed in writing to this photo being shown to the child's donors":'শিশুর দাতাদের এই ছবি দেখানোয় আইনগত অভিভাবক লিখিত সম্মতি দিয়েছেন','Save photo':'ছবি সংরক্ষণ করুন','Remove photo':'ছবি মুছে ফেলুন','Photo':'ছবি','Add photo':'ছবি যোগ করুন','Change':'পরিবর্তন','Choose a photo file.':'একটি ছবির ফাইল বাছুন।','Confirm the guardian has agreed.':'অভিভাবকের সম্মতি নিশ্চিত করুন।','That file is not a photo the browser can read.':'ব্রাউজার এই ফাইলটি ছবি হিসেবে পড়তে পারছে না।','That photo is too detailed. Try another.':'ছবিটিতে অতিরিক্ত খুঁটিনাটি আছে। অন্য একটি দিন।','That file is too large. Use one under 15 MB.':'ফাইলটি অনেক বড়। ১৫ MB-এর কম আকারের ফাইল দিন।','The photo could not be accepted.':'ছবিটি গ্রহণ করা যায়নি।','Photo saved.':'ছবি সংরক্ষিত হয়েছে।','Photo saved (sample only).':'ছবি সংরক্ষিত হয়েছে (শুধু নমুনা)।','Photo removed.':'ছবি মুছে ফেলা হয়েছে।','View':'দেখুন','Donor portal':'দাতা পোর্টাল','My portal':'আমার পোর্টাল','Admin portal':'অ্যাডমিন পোর্টাল','Admin':'অ্যাডমিন','Sign in':'সাইন ইন','Sign up':'নিবন্ধন','Sign out':'সাইন আউট',
+'Public site':'সাধারণ সাইট','Photo · admin only':'ছবি · শুধু অ্যাডমিন','Add a photo':'ছবি যোগ করুন','Change photo':'ছবি পরিবর্তন করুন','Only admins and donors with a verified gift to this child can see it. Everyone else sees a drawing.':'শুধু অ্যাডমিন এবং এই শিশুর জন্য যাচাইকৃত দান আছে এমন দাতা এটি দেখতে পারেন। অন্যরা একটি আঁকা ছবি দেখেন।','Photo file':'ছবির ফাইল',"The legal guardian has agreed in writing to this photo being shown to the child's donors":'শিশুর দাতাদের এই ছবি দেখানোয় আইনগত অভিভাবক লিখিত সম্মতি দিয়েছেন','Save photo':'ছবি সংরক্ষণ করুন','Remove photo':'ছবি মুছে ফেলুন','Choose a photo file.':'একটি ছবির ফাইল বাছুন।','Confirm the guardian has agreed.':'অভিভাবকের সম্মতি নিশ্চিত করুন।','That file is not a photo the browser can read.':'ব্রাউজার এই ফাইলটি ছবি হিসেবে পড়তে পারছে না।','That photo is too detailed. Try another.':'ছবিটিতে অতিরিক্ত খুঁটিনাটি আছে। অন্য একটি দিন।','That file is too large. Use one under 15 MB.':'ফাইলটি অনেক বড়। ১৫ MB-এর কম আকারের ফাইল দিন।','The photo could not be accepted.':'ছবিটি গ্রহণ করা যায়নি।','Photo saved.':'ছবি সংরক্ষিত হয়েছে।','Photo saved (sample only).':'ছবি সংরক্ষিত হয়েছে (শুধু নমুনা)।','Photo removed.':'ছবি মুছে ফেলা হয়েছে।','View':'দেখুন','Donor portal':'দাতা পোর্টাল','My portal':'আমার পোর্টাল','Admin portal':'অ্যাডমিন পোর্টাল','Admin':'অ্যাডমিন','Sign in':'সাইন ইন','Sign up':'নিবন্ধন','Sign out':'সাইন আউট',
 'Overview':'প্রচ্ছদ','Yatim profiles':'ইয়াতিমদের পরিচিতি','Donate':'দান করুন','Validate Your Donation':'আপনার দান যাচাই করুন','Location':'অবস্থান','Contact':'যোগাযোগ','Joydebpur, Gazipur':'জয়দেবপুর, গাজীপুর','Sadar, Mymensingh':'সদর, ময়মনসিংহ','Boalia, Rajshahi':'বোয়ালিয়া, রাজশাহী','Zindabazar, Sylhet':'জিন্দাবাজার, সিলেট','My dashboard':'আমার ড্যাশবোর্ড','My donations':'আমার দান','Settings':'সেটিংস','Donate Now':'এখনই দান করুন',
 'Dashboard':'ড্যাশবোর্ড','Yatims':'ইয়াতিম','Donors':'দাতা','Donations':'দান','Payments':'পরিশোধ','Updates':'হালনাগাদ',
 'Where the money goes':'টাকা কোথায় যায়','Funds are used only for education, food, clothes and medical needs.':'অর্থ শুধু শিক্ষা, খাদ্য, পোশাক ও চিকিৎসায় ব্যয় হয়।',
@@ -1180,13 +1208,18 @@ const BN = {
 // messages
 'Use at least 8 characters, with a letter and a number.':'অন্তত ৮ অক্ষর দিন, একটি ইংরেজি বর্ণ ও একটি সংখ্যাসহ।','The two new passwords do not match.':'দুটি নতুন পাসওয়ার্ড মেলেনি।','Choose a password that is not the code.':'কোড ছাড়া অন্য পাসওয়ার্ড দিন।','Your current password is not correct.':'বর্তমান পাসওয়ার্ড সঠিক নয়।','The new password must differ from the current one.':'নতুন পাসওয়ার্ড বর্তমানটির থেকে আলাদা হতে হবে।','Password changed.':'পাসওয়ার্ড পরিবর্তন হয়েছে।','Checking…':'যাচাই করা হচ্ছে…',
 'Mobile number or email, or password, is not correct.':'মোবাইল নম্বর/ইমেইল বা পাসওয়ার্ড সঠিক নয়।','Enter an 11-digit mobile number (01…) or an email address.':'১১ সংখ্যার মোবাইল নম্বর (০১…) বা ইমেইল ঠিকানা দিন।','That mobile number or email already has an account.':'এই মোবাইল নম্বর বা ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে।','Enter your name.':'আপনার নাম লিখুন।',"Enter the donor's name.":'দাতার নাম লিখুন।',
-'Sample only: the live portal would download a PDF receipt.':'শুধু নমুনা: আসল পোর্টালে পিডিএফ রসিদ ডাউনলোড হবে।','Saved (sample only).':'সংরক্ষিত হয়েছে (শুধু নমুনা)।','Update discarded.':'হালনাগাদ বাদ দেওয়া হয়েছে।','Fill in every field. Age 4 or more, need at least ৳1,000.':'সব ঘর পূরণ করুন। বয়স ৪ বা তার বেশি, প্রয়োজন কমপক্ষে ৳১,০০০।','Siblings count must be a whole number from 0 to 20.':'ভাইবোনের সংখ্যা ০ থেকে ২০-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।','Consent and verification are required before a profile is added.':'পরিচিতি যোগ করার আগে সম্মতি ও যাচাই প্রয়োজন।'
+'Sample only: the live portal would download a PDF receipt.':'শুধু নমুনা: আসল পোর্টালে পিডিএফ রসিদ ডাউনলোড হবে।','Saved (sample only).':'সংরক্ষিত হয়েছে (শুধু নমুনা)।','Update discarded.':'হালনাগাদ বাদ দেওয়া হয়েছে।','Fill in every field. Age 4 or more, need at least ৳1,000.':'সব ঘর পূরণ করুন। বয়স ৪ বা তার বেশি, প্রয়োজন কমপক্ষে ৳১,০০০।','Siblings count must be a whole number from 0 to 20.':'ভাইবোনের সংখ্যা ০ থেকে ২০-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।','Consent and verification are required before a profile is added.':'পরিচিতি যোগ করার আগে সম্মতি ও যাচাই প্রয়োজন।',
+// editing a child
+'Edit':'সম্পাদনা','Edit profile':'পরিচিতি সম্পাদনা','← Back to profile':'← পরিচিতিতে ফিরুন','Edit details · admin only':'তথ্য সম্পাদনা · শুধু অ্যাডমিন',
+'Dream (shown on the public profile)':'স্বপ্ন (সাধারণ পরিচিতিতে দেখানো হয়)','A boy of 15 or older is treated as mature and is no longer eligible.':'১৫ বা তার বেশি বয়সের ছেলেকে বালেগ ধরা হয়, তাই সে আর যোগ্য নয়।'
 };
 const MONTHS = {Jan:'জানু',Feb:'ফেব্রু',Mar:'মার্চ',Apr:'এপ্রিল',May:'মে',Jun:'জুন',Jul:'জুলাই',Aug:'আগস্ট',Sep:'সেপ্টে',Sept:'সেপ্টে',Oct:'অক্টো',Nov:'নভে',Dec:'ডিসে'};
 const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
 // sentences that carry a value
 const RULES = [
   [/^Photo of (.+)$/, m=>`${m[1]}-এর ছবি`],
+  [/^(AD-\d+) saved\.$/, m=>`${m[1]} সংরক্ষিত হয়েছে।`],
+  [/^Yearly need cannot be less than the (৳[\d,]+) already received\.$/, m=>`বার্ষিক প্রয়োজন ইতোমধ্যে পাওয়া ${m[1]}-এর কম হতে পারে না।`],
   [/^Step (\d+)$/, m=>`ধাপ ${m[1]}`],
   [/^View (\d+) →$/, m=>`${m[1]} জন দেখুন →`],
   [new RegExp(`^(\\d{1,2}) (${MON}) (\\d{4})$`), m=>`${m[1]} ${MONTHS[m[2]]} ${m[3]}`],

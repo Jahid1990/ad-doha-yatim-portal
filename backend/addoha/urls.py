@@ -21,6 +21,7 @@ urlpatterns = [
     path('api/admin/discard', views.discard),
     path('api/admin/pay', views.pay),
     path('api/admin/yatim', views.add_yatim),
+    path('api/admin/yatim-edit', views.edit_yatim),
     path('api/admin/donor', views.add_donor),
     path('api/admin/newcode', views.new_code),
     path('api/admin/photo', views.set_photo),

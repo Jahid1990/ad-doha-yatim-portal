@@ -495,8 +495,8 @@ def set_photo(request, body):
     return {'msg': message}
 
 
-@api('admin')
-def add_yatim(request, body):
+def yatim_details(body, too_old):
+    """The fields checked the same way when a child is added or edited."""
     name, cls, sex = clean(body.get('name'), 30), clean(body.get('cls'), 12), body.get('sex')
     age, need = whole(body.get('age')), whole(body.get('need'))
     institution = Institution.objects.filter(code=str(body.get('inst', ''))[:50]).first()
@@ -504,9 +504,11 @@ def add_yatim(request, body):
             or age is None or not 4 <= age <= 99 or need is None or need < 1000:
         raise Refused('Fill in every field. Age 4 or more, need at least ৳1,000.')
     if sex == 'boy' and age >= 15:
-        raise Refused('A boy of 15 or older is treated as mature and cannot be added.')
-    if body.get('eligible') is not True:
-        raise Refused('Confirm that the child is eligible.')
+        raise Refused(too_old)
+    return {'name': name, 'cls': cls, 'sex': sex, 'age': age, 'need': need, 'institution': institution}
+
+
+def family_record(body):
     given = body.get('family') if isinstance(body.get('family'), dict) else {}
     family = {key: clean(given.get(key), 150 if key == 'addr' else 60) for key, _ in FAMILY}
     for key, label in FAMILY:
@@ -515,15 +517,47 @@ def add_yatim(request, body):
     siblings = whole(family['sib'])
     if siblings is None or siblings > 20:
         raise Refused('Siblings count must be a whole number from 0 to 20.')
+    family['sib'] = siblings
+    return family
+
+
+@api('admin')
+def add_yatim(request, body):
+    details = yatim_details(body, 'A boy of 15 or older is treated as mature and cannot be added.')
+    if body.get('eligible') is not True:
+        raise Refused('Confirm that the child is eligible.')
+    family = family_record(body)
     if body.get('consent') is not True:
         raise Refused('Consent and verification are required before a profile is added.')
-    family['sib'] = siblings
-    yatim = numbered(Yatim, 'code', 'AD-{:03d}', name=name, age=age, sex=sex, cls=cls, institution=institution,
-                     need=need, dream='Not recorded yet', family=family)
+    yatim = numbered(Yatim, 'code', 'AD-{:03d}', dream='Not recorded yet', family=family, **details)
     Update.objects.create(yatim=yatim, date=today(), approved=True,
                           text='Verified and enrolled in the programme. Waiting for a sponsor.')
     log(request, 'add-yatim', yatim.code)
     return {'msg': f'{yatim.code} added.'}
+
+
+@api('admin')
+def edit_yatim(request, body):
+    yatim = Yatim.objects.select_for_update().defer('photo').filter(code=str(body.get('kid', ''))[:40]).first()
+    if not yatim:
+        raise Refused('Profile not found.')
+    new = yatim_details(body, 'A boy of 15 or older is treated as mature and is no longer eligible.')
+    received = funded(yatim)
+    if new['need'] < received:
+        raise Refused(f'Yearly need cannot be less than the {taka(received)} already received.')
+    new['family'] = family_record(body)
+    new['dream'] = clean(body.get('dream'), 100) or 'Not recorded yet'
+    changed = [field for field, value in new.items() if getattr(yatim, field) != value]
+    if changed:
+        # which fields changed, never the private values; the need is money, so its figures are kept
+        detail = f'{yatim.code} {", ".join(changed)}'
+        if 'need' in changed:
+            detail += f' (need {yatim.need} to {new["need"]})'
+        for field in changed:
+            setattr(yatim, field, new[field])
+        yatim.save(update_fields=changed)
+        log(request, 'edit-yatim', detail)
+    return {'msg': f'{yatim.code} saved.'}
 
 
 @api('admin')
