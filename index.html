@@ -418,6 +418,8 @@ const DONATIONS = [
       ['A. Rahman','AD-005',7000],['M. Hasan','AD-007',36000],['T. Akter','AD-008',19500]]
     .map(([donor,kid,amt],i)=>({no:'DN-010'+(i+1),date:'2026-01-0'+(i+1),donor,kid,amt,type:'Sadaqah',via:'Bank transfer',status:'Verified'}))
 ].sort((a,b)=>b.date.localeCompare(a.date));
+// "general" = given where most needed; one sample gift, so the admin table shows how it looks
+DONATIONS.find(d=>d.no==='DN-0107').general = true;
 // donations belong to an account by id, so two donors with the same name never see each other's
 DONATIONS.forEach(d => d.did = DONORS.find(x=>x.name===d.donor)?.id ?? null);
 // Updates sent by institutions, waiting for admin approval
@@ -472,6 +474,31 @@ async function readPhoto(file){
   for(const quality of [.85,.7,.55,.4]){
     const url=canvas.toDataURL('image/jpeg',quality);
     if(url.length<=53000) return url;
+  }
+  throw new Error('That photo is too detailed. Try another.');
+}
+// papers an admin can keep on a child's record
+const DOC_KINDS = [['death',"Father's death certificate"],['birth',"Child's birth certificate"],['guardian-id',"Guardian's ID"],
+  ['guardianship','Proof of guardianship'],['consent',"Guardian's consent"],['school','School result or certificate'],['other','Other']];
+const DOC_MAX = 2*1024*1024;
+// a PDF is sent as it is; a picture is shrunk first, which also leaves out its location and camera details
+async function readDocument(file){
+  if(!file) throw new Error('Choose a file.');
+  if(file.size>15e6) throw new Error('That file is too large. Use one under 15 MB.');
+  if(file.type==='application/pdf'){
+    if(file.size>DOC_MAX) throw new Error('That PDF is too large. Use one under 2 MB.');
+    return file;
+  }
+  const unreadable = () => { throw new Error('Use a PDF, JPG or PNG file.'); };
+  if(!/^image\/(jpeg|png)$/.test(file.type)) unreadable();
+  const img=await createImageBitmap(file).catch(unreadable);
+  const scale=Math.min(1,2000/Math.max(img.width,img.height)), canvas=document.createElement('canvas'), draw=canvas.getContext('2d');
+  canvas.width=Math.max(1,Math.round(img.width*scale)); canvas.height=Math.max(1,Math.round(img.height*scale));
+  draw.fillStyle='#fff'; draw.fillRect(0,0,canvas.width,canvas.height);
+  draw.drawImage(img,0,0,canvas.width,canvas.height);
+  for(const quality of [.85,.7,.55,.4]){
+    const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',quality));
+    if(blob.size<=DOC_MAX) return new File([blob], file.name.replace(/\.\w+$/,'')+'.jpg', {type:'image/jpeg'});
   }
   throw new Error('That photo is too detailed. Try another.');
 }
@@ -695,8 +722,10 @@ function yatimTable(){
   return `<div class="tw"><table><tr><th>ID</th><th>Name</th><th class="r">Age</th><th>Home District</th><th>Class</th><th>Institution</th><th class="r">Monthly Cost</th><th class="r">Fund Available (#Months)</th><th>Donator</th></tr>${
     KIDS.map(k=>{
       const monthly=k.need/12, inHand=k.funded-k.paid;
-      const donors=[...new Set(DONATIONS.filter(d=>d.kid===k.id&&d.status==='Verified').map(d=>d.donor))];
-      return `<tr><td>${k.id}</td><td><a href="#y/${k.id}">${k.name}</a><div><a class="btn sm" href="#admin/edit/${k.id}">Edit</a></div></td><td class="r">${k.age}</td><td>${k.fam.district}</td><td>${k.cls}</td><td>${INST[k.inst][0]}</td><td class="r">${tk(Math.round(monthly))}</td><td class="r">${(inHand/monthly).toFixed(1)} <span class="note">(${tk(inHand)})</span></td><td>${donors.join(', ')||'<span class="note">No donor yet</span>'}</td></tr>`;
+      const gifts=DONATIONS.filter(d=>d.kid===k.id&&d.status==='Verified');
+      // a gift given "where most needed" counts as the general fund, not under the giver's name
+      const donors=[...new Set(gifts.map(d=>d.general?'General fund':d.donor))];
+      return `<tr><td>${k.id}</td><td><a href="#y/${k.id}">${k.name}</a><div><a class="btn sm" href="#admin/edit/${k.id}">Edit</a></div></td><td class="r">${k.age}</td><td>${k.fam.district}</td><td>${k.cls}</td><td>${INST[k.inst][0]}</td><td class="r">${tk(Math.round(monthly))}</td><td class="r">${gifts.length?`${(inHand/monthly).toFixed(1)} <span class="note">(${tk(inHand)})</span>`:'—'}</td><td>${donors.map(n=>`<span>${n}</span>`).join(', ')||'<span class="note">No donor yet</span>'}</td></tr>`;
     }).join('')}</table></div>`;
 }
 const options = (list,on) => list.map(([v,t])=>`<option value="${v}"${v===on?' selected':''}>${t}</option>`).join('');
@@ -731,8 +760,27 @@ function editYatim(id){
     <div class="note">Only admins and donors with a verified gift to this child can see it. Everyone else sees a drawing.</div>
     <div class="form" style="margin-top:12px"><label>Photo file<input type="file" id="ph-file" accept="image/jpeg,image/png,image/webp"></label></div>
     <label class="check"><input type="checkbox" id="ph-consent">The legal guardian has agreed in writing to this photo being shown to the child's donors</label>
-    <div class="row"><button class="btn primary" data-act="photo" data-id="${k.id}">Save photo</button>${k.photo?`<button class="btn" data-act="photodel" data-id="${k.id}">Remove photo</button>`:''}</div>${note('ph-msg')}</section>`;
+    <div class="row"><button class="btn primary" data-act="photo" data-id="${k.id}">Save photo</button>${k.photo?`<button class="btn" data-act="photodel" data-id="${k.id}">Remove photo</button>`:''}</div>${note('ph-msg')}</section>
+  <section class="panel"><div class="label">Documents · admin only</div><h2>Papers on file</h2>
+    <div class="note">Only admins can see or download them. Use a PDF under 2 MB, or a JPG or PNG picture.</div>
+    ${k.docs?.length?`<div class="tw" style="margin-top:12px"><table><tr><th>Document</th><th>File</th><th>Added</th><th></th></tr>${
+      k.docs.map(d=>`<tr><td>${DOC_KINDS.find(x=>x[0]===d.kind)?.[1]??d.kind}</td><td data-noi18n>${d.name}</td><td>${day(d.date)}</td>
+        <td><a class="btn sm" href="${d.url}" download="${d.name}">Download</a> <button class="btn sm" data-act="docdel" data-id="${d.id}">Remove</button></td></tr>`).join('')}</table></div>`
+      :'<div class="note" style="margin-top:12px">No documents yet.</div>'}
+    <div class="form" style="margin-top:12px"><label>Type of document<select id="doc-kind">${options(DOC_KINDS)}</select></label>
+      <label>File<input type="file" id="doc-file" accept="application/pdf,image/jpeg,image/png"></label></div>
+    <button class="btn primary" data-act="doc" data-id="${k.id}">Add document</button>${note('doc-msg')}</section>`;
 }
+// redraws without losing details typed into the form but not yet saved
+function redraw(){
+  const typed=[...document.querySelectorAll('#app [id^="n-"], #doc-kind')].map(e=>[e.id,e.value]);
+  render(true);
+  typed.forEach(([id,value])=>{ const e=document.getElementById(id); if(e) e.value=value; });
+}
+const confirmRemoval = () => {
+  const text='Delete this document? This cannot be undone.';
+  return confirm(lang==='bn' ? tr(text) : text);
+};
 
 function adminPortal(sub){
   const pending = DONATIONS.filter(d=>d.status==='Pending');
@@ -776,7 +824,8 @@ function adminPortal(sub){
 
 /* ---------- Actions (kept in memory only; reload resets) ---------- */
 const val = id => document.getElementById(id).value;
-const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','editkid','newcode','photo','photodel'];
+const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','editkid','newcode','photo','photodel','doc','docdel'];
+let docCount = 0;
 // reads the add or edit form: returns the checked details, or {error}
 function readKid(tooOld){
   const name=clean(val('n-name')), cls=clean(val('n-cls')), sex=val('n-sex'), age=Number(val('n-age')), need=Number(val('n-need'));
@@ -800,14 +849,27 @@ function act(name,id){
     donorById(user.id).prefs=[...document.querySelectorAll('.pref input')].map(c=>c.checked);
     return document.getElementById('msg').textContent='Saved (sample only).';
   }
-  if(name==='photodel'){ kid(id).photo=null; flash='Photo removed.'; flashAt='ph-msg'; return render(true); }
+  if(name==='photodel'){ kid(id).photo=null; flash='Photo removed.'; flashAt='ph-msg'; return redraw(); }
   if(name==='photo'){
     const msg=document.getElementById('ph-msg');
     if(!document.getElementById('ph-consent').checked) return msg.textContent='Confirm the guardian has agreed.';
     return readPhoto(document.getElementById('ph-file').files[0]).then(url=>{
       if(!isAdmin()) return;
-      kid(id).photo=url; flash='Photo saved (sample only).'; flashAt='ph-msg'; render(true);
+      kid(id).photo=url; flash='Photo saved (sample only).'; flashAt='ph-msg'; redraw();
     }, e=>msg.textContent=e.message);
+  }
+  if(name==='doc'){
+    const msg=document.getElementById('doc-msg'), kind=val('doc-kind');
+    return readDocument(document.getElementById('doc-file').files[0]).then(file=>{
+      if(!isAdmin()) return;
+      (kid(id).docs??=[]).push({id:'S'+(++docCount), kind, name:clean(file.name), date:TODAY, url:URL.createObjectURL(file)});
+      flash='Document added (sample only).'; flashAt='doc-msg'; redraw();
+    }, e=>msg.textContent=e.message);
+  }
+  if(name==='docdel'){
+    if(!confirmRemoval()) return;
+    KIDS.forEach(k=>k.docs=k.docs?.filter(d=>d.id!==id));
+    flash='Document removed.'; flashAt='doc-msg'; return redraw();
   }
   if(name==='newcode'){
     const d=donorById(id);
@@ -1042,7 +1104,7 @@ function giveDonation(){
     const [type,via]=[...document.querySelectorAll('.pick .on')].map(x=>x.dataset.v); // the label may be translated
     const no='DN-0'+(DONATIONS.length+130);
     const did = user?.role==='donor' ? user.id : null;
-    DONATIONS.unshift({no,date:TODAY,did,donor:did?userName():'Guest donor',kid:val('who')||null,amt:null,type,via,status:'Pending'});
+    DONATIONS.unshift({no,date:TODAY,did,donor:did?userName():'Guest donor',kid:val('who')||null,general:!val('who'),amt:null,type,via,status:'Pending'});
     msg.textContent=`Sample only: no payment is taken. ${no} now waits for verification in the admin portal.`;
   }
 document.addEventListener('change', e=>{
@@ -1209,6 +1271,14 @@ const BN = {
 'Use at least 8 characters, with a letter and a number.':'অন্তত ৮ অক্ষর দিন, একটি ইংরেজি বর্ণ ও একটি সংখ্যাসহ।','The two new passwords do not match.':'দুটি নতুন পাসওয়ার্ড মেলেনি।','Choose a password that is not the code.':'কোড ছাড়া অন্য পাসওয়ার্ড দিন।','Your current password is not correct.':'বর্তমান পাসওয়ার্ড সঠিক নয়।','The new password must differ from the current one.':'নতুন পাসওয়ার্ড বর্তমানটির থেকে আলাদা হতে হবে।','Password changed.':'পাসওয়ার্ড পরিবর্তন হয়েছে।','Checking…':'যাচাই করা হচ্ছে…',
 'Mobile number or email, or password, is not correct.':'মোবাইল নম্বর/ইমেইল বা পাসওয়ার্ড সঠিক নয়।','Enter an 11-digit mobile number (01…) or an email address.':'১১ সংখ্যার মোবাইল নম্বর (০১…) বা ইমেইল ঠিকানা দিন।','That mobile number or email already has an account.':'এই মোবাইল নম্বর বা ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে।','Enter your name.':'আপনার নাম লিখুন।',"Enter the donor's name.":'দাতার নাম লিখুন।',
 'Sample only: the live portal would download a PDF receipt.':'শুধু নমুনা: আসল পোর্টালে পিডিএফ রসিদ ডাউনলোড হবে।','Saved (sample only).':'সংরক্ষিত হয়েছে (শুধু নমুনা)।','Update discarded.':'হালনাগাদ বাদ দেওয়া হয়েছে।','Fill in every field. Age 4 or more, need at least ৳1,000.':'সব ঘর পূরণ করুন। বয়স ৪ বা তার বেশি, প্রয়োজন কমপক্ষে ৳১,০০০।','Siblings count must be a whole number from 0 to 20.':'ভাইবোনের সংখ্যা ০ থেকে ২০-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।','Consent and verification are required before a profile is added.':'পরিচিতি যোগ করার আগে সম্মতি ও যাচাই প্রয়োজন।',
+// documents and the general fund
+'General fund':'সাধারণ তহবিল','Documents · admin only':'কাগজপত্র · শুধু অ্যাডমিন','Papers on file':'সংরক্ষিত কাগজপত্র',
+'Only admins can see or download them. Use a PDF under 2 MB, or a JPG or PNG picture.':'শুধু অ্যাডমিন এগুলো দেখতে বা ডাউনলোড করতে পারেন। ২ MB-এর কম আকারের PDF, অথবা JPG বা PNG ছবি দিন।',
+'Document':'কাগজ','File':'ফাইল','Added':'যোগ করা হয়েছে','Download':'ডাউনলোড','Remove':'মুছুন','No documents yet.':'এখনো কোনো কাগজ নেই।','Type of document':'কাগজের ধরন','Add document':'কাগজ যোগ করুন',
+"Guardian's ID":'অভিভাবকের পরিচয়পত্র','Proof of guardianship':'অভিভাবকত্বের প্রমাণ',"Guardian's consent":'অভিভাবকের সম্মতিপত্র','School result or certificate':'স্কুলের ফলাফল বা সনদ','Other':'অন্যান্য',
+'Choose a file.':'একটি ফাইল বাছুন।','That PDF is too large. Use one under 2 MB.':'PDF ফাইলটি অনেক বড়। ২ MB-এর কম আকারের দিন।','Use a PDF, JPG or PNG file.':'PDF, JPG বা PNG ফাইল দিন।',
+'This child already has 15 documents. Remove one first.':'এই শিশুর ইতোমধ্যে ১৫টি কাগজ আছে। আগে একটি মুছুন।','That document is no longer there.':'কাগজটি আর নেই।',
+'Document added.':'কাগজ যোগ হয়েছে।','Document added (sample only).':'কাগজ যোগ হয়েছে (শুধু নমুনা)।','Document removed.':'কাগজ মুছে ফেলা হয়েছে।','Delete this document? This cannot be undone.':'এই কাগজটি মুছবেন? এটি আর ফেরানো যাবে না।',
 // editing a child
 'Edit':'সম্পাদনা','Edit profile':'পরিচিতি সম্পাদনা','← Back to profile':'← পরিচিতিতে ফিরুন','Edit details · admin only':'তথ্য সম্পাদনা · শুধু অ্যাডমিন',
 'Dream (shown on the public profile)':'স্বপ্ন (সাধারণ পরিচিতিতে দেখানো হয়)','A boy of 15 or older is treated as mature and is no longer eligible.':'১৫ বা তার বেশি বয়সের ছেলেকে বালেগ ধরা হয়, তাই সে আর যোগ্য নয়।'

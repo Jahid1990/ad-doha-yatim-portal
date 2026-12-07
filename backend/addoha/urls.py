@@ -25,6 +25,9 @@ urlpatterns = [
     path('api/admin/donor', views.add_donor),
     path('api/admin/newcode', views.new_code),
     path('api/admin/photo', views.set_photo),
+    path('api/document/<int:pk>', views.document_file),
+    path('api/admin/document', views.add_document),
+    path('api/admin/document-remove', views.remove_document),
 ]
 if settings.DEBUG:  # on the server, nginx serves the images itself
     urlpatterns.append(re_path(r'^images/(?P<path>.*)$', serve, {'document_root': settings.SITE_DIR / 'images'}))

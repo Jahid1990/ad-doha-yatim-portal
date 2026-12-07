@@ -7,8 +7,9 @@ let busy = false;
 
 const csrf = () => document.cookie.match(/(?:^|; )addoha_csrf=([^;]+)/)?.[1] || '';
 async function api(path, body) {
+  const form = body instanceof FormData;  // used to send a file; the browser sets its content type
   const options = body === undefined ? {credentials:'same-origin'} : {method:'POST', credentials:'same-origin',
-    headers:{'Content-Type':'application/json', 'X-CSRFToken':csrf()}, body:JSON.stringify(body)};
+    headers:{...(form ? {} : {'Content-Type':'application/json'}), 'X-CSRFToken':csrf()}, body:form ? body : JSON.stringify(body)};
   let response, data;
   try { response = await fetch('/api/'+path, options); data = await response.json(); }
   catch(e) { throw Object.assign(new Error(BROKEN), {status:response?.status}); }
@@ -20,7 +21,7 @@ const replace = (list, items) => list.splice(0, list.length, ...items);
 function load(s) {
   for(const key in INST) delete INST[key];
   Object.assign(INST, s.inst);
-  s.kids.forEach(k => k.fam ??= {});
+  s.kids.forEach(k => { k.fam ??= {}; k.docs?.forEach(d => { d.id = String(d.id); d.url = '/api/document/'+d.id; }); });
   replace(KIDS, s.kids);
   replace(DONATIONS, s.donations);
   replace(DONORS, s.donors);
@@ -115,7 +116,7 @@ const kidForm = () => ({
 const sampleAct = act;
 act = (name, id) => {
   if(name === 'receipt') return sampleAct(name, id);
-  const at = name.startsWith('photo') ? 'ph-msg' : 'msg';
+  const at = name.startsWith('photo') ? 'ph-msg' : name.startsWith('doc') ? 'doc-msg' : 'msg';
   run(async () => {
     if(name === 'prefs') {
       await api('prefs', {prefs:[...document.querySelectorAll('.pref input')].map(c => c.checked)});
@@ -128,6 +129,17 @@ act = (name, id) => {
       done = await api('admin/photo', {kid:id, consent:true, image:await readPhoto(document.getElementById('ph-file').files[0])});
     }
     if(name === 'photodel') done = await api('admin/photo', {kid:id, remove:true});
+    if(name === 'doc') {
+      const form = new FormData();
+      form.append('kid', id);
+      form.append('kind', val('doc-kind'));
+      form.append('file', await readDocument(document.getElementById('doc-file').files[0]));
+      done = await api('admin/document', form);
+    }
+    if(name === 'docdel') {
+      if(!confirmRemoval()) return;
+      done = await api('admin/document-remove', {id});
+    }
     if(name === 'newcode') {
       const made = await api('admin/newcode', {id});
       await refresh();
@@ -146,7 +158,8 @@ act = (name, id) => {
     if(name === 'pay') ledgerPage.admin = 1;
     flash = done.msg;
     flashAt = at;
-    render(true);
+    // adding a photo or document keeps whatever is typed but unsaved in the details form
+    at === 'msg' ? render(true) : redraw();
   }, at);
 };
 

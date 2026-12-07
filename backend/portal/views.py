@@ -20,7 +20,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import AuditLog, Donation, Donor, Institution, Payment, Update, Yatim
+from .models import AuditLog, Document, Donation, Donor, Institution, Payment, Update, Yatim
 
 FUND_TYPES = ['Sadaqah', 'Zakat', 'General']
 METHODS = ['bKash', 'Nagad', 'Bangla QR', 'Bank transfer']
@@ -34,6 +34,10 @@ BROKEN = 'Something went wrong. Try again.'
 BAD_PHOTO = 'The photo could not be accepted.'
 PHOTO_PREFIX = 'data:image/jpeg;base64,'
 PHOTO_MAX = 40_000  # bytes; the page shrinks photos to fit
+DOC_KINDS = ['death', 'birth', 'guardian-id', 'guardianship', 'consent', 'school', 'other']
+DOC_MAX = 2 * 1024 * 1024  # bytes; nginx allows a little more on the upload address only
+DOC_LIMIT = 15  # per child
+BAD_DOC = 'Use a PDF, JPG or PNG file.'
 
 
 class Refused(Exception):
@@ -52,10 +56,11 @@ def count(key, seconds):
     return cache.incr(key)
 
 
-def api(role=None, hourly=None):
+def api(role=None, hourly=None, upload=False):
     """POST endpoint taking and returning JSON.
 
     role: None (anyone), 'donor' or 'admin'. hourly: most calls per visitor address in an hour.
+    upload: takes a form with a file instead of JSON.
     """
     def wrap(view):
         @require_POST
@@ -70,7 +75,7 @@ def api(role=None, hourly=None):
                 if hourly and count(f'{view.__name__}:{client_ip(request)}', 3600) > hourly:
                     raise Refused(TOO_MANY, 429)
                 try:
-                    body = json.loads(request.body or b'{}')
+                    body = request.POST.dict() if upload else json.loads(request.body or b'{}')
                 except ValueError:
                     body = None
                 if not isinstance(body, dict):
@@ -213,6 +218,11 @@ def state(request):
         updates.setdefault(u.yatim_id, []).append([u.date.isoformat(), u.text])
 
     mine = set(Donation.objects.filter(donor=me, status='Verified').values_list('yatim_id', flat=True)) if me else set()
+    documents = {}
+    if admin:
+        for d in Document.objects.defer('data').order_by('pk'):
+            documents.setdefault(d.yatim_id, []).append(
+                {'id': d.pk, 'kind': d.kind, 'name': d.name, 'date': timezone.localdate(d.added).isoformat()})
     kids = []
     for y in Yatim.objects.defer('photo').order_by('pk'):
         kid = {'id': y.code, 'name': y.name, 'sex': y.sex, 'age': y.age, 'cls': y.cls, 'inst': y.institution_id,
@@ -220,6 +230,7 @@ def state(request):
                'res': y.results, 'pay': payments.get(y.pk, []), 'up': updates.get(y.pk, [])}
         if admin:
             kid['fam'] = y.family
+            kid['docs'] = documents.get(y.pk, [])
         if y.photo_id and (admin or y.pk in mine):
             kid['photo'] = f'/api/photo/{y.code}?v={y.photo_id}'
         kids.append(kid)
@@ -242,7 +253,7 @@ def state(request):
         'kids': kids,
         'donations': [{'no': d.number, 'date': d.date.isoformat(), 'donor': d.donor_name,
                        'did': d.donor.code if d.donor else None, 'kid': d.yatim.code if d.yatim else None,
-                       'amt': d.amount, 'type': d.fund_type, 'via': d.method, 'status': d.status}
+                       'amt': d.amount, 'type': d.fund_type, 'via': d.method, 'status': d.status, 'general': d.general}
                       for d in donations],
         'donors': donors,
         'queue': [{'id': u.pk, 'kid': u.yatim.code, 'text': u.text}
@@ -260,6 +271,20 @@ def photo_file(request, code):
     if not allowed:
         return HttpResponse(status=404)
     response = HttpResponse(bytes(yatim.photo), content_type='image/jpeg')
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@require_GET
+def document_file(request, pk):
+    """A child's document, for admins only. Always downloaded, never shown inside the site."""
+    row = Document.objects.select_related('yatim').filter(pk=pk).first() if request.user.is_staff else None
+    if not row:
+        return HttpResponse(status=404)
+    log(request, 'open-document', f'{row.yatim.code} {row.kind} #{row.pk}')
+    ending = 'pdf' if row.content_type == 'application/pdf' else 'jpg'
+    response = HttpResponse(bytes(row.data), content_type=row.content_type)
+    response['Content-Disposition'] = f'attachment; filename="{row.yatim.code}-{row.kind}-{row.pk}.{ending}"'
     response['Cache-Control'] = 'private, no-store'
     return response
 
@@ -372,7 +397,7 @@ def donate(request, body):
             raise Refused('Profile not found.')
     donor = donor_of(request)
     row = numbered(Donation, 'number', 'DN-{:04d}', offset=200, date=today(), donor=donor,
-                   donor_name=donor.name if donor else 'Guest donor', yatim=yatim,
+                   donor_name=donor.name if donor else 'Guest donor', yatim=yatim, general=yatim is None,
                    fund_type=fund_type, method=method)
     log(request, 'donate', row.number)
     return {'no': row.number}
@@ -451,15 +476,15 @@ def pay(request, body):
 
 
 # ---------- admin registers ----------
-def clean_jpeg(data):
+def clean_jpeg(data, most=PHOTO_MAX, longest=800, problem=BAD_PHOTO):
     """Accept a small JPEG only, and drop embedded details such as location (EXIF) and comments."""
-    if len(data) > PHOTO_MAX or data[:2] != b'\xff\xd8' or data[-2:] != b'\xff\xd9':
-        raise Refused(BAD_PHOTO)
+    if len(data) > most or data[:2] != b'\xff\xd8' or data[-2:] != b'\xff\xd9':
+        raise Refused(problem)
     kept, i, size = bytearray(data[:2]), 2, None
     while i + 4 <= len(data) and data[i] == 0xFF:
         marker, end = data[i + 1], i + 2 + int.from_bytes(data[i + 2:i + 4], 'big')
         if marker == 0xDA:  # the picture itself starts here
-            if not size or not all(0 < side <= 800 for side in size):
+            if not size or not all(0 < side <= longest for side in size):
                 break
             return bytes(kept + data[i:])
         if end < i + 4 or end > len(data):
@@ -469,7 +494,42 @@ def clean_jpeg(data):
         if not (0xE1 <= marker <= 0xEF or marker == 0xFE):
             kept += data[i:end]
         i = end
-    raise Refused(BAD_PHOTO)
+    raise Refused(problem)
+
+
+@api('admin', upload=True)
+def add_document(request, body):
+    yatim = Yatim.objects.select_for_update().defer('photo').filter(code=body.get('kid', '')[:40]).first()
+    if not yatim:
+        raise Refused('Profile not found.')
+    kind, file = body.get('kind'), request.FILES.get('file')
+    if kind not in DOC_KINDS or not file:
+        raise Refused('Choose a file.')
+    if file.size > DOC_MAX:
+        raise Refused('That PDF is too large. Use one under 2 MB.')
+    if Document.objects.filter(yatim=yatim).count() >= DOC_LIMIT:
+        raise Refused('This child already has 15 documents. Remove one first.')
+    data = file.read()
+    if data.startswith(b'%PDF-'):
+        content_type = 'application/pdf'
+    elif data.startswith(b'\xff\xd8\xff'):  # the page turns PNG pictures into JPEG before sending
+        data, content_type = clean_jpeg(data, DOC_MAX, 2000, BAD_DOC), 'image/jpeg'
+    else:
+        raise Refused(BAD_DOC)
+    row = Document.objects.create(yatim=yatim, kind=kind, name=clean(file.name, 80) or 'document',
+                                  content_type=content_type, size=len(data), data=data)
+    log(request, 'add-document', f'{yatim.code} {kind} #{row.pk}')
+    return {'msg': 'Document added.'}
+
+
+@api('admin')
+def remove_document(request, body):
+    row = Document.objects.select_for_update().defer('data').filter(pk=whole(body.get('id'))).first()
+    if not row:
+        raise Refused('That document is no longer there.')
+    log(request, 'remove-document', f'{row.yatim.code} {row.kind} #{row.pk}')
+    row.delete()
+    return {'msg': 'Document removed.'}
 
 
 @api('admin')

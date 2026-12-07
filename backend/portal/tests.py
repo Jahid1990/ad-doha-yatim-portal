@@ -4,10 +4,11 @@ from io import StringIO
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client, TestCase
 
-from .models import AuditLog, Donation, Donor, Payment, Yatim
+from .models import AuditLog, Document, Donation, Donor, Payment, Yatim
 
 
 def segment(marker, payload):
@@ -75,7 +76,7 @@ class PortalTests(TestCase):
     def test_only_admins_can_use_admin_actions(self):
         for client in (Client(), self.donor()):
             for path in ('verify', 'reject', 'approve', 'discard', 'pay', 'yatim', 'yatim-edit', 'donor', 'newcode',
-                         'photo'):
+                         'photo', 'document', 'document-remove'):
                 self.assertEqual(self.post(client, f'admin/{path}').status_code, 403, path)
 
     def test_csrf_is_required(self):
@@ -164,6 +165,51 @@ class PortalTests(TestCase):
         self.assertNotIn('New village', entry.detail)
         edit()
         self.assertEqual(AuditLog.objects.filter(action='edit-yatim').count(), 1)  # nothing changed, nothing logged
+
+    def add_document(self, client, content, name='paper.pdf', kind='death', kid='AD-006'):
+        return client.post('/api/admin/document',
+                           {'kid': kid, 'kind': kind, 'file': SimpleUploadedFile(name, content)})
+
+    def test_documents_are_for_admins_only(self):
+        admin = self.admin()
+        for content in (b'%PDF-1.4 certificate', JPEG):
+            r = self.add_document(admin, content, name='<b>paper</b>.pdf')
+            self.assertEqual(r.status_code, 200, r.content)
+        listed = self.state(admin)['kids'][5]['docs']
+        self.assertEqual([d['kind'] for d in listed], ['death', 'death'])
+        self.assertNotIn('<', listed[0]['name'])
+        pdf = admin.get(f"/api/document/{listed[0]['id']}")
+        self.assertEqual(pdf.content, b'%PDF-1.4 certificate')
+        self.assertIn('attachment', pdf['Content-Disposition'])
+        self.assertNotIn(b'SECRET-LOCATION', admin.get(f"/api/document/{listed[1]['id']}").content)
+
+        for client in (Client(), self.donor()):
+            self.assertEqual(client.get(f"/api/document/{listed[0]['id']}").status_code, 404)
+            self.assertFalse(any('docs' in k for k in self.state(client)['kids']))
+            self.assertEqual(self.add_document(client, b'%PDF-1.4 x').status_code, 403)
+
+        self.assertEqual(self.post(admin, 'admin/document-remove', id=listed[0]['id']).status_code, 200)
+        self.assertEqual(admin.get(f"/api/document/{listed[0]['id']}").status_code, 404)
+        self.assertEqual(Document.objects.count(), 1)
+
+    def test_unsuitable_documents_are_refused(self):
+        admin = self.admin()
+        for content, extra in ((b'<html>not a document</html>', {}), (b'%PDF-' + b'x' * (2 * 1024 * 1024), {}),
+                               (b'%PDF-1.4', {'kind': 'secret'}), (b'%PDF-1.4', {'kid': 'AD-999'})):
+            self.assertEqual(self.add_document(admin, content, **extra).status_code, 400, extra)
+        self.assertEqual(Document.objects.count(), 0)
+
+    def test_gift_where_most_needed_stays_marked_general(self):
+        donor, admin = self.donor(), self.admin()
+        number = self.post(donor, 'donate', type='Sadaqah', via='bKash').json()['no']
+        self.assertEqual(self.post(admin, 'admin/verify', no=number, amount=500).status_code, 200)
+        row = Donation.objects.get(number=number)
+        self.assertTrue(row.general)
+        self.assertIsNotNone(row.yatim)  # a child was chosen
+        named = self.post(donor, 'donate', kid='AD-006', type='Sadaqah', via='bKash').json()['no']
+        self.assertFalse(Donation.objects.get(number=named).general)
+        shown = {d['no']: d['general'] for d in self.state(admin)['donations']}
+        self.assertEqual((shown[number], shown[named]), (True, False))
 
     def test_photo_needs_consent_and_a_real_jpeg(self):
         admin = self.admin()

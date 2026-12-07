@@ -28,6 +28,17 @@ class Yatim(models.Model):
     photo_id = models.CharField(max_length=16, blank=True)
 
 
+class Document(models.Model):
+    """A scanned paper about a child, such as a certificate or the guardian's ID. Admins only."""
+    yatim = models.ForeignKey(Yatim, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=20)
+    name = models.CharField(max_length=80)  # the file's name when it was added
+    content_type = models.CharField(max_length=20)
+    size = models.PositiveIntegerField()
+    data = models.BinaryField()
+    added = models.DateTimeField(auto_now_add=True)
+
+
 class Update(models.Model):
     yatim = models.ForeignKey(Yatim, on_delete=models.CASCADE)
     date = models.DateField()
@@ -50,6 +61,8 @@ class Donation(models.Model):
     donor = models.ForeignKey(Donor, null=True, blank=True, on_delete=models.PROTECT)
     donor_name = models.CharField(max_length=60)
     yatim = models.ForeignKey(Yatim, null=True, blank=True, on_delete=models.PROTECT)
+    # given "where most needed": stays true after verification has chosen the child
+    general = models.BooleanField(default=False)
     amount = models.PositiveIntegerField(null=True, blank=True)  # entered at verification
     fund_type = models.CharField(max_length=10)
     method = models.CharField(max_length=20)

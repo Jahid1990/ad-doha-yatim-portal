@@ -764,6 +764,7 @@
    "donor": "T. Akter",
    "did": "D-005",
    "kid": "AD-008",
+   "general": true,
    "amt": 19500,
    "type": "Sadaqah",
    "via": "Bank transfer",

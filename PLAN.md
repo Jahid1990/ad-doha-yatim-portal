@@ -36,7 +36,8 @@
 - **Yatim:** ID, boy or girl, eligibility and its last review date, public name, private full details, institution, class, guardian consent, status
 - **Family (admin only):** father's name, profession and cause of death; mother's name and profession; siblings count; address; current location; home district
 - **Yearly need:** yatim, session, amount per head (education, food, clothes, medical)
-- **Donation:** donor, yatim or general fund, amount, fund type, method, gateway reference, status
+- **Donation:** donor, yatim or general fund, amount, fund type, method, gateway reference, status. A gift to the general fund stays marked as one after a child is chosen for it
+- **Document (admin only):** yatim, type (certificates, guardian's ID, proof of guardianship, consent, school paper, other), scanned file, date added
 - **Allocation:** which donation funds which yatim and session
 - **Payment:** yatim, head, amount, date, receipt scan, recorded by
 - **Update:** yatim, text, results, submitted by, approved by

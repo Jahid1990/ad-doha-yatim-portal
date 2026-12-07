@@ -47,7 +47,8 @@ class Command(BaseCommand):
         for d in reversed(data['donations']):
             Donation.objects.create(
                 number=d['no'], date=d['date'], donor=donors.get(d['did']), donor_name=d['donor'],
-                yatim=yatims.get(d['kid']), amount=d['amt'], fund_type=d['type'], method=d['via'], status=d['status'])
+                yatim=yatims.get(d['kid']), general=d.get('general', False), amount=d['amt'], fund_type=d['type'],
+                method=d['via'], status=d['status'])
 
         for q in data['queue']:
             Update.objects.create(yatim=yatims[q['kid']], date=timezone.localdate(), text=q['text'])
