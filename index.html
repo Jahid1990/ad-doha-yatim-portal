@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20role%3D%22img%22%20aria-label%3D%22Ad-Doha%20Foundation%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22adf-bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2310b981%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23046c4e%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22url(%23adf-bg)%22%2F%3E%3Cg%20stroke%3D%22%23fcd34d%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M32%2015V9M23%2019l-4.5-4.5M41%2019l4.5-4.5M19%2028h-6M45%2028h6%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2228%22%20r%3D%229%22%20fill%3D%22%23fcd34d%22%2F%3E%3Cpath%20d%3D%22M9%2034a23%2021%200%200%200%2046%200a27%2027%200%200%201-46%200z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="images/logo-icon.svg">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Ad-Doha">
 <title>Ad-Doha Foundation · Sample portal</title>
 <style>
 /* palette from coolors.co: #386641 #6a994e #a7c957 #f2e8cf #bc4749 */
@@ -42,7 +44,7 @@ header{position:sticky;top:0;z-index:10;background:rgba(255,253,246,.92);-webkit
 .wrap{max-width:1280px;width:100%;margin:0 auto;padding:0 28px}
 .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:14px;padding-bottom:8px}
 .brand{display:flex;align-items:center;gap:12px}
-.logo{display:block;flex:none;width:44px;height:44px}.logo svg{display:block;width:100%;height:100%}
+.logo{display:block;flex:none;width:44px;height:44px}.logo img{display:block;width:100%;height:100%}
 .brand strong{display:block;font-size:16.5px;letter-spacing:-.01em;line-height:1.25}
 .brand small{display:block;font-size:13px;color:var(--muted)}
 .spacer{flex:1}
@@ -136,6 +138,7 @@ a.fact:hover,a.kid:hover{border-color:rgba(56,102,65,.6);transform:translateY(-2
 .about blockquote{margin:20px 0 0;padding:16px 18px;border-left:3px solid var(--lime);border-radius:0 var(--r-sm) var(--r-sm) 0;background:var(--panel-2)}
 .about blockquote p{margin:0 0 6px;font-size:17px;color:var(--ink)}
 .about cite{font-style:normal;font-size:14px;color:var(--muted)}
+.about .emblem{display:block;width:100%;max-width:340px;height:auto;margin:22px auto 0}
 @media(max-width:860px){.about{grid-template-columns:minmax(0,1fr);gap:22px}}
 .sec>h2,.sec .story h2,.sec.closing h2{font-size:clamp(21px,2.2vw,26px);font-weight:700;line-height:1.3;text-wrap:balance}
 .sec>h2{margin-bottom:20px}
@@ -281,7 +284,7 @@ html[lang=bn] h1{line-height:1.35!important}
 <header>
   <div class="wrap topbar">
     <a class="brand" href="#overview">
-      <span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="adf-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#046c4e"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#adf-bg)"/><g stroke="#fcd34d" stroke-width="3" stroke-linecap="round"><path d="M32 15V9M23 19l-4.5-4.5M41 19l4.5-4.5M19 28h-6M45 28h6"/></g><circle cx="32" cy="28" r="9" fill="#fcd34d"/><path d="M9 34a23 21 0 0 0 46 0a27 27 0 0 1-46 0z" fill="#fff"/></svg></span>
+      <span class="logo"><img src="images/logo-icon.svg" alt="" width="44" height="44"></span>
       <span><strong>Ad-Doha Foundation</strong><small>Sponsor a child's future</small></span>
     </a>
     <span class="spacer"></span>
@@ -553,7 +556,8 @@ const aboutSection = () => `<section class="panel about sec" aria-labelledby="ab
       <p>Ad-Doha Foundation raises funds for individual yatim children in Bangladesh, for their education, food, clothes and medical needs.</p>
       <p>We want every donor to know who their gift is for, where it went and how the child is doing.</p>
       <blockquote><p>The Prophet (peace be upon him) said that he and the one who cares for an orphan will be together in Paradise like this, and he held up two fingers.</p><cite>Sahih al-Bukhari 6005, meaning in brief</cite></blockquote></div>
-    <div class="side-col">${photo('about','Empty wooden tables and chairs in a library','Tuyen Vo',true)}</div>
+    <div class="side-col">${photo('about','Empty wooden tables and chairs in a library','Tuyen Vo',true)}
+      <img class="emblem" src="images/logo.png" alt="Ad-Duhaa Foundation logo" width="1367" height="490" decoding="async" loading="lazy"></div>
   </section>`;
 const urgentCard = k => `<div class="kid">
   <div class="top">${avatar(k)}<div><h3 class="name">${k.name}</h3><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
@@ -1151,7 +1155,7 @@ render();
    Names, sign-in IDs, codes and anything typed by users stay as written. */
 const BN = {
 // photos
-'Stock photo':'প্রতীকী ছবি',"A child's hands holding an open book":'খোলা বই হাতে একটি শিশুর দুই হাত','Empty wooden tables and chairs in a library':'গ্রন্থাগারের খালি কাঠের টেবিল ও চেয়ার',
+'Stock photo':'প্রতীকী ছবি','Ad-Duhaa Foundation logo':'আদ-দুহা ফাউন্ডেশনের লোগো',"A child's hands holding an open book":'খোলা বই হাতে একটি শিশুর দুই হাত','Empty wooden tables and chairs in a library':'গ্রন্থাগারের খালি কাঠের টেবিল ও চেয়ার',
 // about
 'About us':'আমাদের সম্পর্কে',
 'Standing beside children who have lost their father':'পিতৃহারা শিশুদের পাশে',
