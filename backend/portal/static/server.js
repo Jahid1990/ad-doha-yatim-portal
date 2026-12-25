@@ -152,6 +152,7 @@ act = (name, id) => {
       return render(true);
     }
     if(name === 'verify') done = await api('admin/verify', {no:id, amount:document.getElementById('amt-'+id)?.value ?? null});
+    if(name === 'editdonor') done = await api('admin/donor-edit', {id, name:val('e-name'), login:val('e-login')});
     if(name === 'reject') done = await api('admin/reject', {no:id});
     if(name === 'approve' || name === 'discard') done = await api('admin/'+name, {id:QUEUE[+id].id});
     if(name === 'pay') done = await api('admin/pay', {kid:val('p-kid'), head:val('p-head'), amount:val('p-amt')});

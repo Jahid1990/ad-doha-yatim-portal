@@ -92,7 +92,7 @@ class PortalTests(TestCase):
 
     def test_only_admins_can_use_admin_actions(self):
         for client in (Client(), self.donor()):
-            for path in ('verify', 'reject', 'approve', 'discard', 'pay', 'yatim', 'yatim-edit', 'donor', 'newcode',
+            for path in ('verify', 'reject', 'approve', 'discard', 'pay', 'yatim', 'yatim-edit', 'donor', 'donor-edit', 'newcode',
                          'photo', 'document', 'document-remove'):
                 self.assertEqual(self.post(client, f'admin/{path}').status_code, 403, path)
 
@@ -207,6 +207,34 @@ class PortalTests(TestCase):
         again = give(claimed=500, trx='9AB1CD2EF3').json()['no']  # a rejected gift frees its ID
         self.assertEqual(self.post(admin, 'admin/verify', no=again, amount=450).status_code, 200)
         self.assertEqual(Donation.objects.get(number=again).amount, 450)
+
+    def test_site_works_before_any_child_is_added(self):
+        for model in (Payment, Donation, Yatim):
+            model.objects.all().delete()
+        self.assertEqual(self.state(Client())['kids'], [])
+        number = self.post(self.donor(), 'donate', type='Zakat', via='Nagad', claimed=500, trx=self.trx()).json()['no']
+        r = self.post(self.admin(), 'admin/verify', no=number, amount=500)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('Add a yatim', r.json()['error'])
+
+    def test_admin_can_edit_a_donor(self):
+        admin, donor = self.admin(), self.donor()
+        number = self.post(donor, 'donate', type='Zakat', via='Nagad', claimed=500, trx=self.trx()).json()['no']
+        code = self.state(donor)['user']['id']
+        edit = lambda **kw: self.post(admin, 'admin/donor-edit', **{
+            'id': code, 'name': 'New Donor', 'login': 'new@example.org', **kw})
+        for bad in (dict(id='D-999'), dict(name='<'), dict(login='12345'), dict(login='ahmed@example.com'),
+                    dict(login='boss@example.org')):
+            self.assertEqual(edit(**bad).status_code, 400, bad)
+        self.assertEqual(edit().status_code, 200)
+        self.assertFalse(AuditLog.objects.filter(action='edit-donor').exists())  # nothing changed, nothing logged
+        self.assertEqual(edit(name='<b>Renamed</b>', login='+880 1711-000000').status_code, 200)
+        s = self.state(donor)  # still signed in
+        self.assertEqual((s['donors'][0]['name'], s['donors'][0]['login']), ('bRenamed/b', '01711000000'))
+        self.assertEqual(Donation.objects.get(number=number).donor_name, 'bRenamed/b')
+        self.assertNotIn('01711000000', AuditLog.objects.get(action='edit-donor').detail)
+        for login, status in (('new@example.org', 400), ('01711000000', 200), ('+8801711-000000', 200)):
+            self.assertEqual(self.post(Client(), 'login', login=login, secret='Donor-pass-77').status_code, status, login)
 
     def test_bkash_number_comes_from_the_settings(self):
         with self.settings(BKASH_NUMBER='01700000000'):

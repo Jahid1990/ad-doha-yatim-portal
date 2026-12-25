@@ -419,7 +419,7 @@ function newCode(){
   return [...crypto.getRandomValues(new Uint8Array(8))].map(n=>abc[n%abc.length]).join('');
 }
 // mobile numbers are compared without spaces or hyphens, emails without case
-const normLogin = s => { const v=s.trim().toLowerCase(); return v.includes('@') ? v : v.replace(/[\s-]/g,''); };
+const normLogin = s => { const v=s.trim().toLowerCase(); return v.includes('@') ? v : v.replace(/[\s-]/g,'').replace(/^\+?88(?=01\d{9}$)/,''); }; // +880 1… is the same number as 01…
 const normMobile = s => normLogin(s).replace(/^\+?88(?=01)/,'');
 const hex = bytes => [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
 // same recipe as make-admin-code.html: PBKDF2-SHA256, 600000 rounds, over "number\npassword"
@@ -550,7 +550,7 @@ function chart(){
   const spent=months.map((_,i)=>sum(LEDGER.filter(r=>+r.date.slice(5,7)<=i+1).map(r=>r.amt)));
   // received = paid out + balance in hand, so it can never fall below payments
   const got=spent.map((v,i)=>i===11?T.funded:v+Math.round(HELD0*(i+3)/13));
-  const top=Math.ceil(T.funded/50000)*50000; // round axis steps instead of odd fractions of the total
+  const top=Math.max(1,Math.ceil(T.funded/50000))*50000; // round axis steps instead of odd fractions of the total
   const x=i=>40+i*42, y=v=>150-v/top*130;
   const line=(d,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${d.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
   return `<svg class="chart" viewBox="0 0 520 172" role="img" aria-label="Donations received and paid out by month">
@@ -617,7 +617,7 @@ function overview(){
     STEPS.map(([ic,title,text],i)=>`<li><span class="mark">${icon(ic)}</span><div><span class="num">Step ${i+1}</span><h3>${title}</h3><p>${text}</p>${
       i===1?`<ul aria-label="Documents we check">${PAPERS.map(d=>`<li>${icon('check')}<span>${d}</span></li>`).join('')}</ul>`
       :i===4?'<a href="#transparency">Validate Your Donation →</a>':''}</div></li>`).join('')}</ol></section>
-  <section class="panel sec"><div class="label">Most urgent</div><h2>Children who need help now</h2><div class="cards three">${need.slice(0,3).map(urgentCard).join('')}</div></section>
+  ${need.length?`<section class="panel sec"><div class="label">Most urgent</div><h2>Children who need help now</h2><div class="cards three">${need.slice(0,3).map(urgentCard).join('')}</div></section>`:''}
   <section class="panel closing sec"><div><h2>Every gift keeps a child going.</h2><div class="note">Choose a child, or give where it is needed most.</div></div><a class="btn primary" href="#donate">${icon('heart')}Donate Now</a></section>`;
 }
 
@@ -631,7 +631,7 @@ function directory(preset){
 function applyFilters(){
   const on={}; document.querySelectorAll('#filters input:checked').forEach(c=>(on[c.dataset.k]??=[]).push(c.value));
   const list=KIDS.filter(k=>Object.entries(on).every(([key,v])=>v.includes(k[key])));
-  document.getElementById('list').innerHTML=list.map(card).join('')||'<div class="note">No profile matches these filters.</div>';
+  document.getElementById('list').innerHTML=list.map(card).join('')||`<div class="note">${KIDS.length?'No profile matches these filters.':'No profiles yet.'}</div>`;
   document.getElementById('count').textContent=`${list.length} of ${KIDS.length} profiles`;
 }
 
@@ -862,6 +862,16 @@ function yatimFields(k){
       <div class="form">${FAMILY.map(([key,label])=>`<label>${label}<input id="n-${key}" ${key==='sib'?'type="number" min="0" max="20"':`type="text" maxlength="${key==='addr'?150:60}"`} ${v(k?.fam[key])}></label>`).join('')}</div>`;
 }
 
+function editDonor(id){
+  const d=donorById(id); if(!d) return '<div class="panel">Profile not found.</div>';
+  return `<a class="note" href="#admin/donors">← All donors</a>
+  <section class="panel"><div class="label">Edit donor · admin only</div><h1 style="margin:4px 0;font-size:24px" data-noi18n>${d.name}</h1><div class="note">${d.id}</div>
+    <div class="form" style="margin-top:14px">
+      <label>Full name<input type="text" id="e-name" maxlength="60" autocomplete="off" value="${d.name}"></label>
+      <label>Mobile number or email<input type="text" id="e-login" maxlength="80" autocomplete="off" aria-describedby="e-hint" value="${d.login}"></label></div>
+    <div class="note" id="e-hint" style="margin-bottom:14px">The donor signs in with this mobile number or email. If you change it, tell them. Their password stays the same.</div>
+    <button class="btn primary" data-act="editdonor" data-id="${d.id}">Save changes</button>${note()}</section>`;
+}
 function editYatim(id){
   const k=kid(id); if(!k) return '<div class="panel">Profile not found.</div>';
   return `<a class="note" href="#y/${k.id}">← Back to profile</a>
@@ -910,7 +920,7 @@ function adminPortal(sub){
     <section class="panel"><div class="label">Accounts</div><h2>${DONORS.length} donors</h2><div class="tw"><table><tr><th>ID</th><th>Name</th><th>Sign-in ID</th><th>Sign-in</th><th>Added by</th><th class="r">Verified gifts</th><th></th></tr>${
       DONORS.map(d=>`<tr><td>${d.id}</td><td data-noi18n>${d.name}</td><td data-noi18n>${d.login}</td><td><span class="badge ${d.code?'warn':d.pw?'ok':'bad'}">${status(d)}</span></td><td>${d.self?'Self sign-up':'Admin'}</td>
         <td class="r">${tk(sum(DONATIONS.filter(x=>x.did===d.id&&x.status==='Verified').map(x=>x.amt)))}</td>
-        <td><button class="btn sm" data-donor="${d.id}">View</button> <button class="btn sm" data-act="newcode" data-id="${d.id}">${d.pw?'Reset with new code':d.code?'New code':'Create code'}</button></td></tr>`).join('')}</table></div></section>`;
+        <td><a class="btn sm" href="#admin/donor/${d.id}">Edit</a> <button class="btn sm" data-donor="${d.id}">View</button> <button class="btn sm" data-act="newcode" data-id="${d.id}">${d.pw?'Reset with new code':d.code?'New code':'Create code'}</button></td></tr>`).join('')}</table></div></section>`;
   if(sub==='donations') return `<section class="panel"><div class="label">Donations</div><h2>${pending.length} waiting for verification</h2>
     <div class="note">Check the money has arrived before you verify. Only verified donations are counted.</div>${note()}${donationTable(DONATIONS,true)}</section>`;
   if(sub==='payments'){ const due = KIDS.filter(k=>k.funded>k.paid);
@@ -936,7 +946,7 @@ function adminPortal(sub){
 
 /* ---------- Actions (kept in memory only; reload resets) ---------- */
 const val = id => document.getElementById(id).value;
-const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','editkid','newcode','photo','photodel','doc','docdel'];
+const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','editkid','newcode','editdonor','photo','photodel','doc','docdel'];
 let docCount = 0;
 // reads the add or edit form: returns the checked details, or {error}
 function readKid(adding){
@@ -1027,6 +1037,15 @@ function act(name,id){
     const newId='AD-'+String(KIDS.length+1).padStart(3,'0');
     KIDS.push({id:newId,...made,funded:0,dream:'Not recorded yet',att:null,res:[],pay:[],up:[[TODAY,'Verified and enrolled in the programme. Waiting for a sponsor.']]});
     flash=`${newId} added.`;
+  }
+  if(name==='editdonor'){
+    const d=donorById(id), msg=document.getElementById('msg'), newName=clean(val('e-name')), login=normLogin(val('e-login'));
+    if(newName.length<2) return msg.textContent="Enter the donor's name.";
+    const problem=login===d.login ? '' : loginProblem(login);
+    if(problem) return msg.textContent=problem;
+    Object.assign(d,{name:newName,login});
+    DONATIONS.filter(x=>x.did===d.id).forEach(x=>x.donor=newName);
+    flash=`${d.id} saved.`;
   }
   if(name==='editkid'){
     const k=kid(id), msg=document.getElementById('msg'), made=readKid();
@@ -1205,13 +1224,13 @@ function render(stay){
   const needSignIn = page==='login' || (isPrivate&&!user) || (page==='set-password'&&!mustChange);
   const denied = page==='admin' && !!user && !isAdmin();
   const view = needSignIn ? signInView : denied ? deniedView : {overview, yatims:()=>directory(arg), y:()=>profile(arg), donate:()=>donate(arg), transparency,
-    my:()=>myPortal(arg), admin:()=>arg==='edit'?editYatim(item):adminPortal(arg), signup:signUpView, 'set-password':setPasswordView}[page] || overview;
+    my:()=>myPortal(arg), admin:()=>arg==='edit'?editYatim(item):arg==='donor'?editDonor(item):adminPortal(arg), signup:signUpView, 'set-password':setPasswordView}[page] || overview;
   const open = isPrivate && !needSignIn && !denied;
   // profile and donate pages keep whichever portal you came from
   if(open) portal=page; else if(page!=='y'&&page!=='donate') portal='public';
   document.getElementById('app').innerHTML = (needSignIn||denied ? '' : pageHead(isPrivate ? route : page)) + view();
   flash = ''; flashAt = 'msg';
-  const tab = page==='y' ? (portal==='admin'?'admin/yatims':'yatims') : page==='admin'&&arg==='edit' ? 'admin/yatims' : isPrivate ? route : page;
+  const tab = page==='y' ? (portal==='admin'?'admin/yatims':'yatims') : page==='admin'&&arg==='edit' ? 'admin/yatims' : page==='admin'&&arg==='donor' ? 'admin/donors' : isPrivate ? route : page;
   document.getElementById('nav').innerHTML = NAV[portal].map(([h,t,ic])=>`<a href="#${h}" ${h===tab?'class="on" aria-current="page"':''}>${icon(ic)}${t}</a>`).join('');
   renderHeader();
   showWho();
@@ -1372,7 +1391,7 @@ const BN = {
 'Where to help':'কোথায় সাহায্য করবেন','Choose how you give':'কীভাবে দেবেন বেছে নিন','waiting for a first sponsor':'প্রথম পৃষ্ঠপোষকের অপেক্ষায়','See profile →':'পরিচিতি দেখুন →','partly funded':'আংশিক অর্থায়িত','Close the gap →':'ঘাটতি পূরণ করুন →',
 'average cost per child per month':'শিশুপ্রতি গড় মাসিক খরচ','Donate →':'দান করুন →','receipted payments in 2026':'২০২৬-এ রসিদসহ পরিশোধ','See the ledger →':'খতিয়ান দেখুন →','Most urgent':'সবচেয়ে জরুরি','These children need your support':'এই শিশুদের আপনার সহায়তা প্রয়োজন','View profile →':'পরিচিতি দেখুন →',
 // profiles and filters
-'Fully funded':'পূর্ণ অর্থায়িত','Needs sponsor':'পৃষ্ঠপোষক প্রয়োজন','Partly funded':'আংশিক অর্থায়িত','Support ended':'সহায়তা শেষ','Funding status':'অর্থায়নের অবস্থা','Institution':'প্রতিষ্ঠান','No profile matches these filters.':'এই বাছাইয়ে কোনো পরিচিতি মেলেনি।','Profile not found.':'পরিচিতি পাওয়া যায়নি।',
+'Fully funded':'পূর্ণ অর্থায়িত','Needs sponsor':'পৃষ্ঠপোষক প্রয়োজন','Partly funded':'আংশিক অর্থায়িত','Support ended':'সহায়তা শেষ','Funding status':'অর্থায়নের অবস্থা','Institution':'প্রতিষ্ঠান','No profiles yet.':'এখনো কোনো পরিচিতি নেই।','Add a yatim before verifying a gift to the general fund.':'সাধারণ তহবিলের দান যাচাইয়ের আগে একজন ইয়াতিম যোগ করুন।','No profile matches these filters.':'এই বাছাইয়ে কোনো পরিচিতি মেলেনি।','Profile not found.':'পরিচিতি পাওয়া যায়নি।',
 '← All profiles':'← সব পরিচিতি','Family and residence · admin only':'পরিবার ও বাসস্থান','Family and residence':'পরিবার ও বাসস্থান','admin only':'শুধু অ্যাডমিন','Private record':'গোপন তথ্য',
 "Father's name":'বাবার নাম',"Father's profession":'বাবার পেশা',"Cause of father's death":'বাবার মৃত্যুর কারণ','Address':'ঠিকানা',"Mother's name":'মায়ের নাম',"Mother's profession":'মায়ের পেশা','Siblings count':'ভাইবোনের সংখ্যা','Current location':'বর্তমান অবস্থান','Home district':'নিজ জেলা',
 'Paid out':'পরিশোধিত','In hand':'হাতে আছে','Needed':'প্রয়োজন','Latest news':'সর্বশেষ খবর','Updates for donors':'দাতাদের জন্য হালনাগাদ','Study progress':'পড়াশোনার অগ্রগতি','No results yet':'এখনো কোনো ফলাফল নেই',
@@ -1406,7 +1425,7 @@ const BN = {
 // admin
 'Register':'নিবন্ধন','Add a yatim':'ইয়াতিম যোগ করুন','First name and initial':'নাম ও পদবির আদ্যক্ষর','Age':'বয়স','Class':'শ্রেণি','Date of birth':'জন্ম তারিখ','Institution district':'প্রতিষ্ঠানের জেলা','Enter the name of the institution.':'প্রতিষ্ঠানের নাম লিখুন।','This institution is not on record yet. Enter its district too.':'এই প্রতিষ্ঠানটি এখনো নথিভুক্ত নয়। এর জেলাও লিখুন।','Monthly need (BDT)':'মাসিক প্রয়োজন (টাকা)','Visible to admins only. Never shown on the public site or donor portal.':'শুধু অ্যাডমিন দেখতে পারেন। সাধারণ সাইট বা দাতা পোর্টালে কখনো দেখানো হয় না।',
 'Add profile':'পরিচিতি যোগ করুন','All profiles':'সব পরিচিতি','ID':'আইডি','Name':'নাম','Home District':'নিজ জেলা','Monthly Cost':'মাসিক খরচ','Months Left':'বাকি মাস','Budget':'বাজেট','Fund Available (#Months)':'জমা অর্থ (মাস)','Donator':'দাতা','No donor yet':'এখনো দাতা নেই',
-'Add a donor':'দাতা যোগ করুন','Full name':'পূর্ণ নাম','Mobile number or email':'মোবাইল নম্বর বা ইমেইল','Add donor and create code':'দাতা যোগ করে কোড তৈরি করুন','Accounts':'অ্যাকাউন্টসমূহ','Sign-in':'সাইন-ইন','Added by':'যোগ করেছেন','Self sign-up':'নিজে নিবন্ধিত','Verified gifts':'যাচাইকৃত দান',
+'← All donors':'← সব দাতা','Edit donor · admin only':'দাতার তথ্য সম্পাদনা · শুধু অ্যাডমিন','The donor signs in with this mobile number or email. If you change it, tell them. Their password stays the same.':'দাতা এই মোবাইল নম্বর বা ইমেইল দিয়ে সাইন ইন করেন। এটি বদলালে তাঁকে জানান। পাসওয়ার্ড আগেরটিই থাকবে।','Add a donor':'দাতা যোগ করুন','Full name':'পূর্ণ নাম','Mobile number or email':'মোবাইল নম্বর বা ইমেইল','Add donor and create code':'দাতা যোগ করে কোড তৈরি করুন','Accounts':'অ্যাকাউন্টসমূহ','Sign-in':'সাইন-ইন','Added by':'যোগ করেছেন','Self sign-up':'নিজে নিবন্ধিত','Verified gifts':'যাচাইকৃত দান',
 'Invited':'আমন্ত্রিত','Active':'সক্রিয়','No sign-in yet':'এখনো সাইন-ইন নেই','Reset with new code':'নতুন কোডে রিসেট','New code':'নতুন কোড','Create code':'কোড তৈরি','Give it to the donor privately. It is shown only once and works until they set a password.':'দাতাকে গোপনে দিন। এটি একবারই দেখানো হয় এবং পাসওয়ার্ড সেট করা পর্যন্ত কাজ করে।',
 'Check the money has arrived before you verify. Only verified donations are counted.':'যাচাইয়ের আগে টাকা পৌঁছেছে কিনা নিশ্চিত হোন। শুধু যাচাইকৃত দান গণনা করা হয়।','Record a payment':'পরিশোধ লিপিবদ্ধ করুন','Yatim (balance in hand)':'ইয়াতিম (হাতে থাকা অর্থ)','Amount (BDT)':'পরিমাণ (টাকা)','Upload in live portal':'আসল পোর্টালে আপলোড হবে','Record payment':'পরিশোধ লিপিবদ্ধ করুন','No balance is waiting to be paid out.':'পরিশোধের জন্য কোনো অর্থ জমা নেই।','Ledger':'খতিয়ান',
 'Approvals':'অনুমোদন','Publish':'প্রকাশ করুন','Discard':'বাদ দিন','Nothing is waiting.':'কিছুই অপেক্ষমাণ নেই।','Needs your action':'আপনার পদক্ষেপ প্রয়োজন','donations to verify':'দান যাচাই বাকি','updates to approve':'হালনাগাদ অনুমোদন বাকি','yatims without a sponsor':'পৃষ্ঠপোষকহীন ইয়াতিম','Fund position':'তহবিলের অবস্থা','Funding gap':'অর্থের ঘাটতি','By institution':'প্রতিষ্ঠানভিত্তিক',
@@ -1437,7 +1456,7 @@ const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
 // sentences that carry a value
 const RULES = [
   [/^Photo of (.+)$/, m=>`${m[1]}-এর ছবি`],
-  [/^(AD-\d+) saved\.$/, m=>`${m[1]} সংরক্ষিত হয়েছে।`],
+  [/^(A?D-\d+) saved\.$/, m=>`${m[1]} সংরক্ষিত হয়েছে।`],
   [/^Budget until age (\d+)$/, m=>`${m[1]} বছর বয়স পর্যন্ত বাজেট`],
   [/^(৳[\d,]+) a month × (\d+) months? ahead$/, m=>`মাসে ${m[1]} × সামনের ${m[2]} মাস`],
   [/^Support ended at age (\d+)$/, m=>`${m[1]} বছর বয়সে সহায়তা শেষ হয়েছে`],

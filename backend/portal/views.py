@@ -106,7 +106,9 @@ def whole(value):
 
 def norm_login(value):
     value = str(value or '').strip().lower()[:80]
-    return value if '@' in value else re.sub(r'[\s-]', '', value)
+    if '@' in value:
+        return value
+    return re.sub(r'^\+?88(?=01\d{9}$)', '', re.sub(r'[\s-]', '', value))  # +880 1… is the same number as 01…
 
 
 def taka(n):
@@ -441,6 +443,8 @@ def pending_donation(body):
 def verify(request, body):
     row = pending_donation(body)
     yatims = list(Yatim.objects.select_for_update().order_by('pk'))
+    if not yatims:
+        raise Refused('Add a yatim before verifying a gift to the general fund.')
     yatim = next((y for y in yatims if y.pk == row.yatim_id), None) or max(yatims, key=still_needed)
     amount = row.amount if row.amount is not None else whole(body.get('amount'))
     if not amount:
@@ -684,6 +688,35 @@ def add_donor(request, body):
     donor = create_donor(name, username)
     log(request, 'add-donor', donor.code)
     return {'id': donor.code, 'code': issue_code(donor)}
+
+
+@api('admin')
+def edit_donor(request, body):
+    donor = Donor.objects.select_for_update().filter(code=str(body.get('id', ''))[:40]).first()
+    if not donor:
+        raise Refused('Profile not found.')
+    name, username, changed = clean(body.get('name')), norm_login(body.get('login')), []
+    if len(name) < 2:
+        raise Refused("Enter the donor's name.")
+    if username != donor.user.username:
+        problem = login_problem(username)
+        if problem:
+            raise Refused(problem)
+        donor.user.username = username
+        try:
+            with transaction.atomic():
+                donor.user.save(update_fields=['username'])
+        except IntegrityError:
+            raise Refused('That mobile number or email already has an account.')
+        changed.append('sign-in ID')
+    if name != donor.name:
+        donor.name = name
+        donor.save(update_fields=['name'])
+        Donation.objects.filter(donor=donor).update(donor_name=name)
+        changed.append('name')
+    if changed:
+        log(request, 'edit-donor', f'{donor.code} {", ".join(changed)}')  # what changed, not the private values
+    return {'msg': f'{donor.code} saved.'}
 
 
 @api('admin')

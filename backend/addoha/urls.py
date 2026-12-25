@@ -23,6 +23,7 @@ urlpatterns = [
     path('api/admin/yatim', views.add_yatim),
     path('api/admin/yatim-edit', views.edit_yatim),
     path('api/admin/donor', views.add_donor),
+    path('api/admin/donor-edit', views.edit_donor),
     path('api/admin/newcode', views.new_code),
     path('api/admin/photo', views.set_photo),
     path('api/document/<int:pk>', views.document_file),
