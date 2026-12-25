@@ -56,6 +56,11 @@ class PortalTests(TestCase):
     def state(self, client):
         return client.get('/api/state').json()
 
+    def test_page_asks_for_the_current_script(self):
+        page = Client().get('/')
+        self.assertRegex(page.content.decode(), r'<script src="/static/server\.js\?v=[0-9a-f]{12}"></script>')
+        self.assertEqual(page['Cache-Control'], 'no-cache')
+
     def test_public_sees_no_private_records(self):
         s = self.state(Client())
         self.assertIsNone(s['user'])

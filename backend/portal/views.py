@@ -1,11 +1,13 @@
 """JSON API behind the page. Every permission check happens here, never only in the browser."""
 import base64
+import hashlib
 import json
 import re
 import secrets
 import uuid
 from datetime import date
 from functools import wraps
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -194,7 +196,11 @@ def still_needed(yatim):
 def index(request):
     page = (settings.SITE_DIR / 'index.html').read_text(encoding='utf-8')
     head, tag, tail = page.rpartition('</body>')
-    return HttpResponse(head + '<script src="/static/server.js"></script>\n' + tag + tail)
+    # the address changes with the script, so a browser never runs an old copy against a new page
+    version = hashlib.sha256((Path(__file__).parent / 'static' / 'server.js').read_bytes()).hexdigest()[:12]
+    response = HttpResponse(f'{head}<script src="/static/server.js?v={version}"></script>\n{tag}{tail}')
+    response['Cache-Control'] = 'no-cache'
+    return response
 
 
 def donor_row(d, full):
