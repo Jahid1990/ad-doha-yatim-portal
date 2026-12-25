@@ -28,9 +28,9 @@ function load(s) {
   replace(QUEUE, s.queue);
   replace(LEDGER, KIDS.flatMap(k => k.pay.map(p => ({date:p[0], head:p[1], amt:p[2], rcpt:p[3], kid:k})))
     .sort((a,b) => b.date.localeCompare(a.date) || b.rcpt.localeCompare(a.rcpt, undefined, {numeric:true})));
+  TODAY = s.today;  // before recalc, which counts months from it
   recalc();
   HELD0 = T.funded - T.paid;
-  TODAY = s.today;
   PAGES.admin[1] = `Pending work as of ${day(TODAY)}.`;
   user = s.user;
   mustChange = s.mustChange;
@@ -110,7 +110,7 @@ giveDonation = () => run(async () => {
 });
 
 const kidForm = () => ({
-  name:val('n-name'), cls:val('n-cls'), sex:val('n-sex'), age:val('n-age'), need:val('n-need'), inst:val('n-inst'),
+  name:val('n-name'), cls:val('n-cls'), sex:val('n-sex'), dob:val('n-dob'), monthly:val('n-monthly'), inst:val('n-inst'),
   family:Object.fromEntries(FAMILY.map(([key]) => [key, val('n-'+key)]))});
 
 const sampleAct = act;
@@ -165,6 +165,7 @@ act = (name, id) => {
 
 /* ---------- Bengali for the messages that only exist in server mode ---------- */
 Object.assign(BN, {
+  'Support for this child has ended.':'এই শিশুর সহায়তা শেষ হয়েছে।',
   'Loading…':'লোড হচ্ছে…', 'Demo site':'প্রদর্শনী সাইট',
   '· use made-up details only. Do not use a real password.':'· শুধু বানানো তথ্য ব্যবহার করুন। আসল পাসওয়ার্ড দেবেন না।',
   'Saved.':'সংরক্ষিত হয়েছে।',

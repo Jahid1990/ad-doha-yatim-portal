@@ -195,8 +195,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:15px;hei
 .pick .btn{min-width:112px;min-height:46px;color:var(--ink-2)}
 .pick .btn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
 .field{margin-bottom:20px}.field>div:first-child{font-size:14px;font-weight:600;color:var(--ink-2);margin-bottom:8px}
-select,input[type=text],input[type=number],input[type=password]{font:inherit;width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
-select:focus,input[type=text]:focus,input[type=number]:focus,input[type=password]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+select,input[type=text],input[type=number],input[type=date],input[type=password]{font:inherit;width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+select:focus,input[type=text]:focus,input[type=number]:focus,input[type=date]:focus,input[type=password]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 [hidden]{display:none!important}
 .account{display:flex;align-items:center;gap:10px}
 .account .btn{min-height:40px}
@@ -314,35 +314,35 @@ const INST = {
 };
 // pay: [date, head index, amount]
 const KIDS = [
- {id:'AD-001',sex:'boy',name:'Abdullah R.',age:11,cls:'Class 5',inst:'noor',need:24000,funded:24000,dream:'Complete Hifz and become a teacher',att:94,res:[['1st term','A',6],['2nd term','A',4]],
+ {id:'AD-001',sex:'boy',name:'Abdullah R.',dob:'2015-06-14',cls:'Class 5',inst:'noor',monthly:2000,funded:24000,dream:'Complete Hifz and become a teacher',att:94,res:[['1st term','A',6],['2nd term','A',4]],
   pay:[['2026-01-12',0,3500],['2026-01-12',2,2500],['2026-03-05',0,4500],['2026-06-04',1,4500],['2026-09-03',0,4500],['2026-10-18',3,1500]],
   up:[['2026-11-15','Finished memorising 18 para. Teacher reports steady revision.'],['2026-08-20','2nd term result: grade A, 4th in class.']]},
- {id:'AD-002',sex:'girl',name:'Fatema A.',age:14,cls:'Class 8',inst:'shapla',need:30000,funded:22500,dream:'Study medicine',att:97,res:[['Half-yearly','A+',2],['Pre-annual','A+',1]],
+ {id:'AD-002',sex:'girl',name:'Fatema A.',dob:'2012-03-22',cls:'Class 8',inst:'shapla',monthly:2500,funded:22500,dream:'Study medicine',att:97,res:[['Half-yearly','A+',2],['Pre-annual','A+',1]],
   pay:[['2026-01-10',0,4500],['2026-02-08',0,6000],['2026-05-07',1,6000],['2026-08-06',0,6000]],
   up:[['2026-10-30','Ranked 1st in the pre-annual test.'],['2026-07-12','Received new geometry box and reference books.']]},
- {id:'AD-003',sex:'boy',name:'Yusuf H.',age:9,cls:'Class 3',inst:'noor',need:20000,funded:8000,dream:'Become an imam',att:88,res:[['1st term','B',12],['2nd term','A-',9]],
+ {id:'AD-003',sex:'boy',name:'Yusuf H.',dob:'2017-08-09',cls:'Class 3',inst:'noor',monthly:1667,funded:8000,dream:'Become an imam',att:88,res:[['1st term','B',12],['2nd term','A-',9]],
   pay:[['2026-01-15',0,2500],['2026-03-05',1,4000]],
   up:[['2026-09-10','Reading has improved; now joins the evening revision group.']]},
- {id:'AD-004',sex:'girl',name:'Maryam S.',age:16,cls:'Class 10',inst:'shapla',need:42000,funded:42000,dream:'Become a software engineer',att:96,res:[['Pre-test','A+',3],['Test exam','A',5]],
+ {id:'AD-004',sex:'girl',name:'Maryam S.',dob:'2010-05-17',cls:'Class 10',inst:'shapla',monthly:3500,funded:42000,dream:'Become a software engineer',att:96,res:[['Pre-test','A+',3],['Test exam','A',5]],
   pay:[['2026-01-09',0,7000],['2026-01-09',2,3000],['2026-02-08',0,9000],['2026-05-07',1,9000],['2026-08-06',0,9000],['2026-11-02',0,4500]],
   up:[['2026-11-20','Passed the SSC test exam. Form fill-up fee paid.']]},
- {id:'AD-005',sex:'boy',name:'Ibrahim K.',age:13,cls:'Class 7',inst:'padma',need:28000,funded:7000,dream:'Join the civil service',att:91,res:[['Half-yearly','A-',14]],
+ {id:'AD-005',sex:'boy',name:'Ibrahim K.',dob:'2013-04-02',cls:'Class 7',inst:'padma',monthly:2333,funded:7000,dream:'Join the civil service',att:91,res:[['Half-yearly','A-',14]],
   pay:[['2026-01-20',0,3000],['2026-02-15',3,4000]],
   up:[['2026-07-25','Half-yearly result: A-. Needs support in English.']]},
- {id:'AD-006',sex:'girl',name:'Aisha N.',age:8,cls:'Class 2',inst:'ilm',need:18000,funded:0,dream:'Become a doctor',att:93,res:[['2nd term','A',5]],
+ {id:'AD-006',sex:'girl',name:'Aisha N.',dob:'2018-02-11',cls:'Class 2',inst:'ilm',monthly:1500,funded:0,dream:'Become a doctor',att:93,res:[['2nd term','A',5]],
   pay:[],
   up:[['2026-11-01','Newly verified and enrolled in the programme. Waiting for a sponsor.']]},
- {id:'AD-007',sex:'boy',name:'Hamza M.',age:13,cls:'Class 7',inst:'padma',need:48000,funded:36000,dream:'Study accounting',att:89,res:[['Year-change','A',8]],
+ {id:'AD-007',sex:'boy',name:'Hamza M.',dob:'2013-09-27',cls:'Class 7',inst:'padma',monthly:4000,funded:36000,dream:'Study accounting',att:89,res:[['Year-change','A',8]],
   pay:[['2026-07-05',0,12000],['2026-07-05',0,8000],['2026-07-05',2,3000],['2026-10-04',1,9000]],
   up:[['2026-10-28','Settled in at school; joined the debate club.']]},
- {id:'AD-008',sex:'girl',name:'Khadija T.',age:12,cls:'Class 6',inst:'ilm',need:26000,funded:19500,dream:'Become a teacher',att:95,res:[['1st term','A',3],['2nd term','A+',2]],
+ {id:'AD-008',sex:'girl',name:'Khadija T.',dob:'2014-07-30',cls:'Class 6',inst:'ilm',monthly:2167,funded:19500,dream:'Become a teacher',att:95,res:[['1st term','A',3],['2nd term','A+',2]],
   pay:[['2026-01-14',0,3500],['2026-01-14',2,2500],['2026-03-11',0,5000],['2026-06-10',1,5000]],
   up:[['2026-09-18','2nd term: A+, 2nd in class.']]}
 ];
 
 const sum = a => a.reduce((x,y)=>x+y,0);
 const tk = n => '৳' + n.toLocaleString('en-IN');
-const pct = (a,b) => b ? Math.round(a/b*100) : 0;
+const pct = (a,b) => b ? Math.min(100, Math.round(a/b*100)) : 0;
 const day = d => new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 // Private family record, shown in the admin portal only. All values are fictitious.
 const FAMILY = [
@@ -360,15 +360,27 @@ const FAMILY = [
   ['Late Taher T.','Small trader','Kidney disease','Village H, Sylhet','Shirin A.','School cook',1,'With mother']
 ].forEach((row,i)=>KIDS[i].fam = Object.fromEntries(FAMILY.map(([key],j)=>[key,row[j] ?? row[3].split(', ')[1]])));
 
+let TODAY = '2026-12-03';
+// A child's budget is the monthly need for every month ahead until support ends at this age.
+const END_AGE = {boy:12, girl:18};
+// Whole calendar months, at least 1 while support lasts. In server mode only admins get the birth date;
+// for everyone else the server sends the age and months.
+function countMonths(k){
+  const [y,m,d]=k.dob.split('-').map(Number), [ty,tm,td]=TODAY.split('-').map(Number);
+  k.age = ty-y-(tm<m||(tm===m&&td<d) ? 1 : 0);
+  k.months = k.age>=END_AGE[k.sex] ? 0 : Math.max(1,(y+END_AGE[k.sex]-ty)*12+m-tm);
+}
 const T = {};
 function recalc(){
-  KIDS.forEach(k => { k.paid = sum(k.pay.map(p=>p[2])); k.gap = k.need - k.funded;
-    k.status = k.gap===0 ? 'Fully funded' : k.funded===0 ? 'Needs sponsor' : 'Partly funded'; });
-  for (const key of ['need','funded','paid','gap']) T[key] = sum(KIDS.map(k=>k[key]));
+  KIDS.forEach(k => { if(k.dob) countMonths(k);
+    k.paid = sum(k.pay.map(p=>p[2])); k.inHand = k.funded - k.paid; k.budget = k.monthly*k.months;
+    // money already paid out covered past months, so only money in hand counts towards the months ahead
+    k.gap = Math.max(0, k.budget - k.inHand);
+    k.status = !k.months ? 'Support ended' : k.gap===0 ? 'Fully funded' : k.funded===0 ? 'Needs sponsor' : 'Partly funded'; });
+  for (const key of ['budget','funded','paid','gap']) T[key] = sum(KIDS.map(k=>k[key]));
 }
 recalc();
 let HELD0 = T.funded - T.paid;
-let TODAY = '2026-12-03';
 const kid = id => KIDS.find(k=>k.id===id);
 const clean = s => s.replace(/[<>&"']/g,'').trim();
 
@@ -509,11 +521,12 @@ async function readDocument(file){
   }
   throw new Error('That photo is too detailed. Try another.');
 }
+const endedText = k => `Support ended at age ${END_AGE[k.sex]}`;
 const card = k => `<a class="kid" href="#y/${k.id}">
   <div class="top">${avatar(k)}<div><div class="name">${k.name}</div><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
   <div class="note">${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
-  ${meter(k.funded,k.need)}
-  <div class="figs"><span><b>${tk(k.funded)}</b> of ${tk(k.need)}</span><b>${pct(k.funded,k.need)}%</b></div>
+  ${k.months?`${meter(k.inHand,k.budget)}
+  <div class="figs"><span><b>${tk(k.inHand)}</b> of ${tk(k.budget)}</span><b>${pct(k.inHand,k.budget)}%</b></div>`:`<div class="note" style="margin:10px 0">${endedText(k)}</div>`}
   <div class="row between">${badge(k.status)}<span class="go" style="margin:0">View profile →</span></div></a>`;
 const bars = rows => { const m = Math.max(...rows.map(r=>r[1]),1);
   return rows.map(r=>`<div class="brow"><span>${r[0]}</span><div class="bar"><i style="width:${r[1]/m*100}%;background:var(--accent);border-radius:3px"></i></div><span>${tk(r[1])}</span></div>`).join(''); };
@@ -542,7 +555,7 @@ function chart(){
 // icon, title, explanation
 const STEPS = [
   ['heart','You give','Choose a child or the general fund, then pay by bKash, Nagad, Bangla QR or bank transfer.'],
-  ['shield','We verify the yatim','As Shariah defines it: a child whose father has died. We support boys until they reach maturity (bulugh), and girls until marriage.'],
+  ['shield','We verify the yatim','As Shariah defines it: a child whose father has died. We support boys until they turn 12, and girls until they turn 18 or marry.'],
   ['wallet','We pay the legal guardian',"Your gift goes to the child's legal guardian, for education, food, clothes and medical needs."],
   ['list','We collect the receipt','The school or madrasa issues a receipt for the money it has received.'],
   ['check','The payment is validated','We match the receipt to the payment, so you can trace your gift.']
@@ -562,14 +575,14 @@ const aboutSection = () => `<section class="panel about sec" aria-labelledby="ab
 const urgentCard = k => `<div class="kid">
   <div class="top">${avatar(k)}<div><h3 class="name">${k.name}</h3><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
   <div class="note">${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
-  ${meter(k.funded,k.need)}
+  ${meter(k.inHand,k.budget)}
   <div class="gap"><b>${tk(k.gap)}</b> <span>still needed</span></div>
   <div class="row between"><a class="btn primary sm" href="#donate/${k.id}">Sponsor ${k.name.split(' ')[0]}</a><a class="more" href="#y/${k.id}">View profile →</a></div></div>`;
 // programme figures on the overview, counted over all years
 function glanceSection(){
   const balance=T.funded-T.paid; // money not yet paid out
   const figures=[['users',KIDS.length,'Total yatims'],
-    ['heart',KIDS.filter(k=>k.funded>0).length,'Yatims currently supported'],
+    ['heart',KIDS.filter(k=>k.months&&k.funded>0).length,'Yatims currently supported'],
     ['wallet',tk(T.funded),'Total fund raised'],
     ['cash',tk(balance),'Current fund']];
   const types=HEADS.map((h,i)=>[h,sum(LEDGER.filter(r=>r.head===i).map(r=>r.amt))]);
@@ -579,7 +592,7 @@ function glanceSection(){
     <div class="row" style="margin-top:16px"><a class="btn primary" href="#donate">${icon('heart')}Donate Now</a><a class="btn" href="#transparency">${icon('shield')}Validate Your Donation</a></div></section>`;
 }
 function overview(){
-  const need=KIDS.filter(k=>k.gap>0).sort((a,b)=>b.gap/b.need-a.gap/a.need);
+  const need=KIDS.filter(k=>k.gap>0).sort((a,b)=>b.gap/b.budget-a.gap/a.budget);
   return `<section class="hero">
     <div><span class="label">Education · Food · Clothes · Medical</span>
       <h1>Help an orphan child learn, eat and stay well.</h1>
@@ -601,7 +614,7 @@ function overview(){
 function directory(preset){
   const group=(title,key,vals)=>`<h5>${title}</h5>`+vals.map(([v,t])=>`<label><input type="checkbox" data-k="${key}" value="${v}" ${v===preset?'checked':''}>${t}<span>${KIDS.filter(k=>k[key]===v).length}</span></label>`).join('');
   return `<section class="explore"><aside class="panel side" id="filters">
-    ${group('Funding status','status',['Needs sponsor','Partly funded','Fully funded'].map(s=>[s,s]))}
+    ${group('Funding status','status',['Needs sponsor','Partly funded','Fully funded','Support ended'].map(s=>[s,s]))}
     ${group('Institution','inst',Object.entries(INST).map(([v,i])=>[v,i[0]]))}
     </aside><div><div class="note" id="count" style="margin-bottom:8px"></div><div class="cards" id="list"></div></div></section>`;
 }
@@ -619,12 +632,13 @@ function profile(id){
       <div><h1 style="margin:0;font-size:24px">${k.name}</h1><div class="note">${k.id} · age ${k.age} · ${k.cls} · ${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
       <div style="margin-top:6px">${badge(k.status)} <span class="badge ok">Verified yatim</span></div></div></div>
     <div class="row">${isAdmin()?`<a class="btn" href="#admin/edit/${k.id}">Edit profile</a>`:''}${k.gap?`<a class="btn primary" href="#donate/${k.id}">Sponsor ${k.name.split(' ')[0]}</a>`:''}</div></div></section>
-  ${isAdmin()&&portal==='admin'?`<section class="panel"><div class="label">Family and residence · admin only</div><h2>Private record</h2><div class="cards">${
+  ${isAdmin()&&portal==='admin'?`<section class="panel"><div class="label">Family and residence · admin only</div><h2>Private record</h2><div class="cards"><div class="fact"><div class="note">Date of birth</div>${day(k.dob)}</div>${
     FAMILY.map(([key,label])=>`<div class="fact"><div class="note">${label}</div>${k.fam[key]}</div>`).join('')}</div></section>`:''}
   <section class="two">
-    <div class="panel"><div class="label">2026 budget</div><div class="big" style="font-size:44px">${tk(k.funded)}<small>of ${tk(k.need)}</small></div>
-      <div style="margin:12px 0">${meter(k.funded,k.need)}</div>
-      <div class="split"><div><b>${tk(k.paid)}</b>Paid out</div><div><b>${tk(k.funded-k.paid)}</b>In hand</div><div style="text-align:right"><b>${tk(k.gap)}</b>Needed</div></div>
+    <div class="panel"><div class="label">Budget until age ${END_AGE[k.sex]}</div><div class="big" style="font-size:44px">${tk(k.budget)}</div>
+      <div class="note">${k.months?`${tk(k.monthly)} a month × ${k.months} ${k.months===1?'month':'months'} ahead`:endedText(k)}</div>
+      <div style="margin:12px 0">${meter(k.inHand,k.budget)}</div>
+      <div class="split"><div><b>${tk(k.paid)}</b>Paid out</div><div><b>${tk(k.inHand)}</b>In hand</div><div style="text-align:right"><b>${tk(k.gap)}</b>Needed</div></div>
       <div style="margin-top:16px">${bars(HEADS.map((h,i)=>[h,sum(k.pay.filter(p=>p[1]===i).map(p=>p[2]))]))}</div></div>
     <div class="panel"><div class="label">Latest news</div><h2>Updates for donors</h2>
       <div class="timeline">${k.up.map(u=>`<div class="ev"><div class="d">${day(u[0])}</div>${u[1]}</div>`).join('')}</div>
@@ -725,15 +739,14 @@ function myPortal(sub){
 }
 
 /* ---------- Admin portal ---------- */
-// Monthly cost is the yearly need over 12. Fund available is money received but not yet paid out.
+// Fund available is money received but not yet paid out.
 function yatimTable(){
-  return `<div class="tw"><table><tr><th>ID</th><th>Name</th><th class="r">Age</th><th>Home District</th><th>Class</th><th>Institution</th><th class="r">Monthly Cost</th><th class="r">Fund Available (#Months)</th><th>Donator</th></tr>${
+  return `<div class="tw"><table><tr><th>ID</th><th>Name</th><th class="r">Age</th><th>Home District</th><th>Class</th><th>Institution</th><th class="r">Monthly Cost</th><th class="r">Months Left</th><th class="r">Budget</th><th class="r">Fund Available (#Months)</th><th>Donator</th></tr>${
     KIDS.map(k=>{
-      const monthly=k.need/12, inHand=k.funded-k.paid;
       const gifts=DONATIONS.filter(d=>d.kid===k.id&&d.status==='Verified');
       // a gift given "where most needed" counts as the general fund, not under the giver's name
       const donors=[...new Set(gifts.map(d=>d.general?'General fund':d.donor))];
-      return `<tr><td>${k.id}</td><td><a href="#y/${k.id}">${k.name}</a><div><a class="btn sm" href="#admin/edit/${k.id}">Edit</a></div></td><td class="r">${k.age}</td><td>${k.fam.district}</td><td>${k.cls}</td><td>${INST[k.inst][0]}</td><td class="r">${tk(Math.round(monthly))}</td><td class="r">${gifts.length?`${(inHand/monthly).toFixed(1)} <span class="note">(${tk(inHand)})</span>`:'—'}</td><td>${donors.map(n=>`<span>${n}</span>`).join(', ')||'<span class="note">No donor yet</span>'}</td></tr>`;
+      return `<tr><td>${k.id}</td><td><a href="#y/${k.id}">${k.name}</a><div><a class="btn sm" href="#admin/edit/${k.id}">Edit</a></div></td><td class="r">${k.age}</td><td>${k.fam.district}</td><td>${k.cls}</td><td>${INST[k.inst][0]}</td><td class="r">${tk(k.monthly)}</td><td class="r">${k.months}</td><td class="r">${tk(k.budget)}</td><td class="r">${gifts.length?`${(k.inHand/k.monthly).toFixed(1)} <span class="note">(${tk(k.inHand)})</span>`:'—'}</td><td>${donors.map(n=>`<span>${n}</span>`).join(', ')||'<span class="note">No donor yet</span>'}</td></tr>`;
     }).join('')}</table></div>`;
 }
 const options = (list,on) => list.map(([v,t])=>`<option value="${v}"${v===on?' selected':''}>${t}</option>`).join('');
@@ -747,10 +760,10 @@ function yatimFields(k){
   return `<div class="form">
         <label>First name and initial<input type="text" id="n-name" maxlength="30" ${v(k?.name)}></label>
         <label>Boy or girl<select id="n-sex">${options([['boy','Boy'],['girl','Girl']],k?.sex)}</select></label>
-        <label>Age<input type="number" id="n-age" min="4" max="99" ${v(k?.age)}></label>
+        <label>Date of birth<input type="date" id="n-dob" max="${TODAY}" ${v(k?.dob)}></label>
         <label>Class<input type="text" id="n-cls" maxlength="12" placeholder="Class 4" ${v(k?.cls)}></label>
         <label>Institution<select id="n-inst">${options(Object.entries(INST).map(([c,i])=>[c,i[0]]),k?.inst)}</select></label>
-        <label>Yearly need (BDT)<input type="number" id="n-need" min="1000" ${v(k?.need)}></label>
+        <label>Monthly need (BDT)<input type="number" id="n-monthly" min="100" ${v(k?.monthly)}></label>
         ${k?`<label>Dream (shown on the public profile)<input type="text" id="n-dream" maxlength="100" ${v(k.dream==='Not recorded yet'?'':k.dream)}></label>`:''}
       </div>
       <div class="label" style="margin-top:16px">Family and residence</div>
@@ -795,7 +808,7 @@ function adminPortal(sub){
   if(sub==='yatims') return `<section class="panel"><div class="label">Register</div><h2>Add a yatim</h2>
       ${yatimFields()}
       <label class="check"><input type="checkbox" id="n-consent">Guardian consent and yatim verification documents are on file</label>
-      <label class="check"><input type="checkbox" id="n-eligible">Eligible: a boy who has not reached maturity, or a girl who is not married</label>
+      <label class="check"><input type="checkbox" id="n-eligible">Eligible: a boy under 12, or a girl under 18 who is not married</label>
       <button class="btn primary" data-act="addkid">Add profile</button>${note()}</section>
     <section class="panel"><div class="label">All profiles</div><h2>${KIDS.length} yatims</h2>${yatimTable()}</section>`;
   if(sub==='donors') return `<section class="panel"><div class="label">Register</div><h2>Add a donor</h2>
@@ -826,7 +839,7 @@ function adminPortal(sub){
       ${stat('list',QUEUE.length,'updates to approve','#admin/updates')}
       ${stat('wallet',tk(T.funded-T.paid),'in hand, to pay guardians','#admin/payments')}
       ${stat('users',KIDS.filter(k=>k.status==='Needs sponsor').length,'yatims without a sponsor','#admin/yatims')}</section>
-    <section class="two"><div class="panel"><div class="label">Fund position</div><h2>${tk(T.funded)} raised of ${tk(T.need)}</h2>${chart()}</div>
+    <section class="two"><div class="panel"><div class="label">Fund position</div><h2>${tk(T.gap)} needed of ${tk(T.budget)}</h2>${chart()}</div>
       <div class="panel"><div class="label">Funding gap</div><h2>By institution</h2>${bars(Object.entries(INST).map(([v,i])=>[i[0],sum(KIDS.filter(k=>k.inst===v).map(k=>k.gap))]))}</div></section>`;
 }
 
@@ -835,15 +848,16 @@ const val = id => document.getElementById(id).value;
 const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','editkid','newcode','photo','photodel','doc','docdel'];
 let docCount = 0;
 // reads the add or edit form: returns the checked details, or {error}
-function readKid(tooOld){
-  const name=clean(val('n-name')), cls=clean(val('n-cls')), sex=val('n-sex'), age=Number(val('n-age')), need=Number(val('n-need'));
-  if(!name||!cls||!(age>=4&&age<=99)||!Number.isInteger(need)||need<1000) return {error:'Fill in every field. Age 4 or more, need at least ৳1,000.'};
-  if(sex==='boy'&&age>=15) return {error:tooOld};
+function readKid(adding){
+  const name=clean(val('n-name')), cls=clean(val('n-cls')), sex=val('n-sex'), dob=val('n-dob'), monthly=Number(val('n-monthly'));
+  const at={dob,sex}; if(dob) countMonths(at);
+  if(!name||!cls||!(at.age>=4&&at.age<=99)||!Number.isInteger(monthly)||monthly<100) return {error:'Fill in every field. Age 4 or more, monthly need at least ৳100.'};
+  if(adding&&!at.months) return {error:'Support ends at 12 for boys and 18 for girls, so this child cannot be added.'};
   const fam=Object.fromEntries(FAMILY.map(([key])=>[key,clean(val('n-'+key))]));
   const missing=FAMILY.find(([key])=>!fam[key]);
   if(missing) return {error:`Fill in ${missing[1]}. Write "Unknown" if it is not known.`};
   if(!(Number.isInteger(+fam.sib)&&+fam.sib>=0&&+fam.sib<=20)) return {error:'Siblings count must be a whole number from 0 to 20.'};
-  return {name,cls,sex,age,need,inst:val('n-inst'),fam};
+  return {name,cls,sex,dob,monthly,inst:val('n-inst'),fam};
 }
 // the code is shown once; give it to the donor privately
 const codeNotice = (d,code) => `Sign-in code for ${d.name} (<span data-noi18n>${d.login}</span>):<br><span class="code" data-noi18n>${code}</span><br>Give it to the donor privately. It is shown only once and works until they set a password.`;
@@ -891,6 +905,7 @@ function act(name,id){
       // donations made on the portal carry no amount: the admin enters what actually arrived
       const amt = d.amt ?? Number(val('amt-'+d.no));
       if(!Number.isInteger(amt)||amt<1) flash=`Enter the amount received for ${d.no}, then verify.`;
+      else if(!k.months) flash=`Support for ${k.name} has ended. Reject this one or arrange a transfer with the donor.`;
       else if(amt>k.gap) flash=`${k.name} needs only ${tk(k.gap)}. Reject this one or arrange a transfer with the donor.`;
       else { d.amt=amt; d.kid=k.id; d.status='Verified'; k.funded+=amt; flash=`${d.no} verified for ${k.name}: ${tk(amt)} added`; }
     }
@@ -910,7 +925,7 @@ function act(name,id){
     }
   }
   if(name==='addkid'){
-    const msg=document.getElementById('msg'), made=readKid('A boy of 15 or older is treated as mature and cannot be added.');
+    const msg=document.getElementById('msg'), made=readKid(true);
     if(made.error) return msg.textContent=made.error;
     if(!document.getElementById('n-eligible').checked) return msg.textContent='Confirm that the child is eligible.';
     if(!document.getElementById('n-consent').checked) return msg.textContent='Consent and verification are required before a profile is added.';
@@ -919,9 +934,8 @@ function act(name,id){
     flash=`${newId} added.`;
   }
   if(name==='editkid'){
-    const k=kid(id), msg=document.getElementById('msg'), made=readKid('A boy of 15 or older is treated as mature and is no longer eligible.');
+    const k=kid(id), msg=document.getElementById('msg'), made=readKid();
     if(made.error) return msg.textContent=made.error;
-    if(made.need<k.funded) return msg.textContent=`Yearly need cannot be less than the ${tk(k.funded)} already received.`;
     Object.assign(k, made, {dream:clean(val('n-dream'))||'Not recorded yet'});
     flash=`${k.id} saved.`;
   }
@@ -1172,10 +1186,10 @@ const BN = {
 'You give':'আপনি দান করেন',
 'Choose a child or the general fund, then pay by bKash, Nagad, Bangla QR or bank transfer.':'একটি শিশু বা সাধারণ তহবিল বেছে নিন, তারপর বিকাশ, নগদ, বাংলা কিউআর বা ব্যাংক ট্রান্সফারে পরিশোধ করুন।',
 'We verify the yatim':'আমরা ইয়াতিম যাচাই করি',
-'As Shariah defines it: a child whose father has died. We support boys until they reach maturity (bulugh), and girls until marriage.':'শরিয়াহর সংজ্ঞা অনুযায়ী যার পিতা মারা গেছেন। ছেলেদের বালেগ হওয়া পর্যন্ত এবং মেয়েদের বিয়ে পর্যন্ত আমরা সহায়তা করি।',
+'As Shariah defines it: a child whose father has died. We support boys until they turn 12, and girls until they turn 18 or marry.':'শরিয়াহর সংজ্ঞা অনুযায়ী যার পিতা মারা গেছেন। ছেলেদের ১২ বছর পূর্ণ হওয়া পর্যন্ত এবং মেয়েদের ১৮ বছর পূর্ণ হওয়া বা বিয়ে পর্যন্ত আমরা সহায়তা করি।',
 'Boy or girl':'ছেলে না মেয়ে','Boy':'ছেলে','Girl':'মেয়ে',
-'Eligible: a boy who has not reached maturity, or a girl who is not married':'যোগ্য: এখনো বালেগ হয়নি এমন ছেলে, অথবা অবিবাহিত মেয়ে',
-'A boy of 15 or older is treated as mature and cannot be added.':'১৫ বা তার বেশি বয়সের ছেলেকে বালেগ ধরা হয়, তাই যোগ করা যাবে না।',
+'Eligible: a boy under 12, or a girl under 18 who is not married':'যোগ্য: ১২ বছরের কম বয়সী ছেলে, অথবা ১৮ বছরের কম বয়সী অবিবাহিত মেয়ে',
+'Support ends at 12 for boys and 18 for girls, so this child cannot be added.':'ছেলেদের ১২ ও মেয়েদের ১৮ বছরে সহায়তা শেষ হয়, তাই এই শিশুকে যোগ করা যাবে না।',
 'Confirm that the child is eligible.':'শিশুটি যোগ্য কিনা নিশ্চিত করুন।',
 "Father's death certificate":'পিতার মৃত্যু সনদ',
 "Child's birth certificate":'শিশুর জন্ম নিবন্ধন সনদ',
@@ -1232,10 +1246,10 @@ const BN = {
 'Where to help':'কোথায় সাহায্য করবেন','Choose how you give':'কীভাবে দেবেন বেছে নিন','waiting for a first sponsor':'প্রথম পৃষ্ঠপোষকের অপেক্ষায়','See profile →':'পরিচিতি দেখুন →','partly funded':'আংশিক অর্থায়িত','Close the gap →':'ঘাটতি পূরণ করুন →',
 'average cost per child per month':'শিশুপ্রতি গড় মাসিক খরচ','Donate →':'দান করুন →','receipted payments in 2026':'২০২৬-এ রসিদসহ পরিশোধ','See the ledger →':'খতিয়ান দেখুন →','Most urgent':'সবচেয়ে জরুরি','These children need your support':'এই শিশুদের আপনার সহায়তা প্রয়োজন','View profile →':'পরিচিতি দেখুন →',
 // profiles and filters
-'Fully funded':'পূর্ণ অর্থায়িত','Needs sponsor':'পৃষ্ঠপোষক প্রয়োজন','Partly funded':'আংশিক অর্থায়িত','Funding status':'অর্থায়নের অবস্থা','Institution':'প্রতিষ্ঠান','No profile matches these filters.':'এই বাছাইয়ে কোনো পরিচিতি মেলেনি।','Profile not found.':'পরিচিতি পাওয়া যায়নি।',
+'Fully funded':'পূর্ণ অর্থায়িত','Needs sponsor':'পৃষ্ঠপোষক প্রয়োজন','Partly funded':'আংশিক অর্থায়িত','Support ended':'সহায়তা শেষ','Funding status':'অর্থায়নের অবস্থা','Institution':'প্রতিষ্ঠান','No profile matches these filters.':'এই বাছাইয়ে কোনো পরিচিতি মেলেনি।','Profile not found.':'পরিচিতি পাওয়া যায়নি।',
 '← All profiles':'← সব পরিচিতি','Family and residence · admin only':'পরিবার ও বাসস্থান','Family and residence':'পরিবার ও বাসস্থান','admin only':'শুধু অ্যাডমিন','Private record':'গোপন তথ্য',
 "Father's name":'বাবার নাম',"Father's profession":'বাবার পেশা',"Cause of father's death":'বাবার মৃত্যুর কারণ','Address':'ঠিকানা',"Mother's name":'মায়ের নাম',"Mother's profession":'মায়ের পেশা','Siblings count':'ভাইবোনের সংখ্যা','Current location':'বর্তমান অবস্থান','Home district':'নিজ জেলা',
-'2026 budget':'২০২৬-এর বাজেট','Paid out':'পরিশোধিত','In hand':'হাতে আছে','Needed':'প্রয়োজন','Latest news':'সর্বশেষ খবর','Updates for donors':'দাতাদের জন্য হালনাগাদ','Study progress':'পড়াশোনার অগ্রগতি','No results yet':'এখনো কোনো ফলাফল নেই',
+'Paid out':'পরিশোধিত','In hand':'হাতে আছে','Needed':'প্রয়োজন','Latest news':'সর্বশেষ খবর','Updates for donors':'দাতাদের জন্য হালনাগাদ','Study progress':'পড়াশোনার অগ্রগতি','No results yet':'এখনো কোনো ফলাফল নেই',
 'Exam':'পরীক্ষা','Grade':'গ্রেড','Class position':'শ্রেণিতে অবস্থান','Receipts':'রসিদ','Payments for this child':'এই শিশুর জন্য পরিশোধ','No payments yet.':'এখনো কোনো পরিশোধ নেই।','Not recorded yet':'এখনো লিপিবদ্ধ হয়নি',
 '1st term':'১ম সাময়িক','2nd term':'২য় সাময়িক','Half-yearly':'অর্ধবার্ষিক','Pre-annual':'প্রাক-বার্ষিক','Pre-test':'প্রাক-নির্বাচনী','Test exam':'নির্বাচনী পরীক্ষা','Year-change':'বর্ষ পরিবর্তন',
 // sample content
@@ -1263,8 +1277,8 @@ const BN = {
 'Security':'নিরাপত্তা','Change password':'পাসওয়ার্ড পরিবর্তন','Current password':'বর্তমান পাসওয়ার্ড','New password':'নতুন পাসওয়ার্ড','New password again':'নতুন পাসওয়ার্ড আবার','Support in 2026':'২০২৬-এর সহায়তা','given this year':'এ বছর দান','children supported':'সহায়তাপ্রাপ্ত শিশু','children you support':'আপনার সহায়তাপ্রাপ্ত শিশু','of it as Zakat':'এর মধ্যে যাকাত',
 'My children':'আমার শিশুরা','Follow their progress':'তাদের অগ্রগতি দেখুন','Recent news':'সাম্প্রতিক খবর','From your children':'আপনার শিশুদের থেকে',
 // admin
-'Register':'নিবন্ধন','Add a yatim':'ইয়াতিম যোগ করুন','First name and initial':'নাম ও পদবির আদ্যক্ষর','Age':'বয়স','Class':'শ্রেণি','Yearly need (BDT)':'বার্ষিক প্রয়োজন (টাকা)','Visible to admins only. Never shown on the public site or donor portal.':'শুধু অ্যাডমিন দেখতে পারেন। সাধারণ সাইট বা দাতা পোর্টালে কখনো দেখানো হয় না।',
-'Add profile':'পরিচিতি যোগ করুন','All profiles':'সব পরিচিতি','ID':'আইডি','Name':'নাম','Home District':'নিজ জেলা','Monthly Cost':'মাসিক খরচ','Fund Available (#Months)':'জমা অর্থ (মাস)','Donator':'দাতা','No donor yet':'এখনো দাতা নেই',
+'Register':'নিবন্ধন','Add a yatim':'ইয়াতিম যোগ করুন','First name and initial':'নাম ও পদবির আদ্যক্ষর','Age':'বয়স','Class':'শ্রেণি','Date of birth':'জন্ম তারিখ','Monthly need (BDT)':'মাসিক প্রয়োজন (টাকা)','Visible to admins only. Never shown on the public site or donor portal.':'শুধু অ্যাডমিন দেখতে পারেন। সাধারণ সাইট বা দাতা পোর্টালে কখনো দেখানো হয় না।',
+'Add profile':'পরিচিতি যোগ করুন','All profiles':'সব পরিচিতি','ID':'আইডি','Name':'নাম','Home District':'নিজ জেলা','Monthly Cost':'মাসিক খরচ','Months Left':'বাকি মাস','Budget':'বাজেট','Fund Available (#Months)':'জমা অর্থ (মাস)','Donator':'দাতা','No donor yet':'এখনো দাতা নেই',
 'Add a donor':'দাতা যোগ করুন','Full name':'পূর্ণ নাম','Mobile number or email':'মোবাইল নম্বর বা ইমেইল','Add donor and create code':'দাতা যোগ করে কোড তৈরি করুন','Accounts':'অ্যাকাউন্টসমূহ','Sign-in':'সাইন-ইন','Added by':'যোগ করেছেন','Self sign-up':'নিজে নিবন্ধিত','Verified gifts':'যাচাইকৃত দান',
 'Invited':'আমন্ত্রিত','Active':'সক্রিয়','No sign-in yet':'এখনো সাইন-ইন নেই','Reset with new code':'নতুন কোডে রিসেট','New code':'নতুন কোড','Create code':'কোড তৈরি','Give it to the donor privately. It is shown only once and works until they set a password.':'দাতাকে গোপনে দিন। এটি একবারই দেখানো হয় এবং পাসওয়ার্ড সেট করা পর্যন্ত কাজ করে।',
 'Check the money has arrived before you verify. Only verified donations are counted.':'যাচাইয়ের আগে টাকা পৌঁছেছে কিনা নিশ্চিত হোন। শুধু যাচাইকৃত দান গণনা করা হয়।','Record a payment':'পরিশোধ লিপিবদ্ধ করুন','Yatim (balance in hand)':'ইয়াতিম (হাতে থাকা অর্থ)','Amount (BDT)':'পরিমাণ (টাকা)','Upload in live portal':'আসল পোর্টালে আপলোড হবে','Record payment':'পরিশোধ লিপিবদ্ধ করুন','No balance is waiting to be paid out.':'পরিশোধের জন্য কোনো অর্থ জমা নেই।','Ledger':'খতিয়ান',
@@ -1278,7 +1292,7 @@ const BN = {
 // messages
 'Use at least 8 characters, with a letter and a number.':'অন্তত ৮ অক্ষর দিন, একটি ইংরেজি বর্ণ ও একটি সংখ্যাসহ।','The two new passwords do not match.':'দুটি নতুন পাসওয়ার্ড মেলেনি।','Choose a password that is not the code.':'কোড ছাড়া অন্য পাসওয়ার্ড দিন।','Your current password is not correct.':'বর্তমান পাসওয়ার্ড সঠিক নয়।','The new password must differ from the current one.':'নতুন পাসওয়ার্ড বর্তমানটির থেকে আলাদা হতে হবে।','Password changed.':'পাসওয়ার্ড পরিবর্তন হয়েছে।','Checking…':'যাচাই করা হচ্ছে…',
 'Mobile number or email, or password, is not correct.':'মোবাইল নম্বর/ইমেইল বা পাসওয়ার্ড সঠিক নয়।','Enter an 11-digit mobile number (01…) or an email address.':'১১ সংখ্যার মোবাইল নম্বর (০১…) বা ইমেইল ঠিকানা দিন।','That mobile number or email already has an account.':'এই মোবাইল নম্বর বা ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে।','Enter your name.':'আপনার নাম লিখুন।',"Enter the donor's name.":'দাতার নাম লিখুন।',
-'Sample only: the live portal would download a PDF receipt.':'শুধু নমুনা: আসল পোর্টালে পিডিএফ রসিদ ডাউনলোড হবে।','Saved (sample only).':'সংরক্ষিত হয়েছে (শুধু নমুনা)।','Update discarded.':'হালনাগাদ বাদ দেওয়া হয়েছে।','Fill in every field. Age 4 or more, need at least ৳1,000.':'সব ঘর পূরণ করুন। বয়স ৪ বা তার বেশি, প্রয়োজন কমপক্ষে ৳১,০০০।','Siblings count must be a whole number from 0 to 20.':'ভাইবোনের সংখ্যা ০ থেকে ২০-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।','Consent and verification are required before a profile is added.':'পরিচিতি যোগ করার আগে সম্মতি ও যাচাই প্রয়োজন।',
+'Sample only: the live portal would download a PDF receipt.':'শুধু নমুনা: আসল পোর্টালে পিডিএফ রসিদ ডাউনলোড হবে।','Saved (sample only).':'সংরক্ষিত হয়েছে (শুধু নমুনা)।','Update discarded.':'হালনাগাদ বাদ দেওয়া হয়েছে।','Fill in every field. Age 4 or more, monthly need at least ৳100.':'সব ঘর পূরণ করুন। বয়স ৪ বা তার বেশি, মাসিক প্রয়োজন কমপক্ষে ৳১০০।','Siblings count must be a whole number from 0 to 20.':'ভাইবোনের সংখ্যা ০ থেকে ২০-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।','Consent and verification are required before a profile is added.':'পরিচিতি যোগ করার আগে সম্মতি ও যাচাই প্রয়োজন।',
 // documents and the general fund
 'General fund':'সাধারণ তহবিল','Documents · admin only':'কাগজপত্র · শুধু অ্যাডমিন','Papers on file':'সংরক্ষিত কাগজপত্র',
 'Only admins can see or download them. Use a PDF under 2 MB, or a JPG or PNG picture.':'শুধু অ্যাডমিন এগুলো দেখতে বা ডাউনলোড করতে পারেন। ২ MB-এর কম আকারের PDF, অথবা JPG বা PNG ছবি দিন।',
@@ -1289,7 +1303,7 @@ const BN = {
 'Document added.':'কাগজ যোগ হয়েছে।','Document added (sample only).':'কাগজ যোগ হয়েছে (শুধু নমুনা)।','Document removed.':'কাগজ মুছে ফেলা হয়েছে।','Delete this document? This cannot be undone.':'এই কাগজটি মুছবেন? এটি আর ফেরানো যাবে না।',
 // editing a child
 'Edit':'সম্পাদনা','Edit profile':'পরিচিতি সম্পাদনা','← Back to profile':'← পরিচিতিতে ফিরুন','Edit details · admin only':'তথ্য সম্পাদনা · শুধু অ্যাডমিন',
-'Dream (shown on the public profile)':'স্বপ্ন (সাধারণ পরিচিতিতে দেখানো হয়)','A boy of 15 or older is treated as mature and is no longer eligible.':'১৫ বা তার বেশি বয়সের ছেলেকে বালেগ ধরা হয়, তাই সে আর যোগ্য নয়।'
+'Dream (shown on the public profile)':'স্বপ্ন (সাধারণ পরিচিতিতে দেখানো হয়)'
 };
 const MONTHS = {Jan:'জানু',Feb:'ফেব্রু',Mar:'মার্চ',Apr:'এপ্রিল',May:'মে',Jun:'জুন',Jul:'জুলাই',Aug:'আগস্ট',Sep:'সেপ্টে',Sept:'সেপ্টে',Oct:'অক্টো',Nov:'নভে',Dec:'ডিসে'};
 const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
@@ -1297,7 +1311,10 @@ const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
 const RULES = [
   [/^Photo of (.+)$/, m=>`${m[1]}-এর ছবি`],
   [/^(AD-\d+) saved\.$/, m=>`${m[1]} সংরক্ষিত হয়েছে।`],
-  [/^Yearly need cannot be less than the (৳[\d,]+) already received\.$/, m=>`বার্ষিক প্রয়োজন ইতোমধ্যে পাওয়া ${m[1]}-এর কম হতে পারে না।`],
+  [/^Budget until age (\d+)$/, m=>`${m[1]} বছর বয়স পর্যন্ত বাজেট`],
+  [/^(৳[\d,]+) a month × (\d+) months? ahead$/, m=>`মাসে ${m[1]} × সামনের ${m[2]} মাস`],
+  [/^Support ended at age (\d+)$/, m=>`${m[1]} বছর বয়সে সহায়তা শেষ হয়েছে`],
+  [/^Support for (.+) has ended\. Reject this one or arrange a transfer with the donor\.$/, m=>`${m[1]}-এর সহায়তা শেষ হয়েছে। এটি বাতিল করুন অথবা দাতার সাথে স্থানান্তরের ব্যবস্থা করুন।`],
   [/^Step (\d+)$/, m=>`ধাপ ${m[1]}`],
   [/^View (\d+) →$/, m=>`${m[1]} জন দেখুন →`],
   [new RegExp(`^(\\d{1,2}) (${MON}) (\\d{4})$`), m=>`${m[1]} ${MONTHS[m[2]]} ${m[3]}`],
@@ -1308,7 +1325,7 @@ const RULES = [
   [/^(\d+)K$/, m=>`${m[1]} হা.`],
   [/^of (৳[\d,]+)$/, m=>`/ ${m[1]}`],
   [/^(৳[\d,]+) needed$/, m=>`${m[1]} প্রয়োজন`],
-  [/^(৳[\d,]+) raised of (৳[\d,]+)$/, m=>`${m[2]}-এর মধ্যে ${m[1]} সংগৃহীত`],
+  [/^(৳[\d,]+) needed of (৳[\d,]+)$/, m=>`${m[2]}-এর মধ্যে ${m[1]} প্রয়োজন`],
   [/^(৳[\d,]+) paid in 2026$/, m=>`2026-এ ${m[1]} পরিশোধিত`],
   [/^(\d+)% of this year's need is funded$/, m=>`এ বছরের প্রয়োজনের ${m[1]}% সংগৃহীত`],
   [/^(\d+) of (\d+) profiles$/, m=>`${m[2]}টির মধ্যে ${m[1]}টি পরিচিতি`],

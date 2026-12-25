@@ -1,5 +1,8 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
+
+END_AGE = {'boy': 12, 'girl': 18}  # support, and so the budget, ends at this age
 
 
 class Institution(models.Model):
@@ -14,11 +17,11 @@ class Institution(models.Model):
 class Yatim(models.Model):
     code = models.CharField(max_length=40, unique=True)
     name = models.CharField(max_length=30)  # first name and initial only
-    age = models.PositiveSmallIntegerField()
+    dob = models.DateField()  # admin only
     sex = models.CharField(max_length=4, choices=[('boy', 'Boy'), ('girl', 'Girl')])
     cls = models.CharField(max_length=12)
     institution = models.ForeignKey(Institution, on_delete=models.PROTECT)
-    need = models.PositiveIntegerField()
+    monthly = models.PositiveIntegerField()  # what the child needs each month
     dream = models.CharField(max_length=100, blank=True)
     attendance = models.PositiveSmallIntegerField(null=True, blank=True)
     results = models.JSONField(default=list, blank=True)
@@ -26,6 +29,23 @@ class Yatim(models.Model):
     # a small JPEG, seen only by admins and this child's donors; photo_id is empty when there is none
     photo = models.BinaryField(blank=True, default=b'')
     photo_id = models.CharField(max_length=16, blank=True)
+
+    @property
+    def age(self):
+        now = timezone.localdate()
+        return now.year - self.dob.year - ((now.month, now.day) < (self.dob.month, self.dob.day))
+
+    @property
+    def months(self):
+        """Whole calendar months until support ends, at least 1 while it lasts. The page counts the same way."""
+        now, end = timezone.localdate(), END_AGE[self.sex]
+        if self.age >= end:
+            return 0
+        return max(1, (self.dob.year + end - now.year) * 12 + self.dob.month - now.month)
+
+    @property
+    def budget(self):
+        return self.monthly * self.months
 
 
 class Document(models.Model):

@@ -28,8 +28,8 @@ class Command(BaseCommand):
         yatims = {}
         for k in data['kids']:
             yatims[k['id']] = Yatim.objects.create(
-                code=k['id'], name=k['name'], age=k['age'], sex=k['sex'], cls=k['cls'], institution_id=k['inst'],
-                need=k['need'], dream=k['dream'], attendance=k['att'], results=k['res'], family=k['fam'])
+                code=k['id'], name=k['name'], dob=k['dob'], sex=k['sex'], cls=k['cls'], institution_id=k['inst'],
+                monthly=k['monthly'], dream=k['dream'], attendance=k['att'], results=k['res'], family=k['fam'])
             for date, text in k['up']:
                 Update.objects.create(yatim=yatims[k['id']], date=date, text=text, approved=True)
 

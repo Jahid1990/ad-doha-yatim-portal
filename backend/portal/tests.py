@@ -1,6 +1,8 @@
 import base64
 import json
+from datetime import date
 from io import StringIO
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
@@ -8,6 +10,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client, TestCase
 
+from . import models
 from .models import AuditLog, Document, Donation, Donor, Payment, Yatim
 
 
@@ -20,6 +23,11 @@ JPEG = (b'\xff\xd8' + segment(0xE0, b'JFIF\0') + segment(0xE1, b'Exif\0SECRET-LO
         + segment(0xC0, b'\x08\x00\x0a\x00\x0a\x01\x01\x11\x00') + segment(0xDA, b'\x01\x01\x00\x00\x3f\x00')
         + b'\x00\xff\xd9')
 IMAGE = 'data:image/jpeg;base64,' + base64.b64encode(JPEG).decode()
+
+
+def born(age):
+    # a birthday on 1 January, so the age is right on any day the tests run
+    return f'{models.timezone.localdate().year - age}-01-01'
 
 
 class PortalTests(TestCase):
@@ -53,7 +61,7 @@ class PortalTests(TestCase):
         self.assertIsNone(s['user'])
         self.assertEqual((s['donors'], s['donations'], s['queue']), ([], [], []))
         self.assertEqual(len(s['kids']), 8)
-        self.assertFalse(any('fam' in k for k in s['kids']))
+        self.assertFalse(any('fam' in k or 'dob' in k for k in s['kids']))
 
     def test_seeded_totals_match_the_sample(self):
         kids = self.state(Client())['kids']
@@ -133,22 +141,56 @@ class PortalTests(TestCase):
     def test_eligibility_rule(self):
         family = {k: 'x' for k in ('father', 'fjob', 'fdeath', 'addr', 'mother', 'mjob', 'loc', 'district')}
         family['sib'] = '1'
-        base = dict(name='Test T.', cls='Class 4', inst='noor', need=5000, consent=True, family=family)
+        base = dict(name='Test T.', cls='Class 4', inst='noor', monthly=500, consent=True, family=family)
         admin = self.admin()
         add = lambda **kw: self.post(admin, 'admin/yatim', **{**base, **kw}).status_code
-        self.assertEqual(add(sex='boy', age=16, eligible=True), 400)
-        self.assertEqual(add(sex='boy', age=14, eligible=False), 400)
-        self.assertEqual(add(sex='boy', age=14, eligible=True), 200)
-        self.assertEqual(add(sex='girl', age=19, eligible=True), 200)
+        self.assertEqual(add(sex='boy', dob=born(12), eligible=True), 400)
+        self.assertEqual(add(sex='girl', dob=born(18), eligible=True), 400)
+        self.assertEqual(add(sex='boy', dob=born(3), eligible=True), 400)
+        self.assertEqual(add(sex='boy', dob='not a date', eligible=True), 400)
+        self.assertEqual(add(sex='boy', dob=born(11), eligible=False), 400)
+        self.assertEqual(add(sex='boy', dob=born(11), eligible=True), 200)
+        self.assertEqual(add(sex='girl', dob=born(17), eligible=True), 200)
         self.assertEqual(Yatim.objects.count(), 10)
+
+    def test_months_ahead_until_12_for_boys_and_18_for_girls(self):
+        for sex, dob, now, months in (
+                ('boy', date(2015, 6, 14), date(2026, 12, 3), 6), ('girl', date(2015, 6, 14), date(2026, 12, 3), 78),
+                ('boy', date(2015, 6, 14), date(2027, 6, 13), 1), ('boy', date(2015, 6, 14), date(2027, 6, 14), 0),
+                ('girl', date(2008, 2, 29), date(2026, 2, 28), 1), ('girl', date(2008, 2, 29), date(2026, 3, 1), 0)):
+            with patch.object(models.timezone, 'localdate', return_value=now):
+                child = Yatim(sex=sex, dob=dob, monthly=2000)
+                self.assertEqual((child.months, child.budget), (months, 2000 * months), (sex, dob, now))
+
+    def test_only_money_in_hand_counts_towards_the_budget(self):
+        admin, donor = self.admin(), self.donor()
+        k = self.state(admin)['kids'][3]  # AD-004: most of what she received is already paid out
+        in_hand = k['funded'] - sum(p[2] for p in k['pay'])
+        child = Yatim.objects.get(code='AD-004')
+        Yatim.objects.filter(pk=child.pk).update(dob=born(16))  # keeps the test valid in later years
+        child.refresh_from_db()
+        needed = child.budget - in_hand
+        number = self.post(donor, 'donate', kid='AD-004', type='Sadaqah', via='bKash').json()['no']
+        self.assertEqual(self.post(admin, 'admin/verify', no=number, amount=needed + 1).status_code, 400)
+        self.assertEqual(self.post(admin, 'admin/verify', no=number, amount=needed).status_code, 200)
+
+    def test_no_new_gifts_after_support_has_ended(self):
+        admin, donor = self.admin(), self.donor()
+        number = self.post(donor, 'donate', kid='AD-006', type='Sadaqah', via='bKash').json()['no']
+        Yatim.objects.filter(code='AD-006').update(dob=born(18))
+        self.assertEqual(self.state(admin)['kids'][5]['months'], 0)
+        r = self.post(admin, 'admin/verify', no=number, amount=500)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('has ended', r.json()['error'])
+        self.assertEqual(self.post(donor, 'donate', kid='AD-006', type='Sadaqah', via='bKash').status_code, 400)
 
     def test_admin_can_edit_a_child(self):
         admin = self.admin()
-        old = self.state(admin)['kids'][0]  # AD-001: a boy whose year is fully funded
-        base = dict(kid='AD-001', name='Changed C.', cls='Class 6', sex='boy', age=12, inst='ilm', need=30000,
+        old = self.state(admin)['kids'][0]  # AD-001
+        base = dict(kid='AD-001', name='Changed C.', cls='Class 6', sex='boy', dob=born(12), inst='ilm', monthly=2500,
                     dream='<b>Teach</b>', family={**old['fam'], 'sib': '0', 'addr': 'New village'})
         edit = lambda **kw: self.post(admin, 'admin/yatim-edit', **{**base, **kw})
-        for bad in (dict(kid='AD-999'), dict(age=15), dict(need=old['funded'] - 1), dict(name=''),
+        for bad in (dict(kid='AD-999'), dict(dob=''), dict(monthly=99), dict(name=''),
                     dict(family={}), dict(inst='nowhere')):
             self.assertEqual(edit(**bad).status_code, 400, bad)
         self.assertEqual(self.state(admin)['kids'][0], old)  # a refused edit changes nothing
@@ -156,13 +198,14 @@ class PortalTests(TestCase):
         r = edit()
         self.assertEqual(r.status_code, 200, r.content)
         new = self.state(admin)['kids'][0]
-        self.assertEqual((new['name'], new['cls'], new['age'], new['inst'], new['need'], new['dream']),
-                         ('Changed C.', 'Class 6', 12, 'ilm', 30000, 'bTeach/b'))
+        self.assertEqual((new['name'], new['cls'], new['dob'], new['inst'], new['monthly'], new['dream']),
+                         ('Changed C.', 'Class 6', born(12), 'ilm', 2500, 'bTeach/b'))
         self.assertEqual((new['fam']['sib'], new['fam']['addr']), (0, 'New village'))
         self.assertEqual((new['funded'], new['pay'], new['up']), (old['funded'], old['pay'], old['up']))
         entry = AuditLog.objects.get(action='edit-yatim')
-        self.assertIn('need 24000 to 30000', entry.detail)
+        self.assertIn('monthly 2000 to 2500', entry.detail)
         self.assertNotIn('New village', entry.detail)
+        self.assertNotIn(born(12), entry.detail)
         edit()
         self.assertEqual(AuditLog.objects.filter(action='edit-yatim').count(), 1)  # nothing changed, nothing logged
 

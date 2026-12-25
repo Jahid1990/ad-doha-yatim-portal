@@ -33,9 +33,9 @@
 ## Records
 
 - **Institution:** name, district, contact, verification documents
-- **Yatim:** ID, boy or girl, eligibility and its last review date, public name, private full details, institution, class, guardian consent, status
+- **Yatim:** ID, boy or girl, date of birth (admin only), eligibility and its last review date, public name, private full details, institution, class, guardian consent, status
 - **Family (admin only):** father's name, profession and cause of death; mother's name and profession; siblings count; address; current location; home district
-- **Yearly need:** yatim, session, amount per head (education, food, clothes, medical)
+- **Monthly need:** yatim, amount per month. The working portal should split it by head (education, food, clothes, medical)
 - **Donation:** donor, yatim or general fund, amount, fund type, method, gateway reference, status. A gift to the general fund stays marked as one after a child is chosen for it
 - **Document (admin only):** yatim, type (certificates, guardian's ID, proof of guardianship, consent, school paper, other), scanned file, date added
 - **Allocation:** which donation funds which yatim and session
@@ -47,9 +47,11 @@
 
 - Donors pay by bKash, Nagad, Bangla QR or bank transfer only. The donation form asks for no amount or frequency; the amount received is entered at verification.
 
-- A yatim is verified before receiving funds: the father has died. Support continues for boys until maturity (bulugh; the sample form refuses boys aged 15 or older) and for girls until marriage. The working portal should review eligibility regularly and stop new donations when it ends. Papers: father's death certificate, child's birth certificate, guardian's ID and proof of guardianship.
+- A yatim is verified before receiving funds: the father has died. Support continues for boys until they turn 12 and for girls until they turn 18 or marry. The working portal should review eligibility regularly and stop new donations when it ends. Papers: father's death certificate, child's birth certificate, guardian's ID and proof of guardianship.
 - Payments go to the child's verified legal guardian. A receipt is collected from the institution and matched to the payment before it counts as validated.
 
+- A child's budget is the monthly need times the months ahead until support ends (12 for boys, 18 for girls). Months are whole calendar months, at least 1 while support lasts, and update by themselves from the date of birth.
+- Still needed is the budget less the money in hand. Money already paid out covered past months and does not count. When support ends the child stays on record and no new gifts are accepted.
 - Only verified donations count towards funding.
 - A payment cannot exceed the balance held for that child.
 - Zakat is held and reported separately.

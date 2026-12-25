@@ -33,11 +33,11 @@
   {
    "id": "AD-001",
    "name": "Abdullah R.",
-   "age": 11,
+   "dob": "2015-06-14",
    "sex": "boy",
    "cls": "Class 5",
    "inst": "noor",
-   "need": 24000,
+   "monthly": 2000,
    "dream": "Complete Hifz and become a teacher",
    "att": 94,
    "res": [
@@ -77,11 +77,11 @@
   {
    "id": "AD-002",
    "name": "Fatema A.",
-   "age": 14,
+   "dob": "2012-03-22",
    "sex": "girl",
    "cls": "Class 8",
    "inst": "shapla",
-   "need": 30000,
+   "monthly": 2500,
    "dream": "Study medicine",
    "att": 97,
    "res": [
@@ -121,11 +121,11 @@
   {
    "id": "AD-003",
    "name": "Yusuf H.",
-   "age": 9,
+   "dob": "2017-08-09",
    "sex": "boy",
    "cls": "Class 3",
    "inst": "noor",
-   "need": 20000,
+   "monthly": 1667,
    "dream": "Become an imam",
    "att": 88,
    "res": [
@@ -161,11 +161,11 @@
   {
    "id": "AD-004",
    "name": "Maryam S.",
-   "age": 16,
+   "dob": "2010-05-17",
    "sex": "girl",
    "cls": "Class 10",
    "inst": "shapla",
-   "need": 42000,
+   "monthly": 3500,
    "dream": "Become a software engineer",
    "att": 96,
    "res": [
@@ -201,11 +201,11 @@
   {
    "id": "AD-005",
    "name": "Ibrahim K.",
-   "age": 13,
+   "dob": "2013-04-02",
    "sex": "boy",
    "cls": "Class 7",
    "inst": "padma",
-   "need": 28000,
+   "monthly": 2333,
    "dream": "Join the civil service",
    "att": 91,
    "res": [
@@ -236,11 +236,11 @@
   {
    "id": "AD-006",
    "name": "Aisha N.",
-   "age": 8,
+   "dob": "2018-02-11",
    "sex": "girl",
    "cls": "Class 2",
    "inst": "ilm",
-   "need": 18000,
+   "monthly": 1500,
    "dream": "Become a doctor",
    "att": 93,
    "res": [
@@ -271,11 +271,11 @@
   {
    "id": "AD-007",
    "name": "Hamza M.",
-   "age": 13,
+   "dob": "2013-09-27",
    "sex": "boy",
    "cls": "Class 7",
    "inst": "padma",
-   "need": 48000,
+   "monthly": 4000,
    "dream": "Study accounting",
    "att": 89,
    "res": [
@@ -306,11 +306,11 @@
   {
    "id": "AD-008",
    "name": "Khadija T.",
-   "age": 12,
+   "dob": "2014-07-30",
    "sex": "girl",
    "cls": "Class 6",
    "inst": "ilm",
-   "need": 26000,
+   "monthly": 2167,
    "dream": "Become a teacher",
    "att": 95,
    "res": [

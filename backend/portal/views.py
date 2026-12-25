@@ -4,6 +4,7 @@ import json
 import re
 import secrets
 import uuid
+from datetime import date
 from functools import wraps
 
 from django.conf import settings
@@ -182,6 +183,11 @@ def paid(yatim):
     return Payment.objects.filter(yatim=yatim).aggregate(t=Sum('amount'))['t'] or 0
 
 
+def still_needed(yatim):
+    # money already paid out covered past months, so only money in hand counts towards the months ahead
+    return max(0, yatim.budget - (funded(yatim) - paid(yatim)))
+
+
 # ---------- reading ----------
 @ensure_csrf_cookie
 @require_GET
@@ -225,10 +231,11 @@ def state(request):
                 {'id': d.pk, 'kind': d.kind, 'name': d.name, 'date': timezone.localdate(d.added).isoformat()})
     kids = []
     for y in Yatim.objects.defer('photo').order_by('pk'):
-        kid = {'id': y.code, 'name': y.name, 'sex': y.sex, 'age': y.age, 'cls': y.cls, 'inst': y.institution_id,
-               'need': y.need, 'funded': totals.get(y.pk, 0), 'dream': y.dream, 'att': y.attendance,
+        kid = {'id': y.code, 'name': y.name, 'sex': y.sex, 'age': y.age, 'months': y.months, 'cls': y.cls, 'inst': y.institution_id,
+               'monthly': y.monthly, 'funded': totals.get(y.pk, 0), 'dream': y.dream, 'att': y.attendance,
                'res': y.results, 'pay': payments.get(y.pk, []), 'up': updates.get(y.pk, [])}
         if admin:
+            kid['dob'] = y.dob.isoformat()
             kid['fam'] = y.family
             kid['docs'] = documents.get(y.pk, [])
         if y.photo_id and (admin or y.pk in mine):
@@ -395,6 +402,8 @@ def donate(request, body):
         yatim = Yatim.objects.filter(code=str(code)[:40]).first()
         if not yatim:
             raise Refused('Profile not found.')
+        if not yatim.months:
+            raise Refused('Support for this child has ended.')
     donor = donor_of(request)
     row = numbered(Donation, 'number', 'DN-{:04d}', offset=200, date=today(), donor=donor,
                    donor_name=donor.name if donor else 'Guest donor', yatim=yatim, general=yatim is None,
@@ -414,11 +423,13 @@ def pending_donation(body):
 def verify(request, body):
     row = pending_donation(body)
     yatims = list(Yatim.objects.select_for_update().order_by('pk'))
-    yatim = next((y for y in yatims if y.pk == row.yatim_id), None) or max(yatims, key=lambda y: y.need - funded(y))
+    yatim = next((y for y in yatims if y.pk == row.yatim_id), None) or max(yatims, key=still_needed)
     amount = row.amount if row.amount is not None else whole(body.get('amount'))
     if not amount:
         raise Refused(f'Enter the amount received for {row.number}, then verify.')
-    gap = yatim.need - funded(yatim)
+    if not yatim.months:
+        raise Refused(f'Support for {yatim.name} has ended. Reject this one or arrange a transfer with the donor.')
+    gap = still_needed(yatim)
     if amount > gap:
         raise Refused(f'{yatim.name} needs only {taka(gap)}. Reject this one or arrange a transfer with the donor.')
     row.amount, row.yatim, row.status = amount, yatim, 'Verified'
@@ -555,17 +566,19 @@ def set_photo(request, body):
     return {'msg': message}
 
 
-def yatim_details(body, too_old):
+def yatim_details(body):
     """The fields checked the same way when a child is added or edited."""
     name, cls, sex = clean(body.get('name'), 30), clean(body.get('cls'), 12), body.get('sex')
-    age, need = whole(body.get('age')), whole(body.get('need'))
+    monthly = whole(body.get('monthly'))
+    try:
+        dob = date.fromisoformat(str(body.get('dob', '')))
+    except ValueError:
+        dob = None
     institution = Institution.objects.filter(code=str(body.get('inst', ''))[:50]).first()
     if not name or not cls or not institution or sex not in ('boy', 'girl') \
-            or age is None or not 4 <= age <= 99 or need is None or need < 1000:
-        raise Refused('Fill in every field. Age 4 or more, need at least ৳1,000.')
-    if sex == 'boy' and age >= 15:
-        raise Refused(too_old)
-    return {'name': name, 'cls': cls, 'sex': sex, 'age': age, 'need': need, 'institution': institution}
+            or not dob or not 4 <= Yatim(dob=dob).age <= 99 or monthly is None or monthly < 100:
+        raise Refused('Fill in every field. Age 4 or more, monthly need at least ৳100.')
+    return {'name': name, 'cls': cls, 'sex': sex, 'dob': dob, 'monthly': monthly, 'institution': institution}
 
 
 def family_record(body):
@@ -583,7 +596,9 @@ def family_record(body):
 
 @api('admin')
 def add_yatim(request, body):
-    details = yatim_details(body, 'A boy of 15 or older is treated as mature and cannot be added.')
+    details = yatim_details(body)
+    if not Yatim(sex=details['sex'], dob=details['dob']).months:
+        raise Refused('Support ends at 12 for boys and 18 for girls, so this child cannot be added.')
     if body.get('eligible') is not True:
         raise Refused('Confirm that the child is eligible.')
     family = family_record(body)
@@ -601,18 +616,15 @@ def edit_yatim(request, body):
     yatim = Yatim.objects.select_for_update().defer('photo').filter(code=str(body.get('kid', ''))[:40]).first()
     if not yatim:
         raise Refused('Profile not found.')
-    new = yatim_details(body, 'A boy of 15 or older is treated as mature and is no longer eligible.')
-    received = funded(yatim)
-    if new['need'] < received:
-        raise Refused(f'Yearly need cannot be less than the {taka(received)} already received.')
+    new = yatim_details(body)  # a child whose support has ended stays on record and can still be corrected
     new['family'] = family_record(body)
     new['dream'] = clean(body.get('dream'), 100) or 'Not recorded yet'
     changed = [field for field, value in new.items() if getattr(yatim, field) != value]
     if changed:
-        # which fields changed, never the private values; the need is money, so its figures are kept
+        # which fields changed, never the private values; the monthly need is money, so its figures are kept
         detail = f'{yatim.code} {", ".join(changed)}'
-        if 'need' in changed:
-            detail += f' (need {yatim.need} to {new["need"]})'
+        if 'monthly' in changed:
+            detail += f' (monthly {yatim.monthly} to {new["monthly"]})'
         for field in changed:
             setattr(yatim, field, new[field])
         yatim.save(update_fields=changed)
