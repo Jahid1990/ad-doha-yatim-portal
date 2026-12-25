@@ -45,7 +45,7 @@
 
 ## Rules
 
-- Donors pay by bKash, Nagad, Bangla QR or bank transfer only. The donation form asks for no amount or frequency; the amount received is entered at verification.
+- Donors pay by bKash, Nagad, Bangla QR or bank transfer only. The form asks for no frequency. It shows where to send the gift (number, QR or bank account), and the donor enters the amount sent and the transaction ID; each ID can be used once per method. An admin checks them against the bKash, Nagad or bank statement and enters the amount received at verification.
 
 - A yatim is verified before receiving funds: the father has died. Support continues for boys until they turn 12 and for girls until they turn 18 or marry. The working portal should review eligibility regularly and stop new donations when it ends. Papers: father's death certificate, child's birth certificate, guardian's ID and proof of guardianship.
 - Payments go to the child's verified legal guardian. A receipt is collected from the institution and matched to the payment before it counts as validated.

@@ -32,6 +32,7 @@ function load(s) {
   recalc();
   HELD0 = T.funded - T.paid;
   PAGES.admin[1] = `Pending work as of ${day(TODAY)}.`;
+  if(s.bkash) PAY.bKash.rows[0][1] = s.bkash;
   user = s.user;
   mustChange = s.mustChange;
   if(!DONORS.some(d => d.id === viewing)) viewing = DONORS[0]?.id;
@@ -104,7 +105,10 @@ addDonor = () => run(async () => {
 /* ---------- donations and admin actions ---------- */
 giveDonation = () => run(async () => {
   const [type, via] = [...document.querySelectorAll('.pick .on')].map(x => x.dataset.v);
-  const made = await api('donate', {kid:val('who') || null, type, via});
+  const sent = readSent(via);
+  if(sent.error) return say(sent.error);
+  const made = await api('donate', {kid:val('who') || null, type, via, ...sent});
+  clearSent();
   await refresh();
   say(`Demo only: no payment is taken. ${made.no} now waits for verification.`);
 });

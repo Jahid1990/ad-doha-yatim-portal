@@ -47,6 +47,10 @@ class PortalTests(TestCase):
         self.assertEqual(self.post(client, 'login', login='boss@example.org', secret='Boss-pass-12345').status_code, 200)
         return client
 
+    def trx(self):
+        self.gifts = getattr(self, 'gifts', 0) + 1
+        return f'TESTGIFT{self.gifts:02d}'
+
     def donor(self, login='new@example.org'):
         client = Client()
         r = self.post(client, 'signup', name='New Donor', login=login, password='Donor-pass-77', again='Donor-pass-77')
@@ -98,7 +102,7 @@ class PortalTests(TestCase):
 
     def test_donation_counts_only_after_verification(self):
         before = self.state(Client())['kids'][5]['funded']
-        number = self.post(self.donor(), 'donate', kid='AD-006', type='Zakat', via='bKash').json()['no']
+        number = self.post(self.donor(), 'donate', kid='AD-006', type='Zakat', via='Nagad', claimed=500, trx=self.trx()).json()['no']
         self.assertEqual(self.state(Client())['kids'][5]['funded'], before)
         admin = self.admin()
         self.assertEqual(self.post(admin, 'admin/verify', no=number).status_code, 400)  # no amount
@@ -182,6 +186,32 @@ class PortalTests(TestCase):
         self.assertEqual(edit('Padma School & College'), 400)  # now the name alone is not enough
         self.assertEqual(Institution.objects.count(), 6)
 
+    def test_gift_needs_an_amount_and_an_unused_transaction_id(self):
+        donor, admin = self.donor(), self.admin()
+        give = lambda **kw: self.post(donor, 'donate', **{'kid': 'AD-006', 'type': 'Sadaqah', 'via': 'bKash', **kw})
+        for bad in ({}, dict(claimed=500), dict(trx='9AB1CD2EF3'), dict(claimed=0, trx='9AB1CD2EF3'),
+                    dict(claimed=500, trx='<b>123456'), dict(claimed=500, trx='short')):
+            self.assertEqual(give(**bad).status_code, 400, bad)
+        number = give(claimed=500, trx=' 9ab1cd2ef3 ').json()['no']
+        self.assertEqual(give(claimed=500, trx='9AB1CD2EF3').status_code, 400)  # used once already
+        self.assertEqual(give(claimed=500, trx='9AB1CD2EF3', via='Nagad').status_code, 200)  # each method has its own IDs
+        cache.clear()  # the hourly limit is tested elsewhere
+        for via in ('Nagad', 'Bangla QR', 'Bank transfer'):
+            self.assertEqual(give(via=via).status_code, 400, via)
+        self.assertEqual(give(claimed=500, trx='FT-2026/00012345', via='Bank transfer').status_code, 200)
+        self.assertEqual(give(claimed=500, trx='FT-2026/00012345', via='bKash').status_code, 400)
+        row = next(d for d in self.state(admin)['donations'] if d['no'] == number)
+        self.assertEqual((row['trx'], row['claimed'], row['amt'], row['status']), ('9AB1CD2EF3', 500, None, 'Pending'))
+        self.assertEqual(self.post(admin, 'admin/verify', no=number).status_code, 400)  # the admin enters the amount
+        self.assertEqual(self.post(admin, 'admin/reject', no=number).status_code, 200)
+        again = give(claimed=500, trx='9AB1CD2EF3').json()['no']  # a rejected gift frees its ID
+        self.assertEqual(self.post(admin, 'admin/verify', no=again, amount=450).status_code, 200)
+        self.assertEqual(Donation.objects.get(number=again).amount, 450)
+
+    def test_bkash_number_comes_from_the_settings(self):
+        with self.settings(BKASH_NUMBER='01700000000'):
+            self.assertEqual(self.state(Client())['bkash'], '01700000000')
+
     def test_months_ahead_until_12_for_boys_and_18_for_girls(self):
         for sex, dob, now, months in (
                 ('boy', date(2015, 6, 14), date(2026, 12, 3), 6), ('girl', date(2015, 6, 14), date(2026, 12, 3), 78),
@@ -199,19 +229,19 @@ class PortalTests(TestCase):
         Yatim.objects.filter(pk=child.pk).update(dob=born(16))  # keeps the test valid in later years
         child.refresh_from_db()
         needed = child.budget - in_hand
-        number = self.post(donor, 'donate', kid='AD-004', type='Sadaqah', via='bKash').json()['no']
+        number = self.post(donor, 'donate', kid='AD-004', type='Sadaqah', via='Nagad', claimed=500, trx=self.trx()).json()['no']
         self.assertEqual(self.post(admin, 'admin/verify', no=number, amount=needed + 1).status_code, 400)
         self.assertEqual(self.post(admin, 'admin/verify', no=number, amount=needed).status_code, 200)
 
     def test_no_new_gifts_after_support_has_ended(self):
         admin, donor = self.admin(), self.donor()
-        number = self.post(donor, 'donate', kid='AD-006', type='Sadaqah', via='bKash').json()['no']
+        number = self.post(donor, 'donate', kid='AD-006', type='Sadaqah', via='Nagad', claimed=500, trx=self.trx()).json()['no']
         Yatim.objects.filter(code='AD-006').update(dob=born(18))
         self.assertEqual(self.state(admin)['kids'][5]['months'], 0)
         r = self.post(admin, 'admin/verify', no=number, amount=500)
         self.assertEqual(r.status_code, 400)
         self.assertIn('has ended', r.json()['error'])
-        self.assertEqual(self.post(donor, 'donate', kid='AD-006', type='Sadaqah', via='bKash').status_code, 400)
+        self.assertEqual(self.post(donor, 'donate', kid='AD-006', type='Sadaqah', via='Nagad', claimed=500, trx=self.trx()).status_code, 400)
 
     def test_admin_can_edit_a_child(self):
         admin = self.admin()
@@ -273,12 +303,12 @@ class PortalTests(TestCase):
 
     def test_gift_where_most_needed_stays_marked_general(self):
         donor, admin = self.donor(), self.admin()
-        number = self.post(donor, 'donate', type='Sadaqah', via='bKash').json()['no']
+        number = self.post(donor, 'donate', type='Sadaqah', via='Nagad', claimed=500, trx=self.trx()).json()['no']
         self.assertEqual(self.post(admin, 'admin/verify', no=number, amount=500).status_code, 200)
         row = Donation.objects.get(number=number)
         self.assertTrue(row.general)
         self.assertIsNotNone(row.yatim)  # a child was chosen
-        named = self.post(donor, 'donate', kid='AD-006', type='Sadaqah', via='bKash').json()['no']
+        named = self.post(donor, 'donate', kid='AD-006', type='Sadaqah', via='Nagad', claimed=500, trx=self.trx()).json()['no']
         self.assertFalse(Donation.objects.get(number=named).general)
         shown = {d['no']: d['general'] for d in self.state(admin)['donations']}
         self.assertEqual((shown[number], shown[named]), (True, False))
@@ -302,7 +332,7 @@ class PortalTests(TestCase):
         for client in (Client(), donor):
             self.assertEqual(client.get('/api/photo/AD-006').status_code, 404)
             self.assertFalse(shown(client))
-        number = self.post(donor, 'donate', kid='AD-006', type='Zakat', via='bKash').json()['no']
+        number = self.post(donor, 'donate', kid='AD-006', type='Zakat', via='Nagad', claimed=500, trx=self.trx()).json()['no']
         self.assertEqual(donor.get('/api/photo/AD-006').status_code, 404)  # not verified yet
         self.post(admin, 'admin/verify', no=number, amount=500)
         self.assertEqual(donor.get('/api/photo/AD-006').status_code, 200)

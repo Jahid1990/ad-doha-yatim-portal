@@ -1,5 +1,6 @@
 """Settings come from environment variables, so no secret is stored in the repository."""
 import os
+import re
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -52,6 +53,9 @@ CSRF_COOKIE_NAME = 'addoha_csrf'
 SESSION_COOKIE_AGE = 60 * 60 * 8
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 DATA_UPLOAD_MAX_MEMORY_SIZE = 64 * 1024
+
+# The number donors send bKash gifts to, shown on the donate page. Kept out of the public repository.
+BKASH_NUMBER = re.sub(r'\D', '', os.environ.get('ADDOHA_BKASH_NUMBER', '')).removeprefix('88')
 
 TIME_ZONE = 'Asia/Dhaka'
 USE_TZ = True

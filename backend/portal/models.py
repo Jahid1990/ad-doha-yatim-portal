@@ -87,6 +87,14 @@ class Donation(models.Model):
     fund_type = models.CharField(max_length=10)
     method = models.CharField(max_length=20)
     status = models.CharField(max_length=10, default='Pending')
+    # what the donor says was sent; an admin checks both before the gift counts
+    trx = models.CharField(max_length=30, blank=True)  # transaction ID or bank reference
+    claimed = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        constraints = [  # a rejected gift frees its transaction ID, in case it was entered wrongly
+            models.UniqueConstraint(fields=['method', 'trx'], name='one_gift_per_trx',
+                                    condition=~models.Q(trx='') & ~models.Q(status='Rejected'))]
 
 
 class Payment(models.Model):

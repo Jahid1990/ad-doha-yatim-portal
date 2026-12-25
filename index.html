@@ -212,7 +212,7 @@ select:focus,input[type=text]:focus,input[type=number]:focus,input[type=date]:fo
 .sample dd{font-weight:500;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 input:disabled{opacity:.55}
 /* own arrow, so the space to its right can be set (the native one sits against the edge) */
-select{-webkit-appearance:none;appearance:none;padding-right:46px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8' fill='none' stroke='%23386641' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 18px center;background-size:14px 8px}
+select,.combo input{-webkit-appearance:none;appearance:none;padding-right:46px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8' fill='none' stroke='%23386641' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 18px center;background-size:14px 8px}
 @media(forced-colors:active){select{-webkit-appearance:auto;appearance:auto;background-image:none}}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;align-items:end;margin-bottom:14px}
 .form label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--ink-2)}
@@ -277,6 +277,16 @@ html[lang=bn] h1{line-height:1.35!important}
 @media(max-width:480px){.topbar{column-gap:8px}.brand{flex:1 1 calc(100% - 80px);min-width:0;gap:8px}.brand strong{font-size:16px}#lang{min-width:60px;padding-left:8px;padding-right:8px}.account{gap:6px}.account .btn{padding-left:10px;padding-right:10px}}
 @media(max-width:480px){header{top:calc(-1 * var(--topbar-h,0px))}header:has(.topbar :focus-visible){top:0}.topbar{padding-top:10px;padding-bottom:4px;row-gap:8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}a.fact:hover,a.kid:hover{transform:none}}
+.combo{position:relative}
+.combo ul{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);max-height:300px;overflow:auto;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid var(--line-2);border-radius:var(--r-sm);box-shadow:0 10px 28px rgba(30,50,35,.16)}
+.combo li{min-height:44px;display:flex;align-items:center;padding:8px 12px;border-radius:8px;cursor:pointer}
+.combo li.at,.combo li[role=option]:hover{background:var(--accent-soft)}.combo li[aria-selected=true]{font-weight:700}.combo li:not([role]){cursor:default;color:var(--muted)}
+.paybox{border:1px solid var(--line-2);border-radius:var(--r-sm);padding:16px;margin-bottom:16px}
+.paybox .how{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;margin:12px 0}
+.paybox .how>div{flex:1 1 230px}.paybox .how>.qr{flex:0 0 168px;display:grid;gap:8px}
+.paybox img{width:168px;height:auto;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff}
+.payrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.payrow .btn{min-height:44px}
+.paybox .num{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.paybox ol{margin:8px 0 0;padding-left:20px}
 </style>
 </head>
 <body>
@@ -651,13 +661,80 @@ function profile(id){
   </section>`;
 }
 
+// "Give to": a list that can be opened like a dropdown or searched by typing. #who holds the choice; empty is the general fund.
+const GENERAL = 'Where most needed (general fund)';
+const whoText = k => k ? `${k.name} (${k.id}) · ${tk(k.gap)} needed` : GENERAL;
+const inLang = s => typeof lang!=='undefined' && lang==='bn' ? bnDigits(tr(s)) : s;
+function whoBox(id){
+  const k=KIDS.find(k=>k.id===id&&k.gap);
+  return `<div class="combo"><input type="hidden" id="who" value="${k?k.id:''}"><input type="text" id="who-q" role="combobox" aria-label="Give to" aria-expanded="false" aria-controls="who-list" aria-autocomplete="list" aria-describedby="who-hint" autocomplete="off" spellcheck="false" value="${whoText(k)}"><ul id="who-list" role="listbox" aria-label="Give to" hidden></ul></div>
+        <div class="note" id="who-hint" style="margin-top:6px">Open the list, or type a name, ID or institution to search.</div>`;
+}
+const whoBoxes = () => ({q:document.getElementById('who-q'), list:document.getElementById('who-list')});
+// closes the list and shows the current choice again, so half-typed text is never mistaken for a choice
+function showWho(){
+  const {q,list}=whoBoxes(); if(!q) return;
+  list.hidden=true; q.setAttribute('aria-expanded','false'); q.removeAttribute('aria-activedescendant');
+  q.value=inLang(whoText(kid(val('who'))));
+}
+function openWho(search=''){
+  const {q,list}=whoBoxes(), words=search.trim().toLowerCase().split(/\s+/), chosen=val('who');
+  const found=[null,...KIDS.filter(k=>k.gap)].filter(k=>{
+    const text=[whoText(k),k&&INST[k.inst][0],k&&INST[k.inst][1]].filter(Boolean).flatMap(t=>[t,inLang(t)]).join(' ').toLowerCase();
+    return words.every(w=>text.includes(w)); });
+  list.innerHTML=found.map((k,i)=>`<li role="option" id="who-${i}" data-who="${k?k.id:''}" aria-selected="${(k?k.id:'')===chosen}">${whoText(k)}</li>`).join('')||'<li>No child matches your search.</li>';
+  list.hidden=false; q.setAttribute('aria-expanded','true');
+  const options=[...list.querySelectorAll('[role=option]')];
+  markWho(search ? options[0] : options.find(o=>o.dataset.who===chosen));
+}
+function markWho(option){
+  const {q,list}=whoBoxes();
+  list.querySelector('.at')?.classList.remove('at');
+  if(!option) return q.removeAttribute('aria-activedescendant');
+  option.classList.add('at'); q.setAttribute('aria-activedescendant',option.id); option.scrollIntoView({block:'nearest'});
+}
+function chooseWho(option){ if(option){ document.getElementById('who').value=option.dataset.who; } showWho(); }
+
+// Where gifts are sent, in the order of the "Pay by" buttons. All placeholders: put the foundation's own details
+// and QR images here. In server mode the bKash number comes from the server's settings, so it is not in this file.
+// A personal number takes "Send Money"; a merchant number takes "Payment".
+const LAST_STEP = 'Copy the transaction ID (TrxID) and enter it below.';
+const PAY = {
+  'bKash':{title:'Pay with bKash', qr:'images/qr-bkash.svg', rows:[['bKash number (personal)','01XXXXXXXXX']], ref:'Transaction ID (TrxID)',
+    steps:['Open bKash and choose Send Money.','Enter this number, or scan the QR, and send your gift.',LAST_STEP]},
+  'Nagad':{title:'Pay with Nagad', qr:'images/qr-nagad.svg', rows:[['Nagad number','01XXXXXXXXX']], ref:'Transaction ID (TrxID)',
+    steps:['Open Nagad and choose Send Money.','Enter this number, or scan the QR, and send your gift.',LAST_STEP]},
+  'Bangla QR':{title:'Pay with Bangla QR', qr:'images/qr-bangla.svg', rows:[], ref:'Transaction ID',
+    steps:['Open any bank or wallet app that supports Bangla QR.','Scan the QR and send your gift.','Copy the transaction ID and enter it below.']},
+  'Bank transfer':{title:'Pay by bank transfer', rows:[['Account name','XXXXXXXX'],['Account number','XXXXXXXXXXXXX'],['Bank and branch','XXXXXXXX'],['Routing number','XXXXXXXXX']], ref:'Bank reference number',
+    steps:['Transfer your gift to this account from your bank.','Enter the reference number from your bank below.']}
+};
+const payDetails = via => { const p=PAY[via]; return `<b>${p.title}</b>
+        <div class="note"><b>This is a sample page. Please do not send real money.</b></div>
+        <div class="how">${p.qr?`<div class="qr"><img src="${p.qr}" alt="Sample QR code" width="168" height="196"><a class="btn sm" href="${p.qr}" download>Save QR</a></div>`:''}
+          <div>${p.rows.map(([label,value])=>`<div class="payrow"><div><div class="note">${label}</div><div class="num" data-noi18n>${value.replace(/^(01.{3})(?=.{6}$)/,'$1-')}</div></div><button class="btn sm" type="button" data-copy="${value}" aria-label="Copy: ${label}">Copy</button></div>`).join('')}
+            <ol>${p.steps.map(s=>`<li>${s}</li>`).join('')}</ol></div></div>`; };
+const payBox = () => `<div class="paybox"><div id="paydetails" aria-live="polite">${payDetails('bKash')}</div>
+        <div class="form" style="margin:0"><label>Amount sent (BDT)<input type="number" id="b-amt" min="1" inputmode="numeric"></label>
+          <label><span id="b-label">${PAY.bKash.ref}</span><input type="text" id="b-trx" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div></div>`;
+// what the donor says was sent; an admin checks it against the statement before it counts
+function readSent(via){
+  const claimed=Number(val('b-amt')), trx=val('b-trx').replace(/\s/g,'').toUpperCase();
+  if(!Number.isInteger(claimed)||claimed<1) return {error:'Enter the amount you sent, in whole taka.'};
+  // bKash and Nagad use short codes; banks have their own formats
+  if(!(via==='bKash'||via==='Nagad' ? /^[A-Z0-9]{8,12}$/ : /^[A-Z0-9\/-]{4,30}$/).test(trx)) return {error:'Enter the transaction ID or reference number from your payment.'};
+  return {claimed,trx};
+}
+const clearSent = () => ['b-amt','b-trx'].forEach(id=>document.getElementById(id).value='');
+
 function donate(id){
   return `<section class="two">
     <div class="panel"><div class="label">Donate</div><h2>Support a child</h2>
-      <div class="field"><div>Give to</div><select id="who" aria-label="Give to"><option value="">Where most needed (general fund)</option>${KIDS.filter(k=>k.gap).map(k=>`<option value="${k.id}" ${k.id===id?'selected':''}>${k.name} (${k.id}) · ${tk(k.gap)} needed</option>`).join('')}</select></div>
+      <div class="field"><div>Give to</div>${whoBox(id)}</div>
       <div class="field"><div>Fund type</div><div class="row pick" role="group" aria-label="Fund type"><button class="btn on" aria-pressed="true" data-v="Sadaqah">Sadaqah</button><button class="btn" aria-pressed="false" data-v="Zakat">Zakat</button><button class="btn" aria-pressed="false" data-v="General">General</button></div></div>
       <div class="field"><div>Pay by</div><div class="row pick" role="group" aria-label="Pay by"><button class="btn on" aria-pressed="true" data-v="bKash">bKash</button><button class="btn" aria-pressed="false" data-v="Nagad">Nagad</button><button class="btn" aria-pressed="false" data-v="Bangla QR">Bangla QR</button><button class="btn" aria-pressed="false" data-v="Bank transfer">Bank transfer</button></div></div>
-      <button class="btn primary" id="give">Continue to payment</button><div class="note" style="margin-top:12px">${
+      ${payBox()}
+      <button class="btn primary" id="give">Submit donation</button><div class="note" style="margin-top:12px">${
         user?.role==='donor' ? `Giving as ${userName()}. It will appear in your portal.` : isAdmin() ? 'Signed in as admin: this is recorded as a guest donation.' : 'You are giving as a guest. <a href="#login"><b>Sign in</b></a> or <a href="#signup"><b>create an account</b></a> to keep it in your history.'}</div><div id="msg" role="status"></div></div>
     <div class="panel"><div class="label">What happens next</div><h2>You can follow your money</h2>
       <div class="timeline">${STEPS.map(([,title,text])=>`<div class="ev"><b>${title}</b><div class="note">${text}</div></div>`).join('')}</div></div></section>`;
@@ -697,7 +774,7 @@ function transparency(){
 
 /* ---------- Donor portal ---------- */
 const donationTable = (rows, admin) => `<div class="tw"><table><tr><th>Date</th><th>No.</th>${admin?'<th>Donor</th>':''}<th>For</th><th>Fund</th><th>Method</th><th class="r">Amount</th><th>Status</th><th></th></tr>${
-  rows.map(d=>`<tr><td>${day(d.date)}</td><td>${d.no}</td>${admin?`<td>${d.donor}</td>`:''}<td>${d.kid?`<a href="#y/${d.kid}">${kid(d.kid).name}</a>`:'Where most needed'}</td><td>${d.type}</td><td>${d.via}</td><td class="r">${d.amt!=null?tk(d.amt):admin&&d.status==='Pending'?`<input type="number" id="amt-${d.no}" min="1" placeholder="Received" aria-label="Amount received for ${d.no}" style="width:110px;padding:3px 8px">`:d.status==='Pending'?'<span class="note">To be confirmed</span>':'—'}</td>
+  rows.map(d=>`<tr><td>${day(d.date)}</td><td>${d.no}</td>${admin?`<td>${d.donor}</td>`:''}<td>${d.kid?`<a href="#y/${d.kid}">${kid(d.kid).name}</a>`:'Where most needed'}</td><td>${d.type}</td><td>${d.via}${d.trx?`<div class="note" data-noi18n>${d.trx}</div>`:''}</td><td class="r">${d.amt!=null?tk(d.amt):admin&&d.status==='Pending'?`<input type="number" id="amt-${d.no}" min="1" ${d.claimed?`value="${d.claimed}"`:''} placeholder="Received" aria-label="Amount received for ${d.no}" style="width:110px;padding:3px 8px">`:d.status==='Pending'?`${d.claimed?tk(d.claimed)+'<br>':''}<span class="note">To be confirmed</span>`:'—'}</td>
   <td><span class="badge ${d.status==='Verified'?'ok':d.status==='Rejected'?'bad':'warn'}">${d.status}</span></td>
   <td>${admin&&d.status==='Pending'?`<button class="btn sm primary" data-act="verify" data-id="${d.no}">Verify</button> <button class="btn sm" data-act="reject" data-id="${d.no}">Reject</button>`:!admin&&d.status==='Verified'?'<button class="btn sm" data-act="receipt">Receipt</button>':''}</td></tr>`).join('')}</table></div>`;
 const stat = (ic,n,t,href) => `<${href?`a href="${href}"`:'div'} class="fact"><span class="tile">${icon(ic)}</span><div class="n">${n}</div>${t}</${href?'a':'div'}>`;
@@ -1137,15 +1214,20 @@ function render(stay){
   const tab = page==='y' ? (portal==='admin'?'admin/yatims':'yatims') : page==='admin'&&arg==='edit' ? 'admin/yatims' : isPrivate ? route : page;
   document.getElementById('nav').innerHTML = NAV[portal].map(([h,t,ic])=>`<a href="#${h}" ${h===tab?'class="on" aria-current="page"':''}>${icon(ic)}${t}</a>`).join('');
   renderHeader();
+  showWho();
   if(view!==signInView && page==='yatims') applyFilters();
   if(stay!==true) scrollTo(0,0);
 }
 function giveDonation(){
     const msg=document.getElementById('msg');
     const [type,via]=[...document.querySelectorAll('.pick .on')].map(x=>x.dataset.v); // the label may be translated
+    const sent=readSent(via);
+    if(sent.error) return msg.textContent=sent.error;
+    if(DONATIONS.some(d=>d.via===via&&d.trx===sent.trx&&d.status!=='Rejected')) return msg.textContent='This transaction ID has already been submitted.';
     const no='DN-0'+(DONATIONS.length+130);
     const did = user?.role==='donor' ? user.id : null;
-    DONATIONS.unshift({no,date:TODAY,did,donor:did?userName():'Guest donor',kid:val('who')||null,general:!val('who'),amt:null,type,via,status:'Pending'});
+    DONATIONS.unshift({no,date:TODAY,did,donor:did?userName():'Guest donor',kid:val('who')||null,general:!val('who'),amt:null,type,via,status:'Pending',...sent});
+    clearSent();
     msg.textContent=`Sample only: no payment is taken. ${no} now waits for verification in the admin portal.`;
   }
 document.addEventListener('change', e=>{
@@ -1154,17 +1236,42 @@ document.addEventListener('change', e=>{
   const view=e.target.dataset.size;
   if(view) setLedgerSize(view, Number(e.target.value), e.target.id);
 });
+document.addEventListener('input', e=>{ if(e.target.id==='who-q') openWho(e.target.value); });
+document.addEventListener('focusout', e=>{ if(e.target.id==='who-q') showWho(); });
+document.addEventListener('mousedown', e=>{
+  if(e.target.closest('#who-list')) e.preventDefault(); // keeps the search box focused while choosing or scrolling
+});
+document.addEventListener('keydown', e=>{
+  if(e.target.id!=='who-q'||e.isComposing) return;
+  const {list}=whoBoxes(), options=[...list.querySelectorAll('[role=option]')], at=options.findIndex(o=>o.classList.contains('at'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();
+    if(list.hidden){ openWho(); return e.target.select(); }
+    const step=e.key==='ArrowDown'?1:-1;
+    markWho(options[(at+step+options.length)%options.length]);
+  }
+  if(e.key==='Enter'&&!list.hidden){ e.preventDefault(); if(at>=0) chooseWho(options[at]); }
+  if(e.key==='Escape'&&!list.hidden){ e.preventDefault(); showWho(); }
+});
 document.addEventListener('submit', e=>{
   e.preventDefault();
   ({loginform:signIn, signupform:signUp, setform:setFirstPassword, changeform:changePassword, donorform:addDonor})[e.target.id]?.();
 });
 document.addEventListener('click', e=>{
+  if(e.target.id==='who-q'&&document.getElementById('who-list').hidden){ openWho(); e.target.select(); }
+  const option=e.target.closest('#who-list [role=option]'); if(option) return chooseWho(option);
   const b=e.target.closest('button'); if(!b) return;
   if(b.id==='signout') return signOut();
   if(b.dataset.demo) return openSample(b.dataset.demo);
   if(b.dataset.donor && isAdmin()){ viewing=b.dataset.donor; return go('my'); }
   if(b.id==='skip') document.getElementById('app').focus();
   if(b.closest('.pick')) b.parentElement.querySelectorAll('.btn').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b); });
+  if(b.closest('.pick')){
+    const via=[...document.querySelectorAll('.pick .on')][1].dataset.v;
+    document.getElementById('paydetails').innerHTML = payDetails(via);
+    document.getElementById('b-label').textContent = PAY[via].ref;
+  }
+  if(b.dataset.copy) navigator.clipboard?.writeText(b.dataset.copy).then(()=>{ b.textContent='Copied'; setTimeout(()=>b.textContent='Copy',2000); }, ()=>{});
   if(b.dataset.act) act(b.dataset.act, b.dataset.id);
   if(b.dataset.all) setLedgerSize(b.dataset.all, ledgerSize[b.dataset.all]===0?PER_PAGE:0, b.id);
   if(b.dataset.pg){
@@ -1280,7 +1387,7 @@ const BN = {
 'Newly verified and enrolled in the programme. Waiting for a sponsor.':'সদ্য যাচাই হয়ে কর্মসূচিতে যুক্ত হয়েছে। পৃষ্ঠপোষকের অপেক্ষায়।','Settled in at school; joined the debate club.':'স্কুলে মানিয়ে নিয়েছে; বিতর্ক ক্লাবে যোগ দিয়েছে।','2nd term: A+, 2nd in class.':'২য় সাময়িক: A+, শ্রেণিতে ২য়।',
 'Annual exam finished. Attendance has improved this term.':'বার্ষিক পরীক্ষা শেষ হয়েছে। এই সাময়িকে উপস্থিতি বেড়েছে।','Class test average rose. Needs two reference books for next session.':'শ্রেণি পরীক্ষার গড় বেড়েছে। আগামী বর্ষের জন্য দুটি সহায়ক বই প্রয়োজন।','Verified and enrolled in the programme. Waiting for a sponsor.':'যাচাই হয়ে কর্মসূচিতে যুক্ত হয়েছে। পৃষ্ঠপোষকের অপেক্ষায়।',
 // donate
-'Support a child':'একটি শিশুকে সহায়তা করুন','Give to':'কাকে দেবেন','Where most needed (general fund)':'যেখানে সবচেয়ে প্রয়োজন (সাধারণ তহবিল)','Fund type':'তহবিলের ধরন','Pay by':'যেভাবে দেবেন',
+'Support a child':'একটি শিশুকে সহায়তা করুন','Give to':'কাকে দেবেন','Where most needed (general fund)':'যেখানে সবচেয়ে প্রয়োজন (সাধারণ তহবিল)','Open the list, or type a name, ID or institution to search.':'তালিকা খুলুন, অথবা নাম, আইডি বা প্রতিষ্ঠান লিখে খুঁজুন।','No child matches your search.':'এই খোঁজে কোনো শিশু মেলেনি।','Fund type':'তহবিলের ধরন','Pay by':'যেভাবে দেবেন',
 'Sadaqah':'সদকা','Zakat':'যাকাত','General':'সাধারণ','bKash':'বিকাশ','Nagad':'নগদ','Bangla QR':'বাংলা কিউআর','Bank transfer':'ব্যাংক ট্রান্সফার','Continue to payment':'পরিশোধে এগিয়ে যান',
 'You are giving as a guest.':'আপনি অতিথি হিসেবে দান করছেন।','or':'অথবা','create an account':'অ্যাকাউন্ট খুলুন','to keep it in your history.':'— তাহলে এটি আপনার ইতিহাসে থাকবে।','Signed in as admin: this is recorded as a guest donation.':'অ্যাডমিন হিসেবে সাইন ইন করা আছে: এটি অতিথি দান হিসেবে লিপিবদ্ধ হবে।',
 'What happens next':'এরপর যা হবে','You can follow your money':'আপনার টাকার গতিপথ দেখতে পারবেন',
@@ -1288,7 +1395,8 @@ const BN = {
 // ledger and tables
 'Spending by purpose':'খাতভিত্তিক ব্যয়','Institutions':'প্রতিষ্ঠানসমূহ','Where the children study':'শিশুরা যেখানে পড়ে','Paid':'পরিশোধিত','Public ledger':'প্রকাশ্য খতিয়ান','Every payment, with receipt number':'রসিদ নম্বরসহ প্রতিটি পরিশোধ',
 'Date':'তারিখ','Receipt':'রসিদ','Yatim':'ইয়াতিম','Purpose':'খাত','Amount':'পরিমাণ','Rows per page':'প্রতি পাতায় সারি','All':'সব','Show 5 rows':'৫টি সারি দেখান','Previous':'আগের','Next':'পরের','Previous page':'আগের পাতা','Next page':'পরের পাতা','Ledger pages':'খতিয়ানের পাতা',
-'No.':'নম্বর','Donor':'দাতা','For':'যার জন্য','Fund':'তহবিল','Method':'মাধ্যম','Status':'অবস্থা','Pending':'অপেক্ষমাণ','Verified':'যাচাইকৃত','Rejected':'বাতিল','Verify':'যাচাই করুন','Reject':'বাতিল করুন','Received':'প্রাপ্ত','To be confirmed':'নিশ্চিত হওয়া বাকি','Where most needed':'যেখানে সবচেয়ে প্রয়োজন','Guest donor':'অতিথি দাতা',
+'No.':'নম্বর','Donor':'দাতা','For':'যার জন্য','Fund':'তহবিল','Method':'মাধ্যম','Status':'অবস্থা','Pending':'অপেক্ষমাণ','Verified':'যাচাইকৃত','Rejected':'বাতিল','Verify':'যাচাই করুন','Reject':'বাতিল করুন','Received':'প্রাপ্ত','Pay with bKash':'বিকাশে পরিশোধ করুন','Pay with Nagad':'নগদে পরিশোধ করুন','Pay with Bangla QR':'বাংলা কিউআরে পরিশোধ করুন','Pay by bank transfer':'ব্যাংক ট্রান্সফারে পরিশোধ করুন','Sample QR code':'নমুনা কিউআর কোড','Nagad number':'নগদ নম্বর','Account name':'হিসাবের নাম','Account number':'হিসাব নম্বর','Bank and branch':'ব্যাংক ও শাখা','Routing number':'রাউটিং নম্বর','Open Nagad and choose Send Money.':'নগদ খুলে সেন্ড মানি বেছে নিন।','Open any bank or wallet app that supports Bangla QR.':'বাংলা কিউআর সমর্থন করে এমন যেকোনো ব্যাংক বা ওয়ালেট অ্যাপ খুলুন।','Scan the QR and send your gift.':'কিউআর স্ক্যান করে আপনার দান পাঠান।','Copy the transaction ID and enter it below.':'ট্রানজেকশন আইডি কপি করে নিচে লিখুন।','Transfer your gift to this account from your bank.':'আপনার ব্যাংক থেকে এই হিসাবে দান পাঠান।','Enter the reference number from your bank below.':'ব্যাংকের দেওয়া রেফারেন্স নম্বর নিচে লিখুন।','Transaction ID':'ট্রানজেকশন আইডি','Bank reference number':'ব্যাংক রেফারেন্স নম্বর','This is a sample page. Please do not send real money.':'এটি একটি নমুনা পাতা। অনুগ্রহ করে আসল টাকা পাঠাবেন না।','bKash number (personal)':'বিকাশ নম্বর (পার্সোনাল)','Copy':'কপি করুন','Copied':'কপি হয়েছে','Save QR':'কিউআর সংরক্ষণ করুন','Open bKash and choose Send Money.':'বিকাশ খুলে সেন্ড মানি বেছে নিন।','Enter this number, or scan the QR, and send your gift.':'এই নম্বর লিখে বা কিউআর স্ক্যান করে আপনার দান পাঠান।','Copy the transaction ID (TrxID) and enter it below.':'ট্রানজেকশন আইডি (TrxID) কপি করে নিচে লিখুন।','Amount sent (BDT)':'পাঠানো পরিমাণ (টাকা)','Transaction ID (TrxID)':'ট্রানজেকশন আইডি (TrxID)','Submit donation':'দান জমা দিন','Enter the amount you sent, in whole taka.':'কত টাকা পাঠিয়েছেন তা পূর্ণ সংখ্যায় লিখুন।','Enter the transaction ID or reference number from your payment.':'আপনার পরিশোধের ট্রানজেকশন আইডি বা রেফারেন্স নম্বর লিখুন।','This transaction ID has already been submitted.':'এই ট্রানজেকশন আইডি আগেই জমা দেওয়া হয়েছে।',
+'To be confirmed':'নিশ্চিত হওয়া বাকি','Where most needed':'যেখানে সবচেয়ে প্রয়োজন','Guest donor':'অতিথি দাতা',
 // donor portal
 'Viewing the portal of':'যার পোর্টাল দেখছেন','Admin view, read only.':'অ্যাডমিন ভিউ, শুধু দেখা যাবে।','History and receipts':'ইতিহাস ও রসিদ','No donations yet.':'এখনো কোনো দান নেই।','No donations yet':'এখনো কোনো দান নেই','Welcome':'স্বাগতম','After a donation is verified, the child and their news appear here.':'দান যাচাই হলে শিশু ও তার খবর এখানে দেখা যাবে।',
 'Notifications and privacy':'বিজ্ঞপ্তি ও গোপনীয়তা','How should we update you?':'আপনাকে কীভাবে জানাব?','Email me each term with results':'প্রতি সাময়িকে ফলাফল ইমেইল করুন','Results and attendance after each term.':'প্রতি সাময়িকের পর ফলাফল ও উপস্থিতি।','SMS when a payment is made for my child':'আমার শিশুর জন্য পরিশোধ হলে এসএমএস দিন',
@@ -1418,6 +1526,7 @@ function setLanguage(next){
   b.textContent = lang==='bn' ? 'English' : 'বাংলা'; // the button names the language you can switch to
   b.lang = lang==='bn' ? 'en' : 'bn';
   localize(document.body);
+  showWho();
   try{ localStorage.setItem('lang',lang); }catch(e){}
 }
 // anything drawn later (page changes, messages, table pages) is translated as it appears

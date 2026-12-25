@@ -262,11 +262,13 @@ def state(request):
         'user': {'role': 'admin'} if admin else {'role': 'donor', 'id': me.code} if me else None,
         'mustChange': pending.code if pending else None,
         'today': today().isoformat(),
+        'bkash': settings.BKASH_NUMBER,
         'inst': {i.code: [i.name, i.district, i.area, i.phone, i.email] for i in Institution.objects.all()},
         'kids': kids,
         'donations': [{'no': d.number, 'date': d.date.isoformat(), 'donor': d.donor_name,
                        'did': d.donor.code if d.donor else None, 'kid': d.yatim.code if d.yatim else None,
-                       'amt': d.amount, 'type': d.fund_type, 'via': d.method, 'status': d.status, 'general': d.general}
+                       'amt': d.amount, 'type': d.fund_type, 'via': d.method, 'status': d.status, 'general': d.general,
+                       'trx': d.trx, 'claimed': d.claimed}
                       for d in donations],
         'donors': donors,
         'queue': [{'id': u.pk, 'kid': u.yatim.code, 'text': u.text}
@@ -410,10 +412,20 @@ def donate(request, body):
             raise Refused('Profile not found.')
         if not yatim.months:
             raise Refused('Support for this child has ended.')
+    claimed, trx = whole(body.get('claimed')), re.sub(r'\s', '', str(body.get('trx') or '')).upper()
+    if not claimed:
+        raise Refused('Enter the amount you sent, in whole taka.')
+    # bKash and Nagad use short codes; banks have their own formats
+    if not re.fullmatch(r'[A-Z0-9]{8,12}' if method in ('bKash', 'Nagad') else r'[A-Z0-9/-]{4,30}', trx):
+        raise Refused('Enter the transaction ID or reference number from your payment.')
     donor = donor_of(request)
-    row = numbered(Donation, 'number', 'DN-{:04d}', offset=200, date=today(), donor=donor,
-                   donor_name=donor.name if donor else 'Guest donor', yatim=yatim, general=yatim is None,
-                   fund_type=fund_type, method=method)
+    try:
+        with transaction.atomic():
+            row = numbered(Donation, 'number', 'DN-{:04d}', offset=200, date=today(), donor=donor,
+                           donor_name=donor.name if donor else 'Guest donor', yatim=yatim, general=yatim is None,
+                           fund_type=fund_type, method=method, trx=trx, claimed=claimed)
+    except IntegrityError:
+        raise Refused('This transaction ID has already been submitted.')
     log(request, 'donate', row.number)
     return {'no': row.number}
 
