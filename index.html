@@ -449,7 +449,7 @@ const ICONS = {
   wallet:'M4 7h14a2 2 0 0 1 2 2v9H4a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h12M16 13.5h.01',
   check:'M20 6L9 17l-5-5',
   bell:'M6 16v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21h4',
-  clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  cash:'M3 6h18v12H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M6.5 12h.01M17.5 12h.01',
   userplus:'M15 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M19 8v6M16 11h6',
   book:'M12 6c-2-1.500-5-2-8-1.500v14c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-14c-3-.5-6 0-8 1.500zM12 6v14',
   food:'M3 11h18a9 9 0 0 1-18 0zM8 7V4M12 7V3M16 7V4',
@@ -567,14 +567,14 @@ const urgentCard = k => `<div class="kid">
   <div class="row between"><a class="btn primary sm" href="#donate/${k.id}">Sponsor ${k.name.split(' ')[0]}</a><a class="more" href="#y/${k.id}">View profile →</a></div></div>`;
 // programme figures on the overview, counted over all years
 function glanceSection(){
-  const monthly=T.need/12, balance=T.funded-T.paid; // monthly cost of every enrolled yatim; money not yet paid out
+  const balance=T.funded-T.paid; // money not yet paid out
   const figures=[['users',KIDS.length,'Total yatims'],
     ['heart',KIDS.filter(k=>k.funded>0).length,'Yatims currently supported'],
     ['wallet',tk(T.funded),'Total fund raised'],
-    ['clock',monthly?(balance/monthly).toFixed(1):0,'Months the fund can cover',`<div class="note">Balance in hand <span>${tk(balance)}</span></div>`]];
+    ['cash',tk(balance),'Current fund']];
   const types=HEADS.map((h,i)=>[h,sum(LEDGER.filter(r=>r.head===i).map(r=>r.amt))]);
   return `<section class="panel sec"><div class="label">At a glance</div><h2>Your donations at work</h2>
-    <div class="quad">${figures.map(([ic,n,t,extra])=>`<div class="fact"><span class="tile">${icon(ic)}</span><div class="n">${n}</div><div>${t}</div>${extra||''}</div>`).join('')}</div>
+    <div class="quad">${figures.map(([ic,n,t])=>`<div class="fact"><span class="tile">${icon(ic)}</span><div class="n">${n}</div><div>${t}</div></div>`).join('')}</div>
     <div class="bytype"><h3>Fund paid by type</h3><div class="note">Paid to legal guardians</div>${bars(types)}</div>
     <div class="row" style="margin-top:16px"><a class="btn primary" href="#donate">${icon('heart')}Donate Now</a><a class="btn" href="#transparency">${icon('shield')}Validate Your Donation</a></div></section>`;
 }
@@ -1206,7 +1206,7 @@ const BN = {
 'Help an orphan child learn, eat and stay well.':'একটি ইয়াতিম শিশুর পড়াশোনা, খাবার ও সুস্থতায় পাশে থাকুন।','still needed':'আরও প্রয়োজন','Children who need help now':'যেসব শিশুর এখনই সাহায্য দরকার',
 'Four purposes':'চারটি খাত','Where your money goes':'আপনার দান কোথায় যায়','Fees, books and exams.':'ফি, বই ও পরীক্ষা।','Daily meals.':'প্রতিদিনের খাবার।','Uniforms and clothing.':'ইউনিফর্ম ও পোশাক।','Doctor visits and medicine.':'চিকিৎসক ও ওষুধ।','total paid':'মোট পরিশোধিত',
 'How it works':'যেভাবে কাজ করে',
-'At a glance':'এক নজরে','Your donations at work':'আপনার দানে যা হচ্ছে','Total yatims':'মোট ইয়াতিম','Yatims currently supported':'বর্তমানে সহায়তাপ্রাপ্ত ইয়াতিম','Total fund raised':'মোট সংগৃহীত তহবিল','Months the fund can cover':'তহবিলে যত মাস চলবে','Balance in hand':'হাতে থাকা অর্থ','Fund paid by type':'খাতভিত্তিক পরিশোধ','Raised':'সংগৃহীত','Every gift keeps a child going.':'প্রতিটি দান একটি শিশুকে এগিয়ে রাখে।','Choose a child, or give where it is needed most.':'একটি শিশু বেছে নিন, অথবা যেখানে বেশি দরকার সেখানে দিন।',
+'At a glance':'এক নজরে','Your donations at work':'আপনার দানে যা হচ্ছে','Total yatims':'মোট ইয়াতিম','Yatims currently supported':'বর্তমানে সহায়তাপ্রাপ্ত ইয়াতিম','Total fund raised':'মোট সংগৃহীত তহবিল','Current fund':'বর্তমান তহবিল','Fund paid by type':'খাতভিত্তিক পরিশোধ','Raised':'সংগৃহীত','Every gift keeps a child going.':'প্রতিটি দান একটি শিশুকে এগিয়ে রাখে।','Choose a child, or give where it is needed most.':'একটি শিশু বেছে নিন, অথবা যেখানে বেশি দরকার সেখানে দিন।',
 'Over the year':'বছরজুড়ে','Open sample admin portal':'নমুনা অ্যাডমিন পোর্টাল খুলুন','Open sample donor portal':'নমুনা দাতা পোর্টাল খুলুন',
 // header, footer, navigation
 'Ad-Doha Foundation':'আদ-দোহা ফাউন্ডেশন',"Sponsor a child's future":'একটি শিশুর ভবিষ্যতের দায়িত্ব নিন','Ad-Doha Foundation · Sample portal':'আদ-দোহা ফাউন্ডেশন · নমুনা পোর্টাল',
