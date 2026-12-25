@@ -111,6 +111,7 @@ giveDonation = () => run(async () => {
 
 const kidForm = () => ({
   name:val('n-name'), cls:val('n-cls'), sex:val('n-sex'), dob:val('n-dob'), monthly:val('n-monthly'), inst:val('n-inst'),
+  instDistrict:val('n-instdist'),
   family:Object.fromEntries(FAMILY.map(([key]) => [key, val('n-'+key)]))});
 
 const sampleAct = act;

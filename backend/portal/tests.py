@@ -11,7 +11,7 @@ from django.core.management import call_command
 from django.test import Client, TestCase
 
 from . import models
-from .models import AuditLog, Document, Donation, Donor, Payment, Yatim
+from .models import AuditLog, Document, Donation, Donor, Institution, Payment, Yatim
 
 
 def segment(marker, payload):
@@ -146,7 +146,7 @@ class PortalTests(TestCase):
     def test_eligibility_rule(self):
         family = {k: 'x' for k in ('father', 'fjob', 'fdeath', 'addr', 'mother', 'mjob', 'loc', 'district')}
         family['sib'] = '1'
-        base = dict(name='Test T.', cls='Class 4', inst='noor', monthly=500, consent=True, family=family)
+        base = dict(name='Test T.', cls='Class 4', inst='Noor Hifz Madrasa', monthly=500, consent=True, family=family)
         admin = self.admin()
         add = lambda **kw: self.post(admin, 'admin/yatim', **{**base, **kw}).status_code
         self.assertEqual(add(sex='boy', dob=born(12), eligible=True), 400)
@@ -157,6 +157,30 @@ class PortalTests(TestCase):
         self.assertEqual(add(sex='boy', dob=born(11), eligible=True), 200)
         self.assertEqual(add(sex='girl', dob=born(17), eligible=True), 200)
         self.assertEqual(Yatim.objects.count(), 10)
+
+    def test_the_institution_is_typed_in(self):
+        admin = self.admin()
+        old = self.state(admin)['kids'][0]
+        base = dict(kid='AD-001', name='A', cls='C', sex='boy', dob=born(9), monthly=500, family=old['fam'])
+        edit = lambda inst, district='', **kw: self.post(
+            admin, 'admin/yatim-edit', **{**base, 'inst': inst, 'instDistrict': district, **kw}).status_code
+        name = "<b>Hill & Girls' School"
+        self.assertEqual(edit(''), 400)
+        self.assertEqual(edit(name), 400)  # not on record, so the district is needed
+        self.assertEqual(edit(name, 'Bandarban', name=''), 400)
+        self.assertEqual(Institution.objects.count(), 4)  # refused, so nothing is left behind
+        self.assertEqual(edit(name, 'Bandarban'), 200)
+        s = self.state(Client())
+        self.assertEqual(s['inst'][s['kids'][0]['inst']], ['bHill and Girls’ School', 'Bandarban', '', '', ''])
+        self.assertEqual(edit(name.upper(), 'bandarban'), 200)
+        self.assertEqual(Institution.objects.count(), 5)
+        for typed in (('padma school & college',), ("Shapla Girls' School", 'Mymensingh')):  # known ones are reused
+            self.assertEqual(edit(*typed), 200)
+        self.assertEqual(Yatim.objects.get(code='AD-001').institution_id, 'shapla')
+        self.assertEqual(Institution.objects.count(), 5)
+        self.assertEqual(edit('Padma School & College', 'Dhaka'), 200)  # same name elsewhere is another one
+        self.assertEqual(edit('Padma School & College'), 400)  # now the name alone is not enough
+        self.assertEqual(Institution.objects.count(), 6)
 
     def test_months_ahead_until_12_for_boys_and_18_for_girls(self):
         for sex, dob, now, months in (
@@ -192,7 +216,7 @@ class PortalTests(TestCase):
     def test_admin_can_edit_a_child(self):
         admin = self.admin()
         old = self.state(admin)['kids'][0]  # AD-001
-        base = dict(kid='AD-001', name='Changed C.', cls='Class 6', sex='boy', dob=born(12), inst='ilm', monthly=2500,
+        base = dict(kid='AD-001', name='Changed C.', cls='Class 6', sex='boy', dob=born(12), inst='Darul Ilm Madrasa', monthly=2500,
                     dream='<b>Teach</b>', family={**old['fam'], 'sib': '0', 'addr': 'New village'})
         edit = lambda **kw: self.post(admin, 'admin/yatim-edit', **{**base, **kw})
         for bad in (dict(kid='AD-999'), dict(dob=''), dict(monthly=99), dict(name=''),

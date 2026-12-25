@@ -572,7 +572,30 @@ def set_photo(request, body):
     return {'msg': message}
 
 
-def yatim_details(body):
+def clean_institution(value, length=100):
+    # keeps "School & College" and "Girls' School" readable, as the page does
+    return clean(str(value or '').replace('&', 'and').replace("'", '’'), length)
+
+
+def typed_institution(request, body):
+    """The institution typed on the child's form: the one on record if it is known, otherwise a new one."""
+    name, district = clean_institution(body.get('inst')), clean_institution(body.get('instDistrict'), 60)
+    if not name:
+        raise Refused('Enter the name of the institution.')
+    same = lambda a, b: clean_institution(a).lower() == b.lower()
+    known = [i for i in Institution.objects.all() if same(i.name, name)]
+    if district:
+        known = [i for i in known if same(i.district, district)]
+    if known and (district or len(known) == 1):
+        return known[0]
+    if not district:
+        raise Refused('This institution is not on record yet. Enter its district too.')
+    row = Institution.objects.create(code=f'i-{secrets.token_hex(4)}', name=name, district=district)
+    log(request, 'add-institution', f'{row.code} {row.name}')
+    return row  # undone with everything else if the child's details are refused
+
+
+def yatim_details(request, body):
     """The fields checked the same way when a child is added or edited."""
     name, cls, sex = clean(body.get('name'), 30), clean(body.get('cls'), 12), body.get('sex')
     monthly = whole(body.get('monthly'))
@@ -580,8 +603,8 @@ def yatim_details(body):
         dob = date.fromisoformat(str(body.get('dob', '')))
     except ValueError:
         dob = None
-    institution = Institution.objects.filter(code=str(body.get('inst', ''))[:50]).first()
-    if not name or not cls or not institution or sex not in ('boy', 'girl') \
+    institution = typed_institution(request, body)
+    if not name or not cls or sex not in ('boy', 'girl') \
             or not dob or not 4 <= Yatim(dob=dob).age <= 99 or monthly is None or monthly < 100:
         raise Refused('Fill in every field. Age 4 or more, monthly need at least ৳100.')
     return {'name': name, 'cls': cls, 'sex': sex, 'dob': dob, 'monthly': monthly, 'institution': institution}
@@ -602,7 +625,7 @@ def family_record(body):
 
 @api('admin')
 def add_yatim(request, body):
-    details = yatim_details(body)
+    details = yatim_details(request, body)
     if not Yatim(sex=details['sex'], dob=details['dob']).months:
         raise Refused('Support ends at 12 for boys and 18 for girls, so this child cannot be added.')
     if body.get('eligible') is not True:
@@ -622,7 +645,7 @@ def edit_yatim(request, body):
     yatim = Yatim.objects.select_for_update().defer('photo').filter(code=str(body.get('kid', ''))[:40]).first()
     if not yatim:
         raise Refused('Profile not found.')
-    new = yatim_details(body)  # a child whose support has ended stays on record and can still be corrected
+    new = yatim_details(request, body)  # a child whose support has ended stays on record and can still be corrected
     new['family'] = family_record(body)
     new['dream'] = clean(body.get('dream'), 100) or 'Not recorded yet'
     changed = [field for field, value in new.items() if getattr(yatim, field) != value]

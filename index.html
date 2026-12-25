@@ -691,7 +691,7 @@ function transparency(){
   return `<section class="panel"><div class="label">Spending by purpose</div><h2>${tk(T.paid)} paid in 2026</h2>${bars(HEADS.map((h,i)=>[h,sum(LEDGER.filter(r=>r.head===i).map(r=>r.amt))]))}</section>
   <section class="panel"><div class="label">Over the year</div><h2>Donations received and paid out by month</h2>${chart()}</section>
   <section class="panel"><div class="label">Institutions</div><h2>Where the children study</h2><div class="tw"><table><tr><th>Institution</th><th>Location</th><th>Contact</th><th class="r">Yatims</th><th class="r">Paid</th><th class="r">Needed</th></tr>${
-      Object.entries(INST).map(([v,i])=>{const l=KIDS.filter(k=>k.inst===v);return `<tr><td>${i[0]}</td><td>${i[2]}, ${i[1]}</td><td class="contact" data-noi18n><div>${i[3]}</div><div class="note">${i[4]}</div></td><td class="r"><a class="cell" href="#yatims/${v}">View ${l.length} →</a></td><td class="r">${tk(sum(l.map(k=>k.paid)))}</td><td class="r">${tk(sum(l.map(k=>k.gap)))}</td></tr>`}).join('')}</table></div></section>
+      Object.entries(INST).map(([v,i])=>{const l=KIDS.filter(k=>k.inst===v);return `<tr><td>${i[0]}</td><td>${[i[2],i[1]].filter(Boolean).join(', ')}</td><td class="contact" data-noi18n><div>${i[3]}</div><div class="note">${i[4]}</div></td><td class="r"><a class="cell" href="#yatims/${v}">View ${l.length} →</a></td><td class="r">${tk(sum(l.map(k=>k.paid)))}</td><td class="r">${tk(sum(l.map(k=>k.gap)))}</td></tr>`}).join('')}</table></div></section>
   <section class="panel"><div class="label">Public ledger</div><h2>Every payment, with receipt number</h2><div id="public-ledger">${pagedLedger('public')}</div></section>`;
 }
 
@@ -754,6 +754,19 @@ const options = (list,on) => list.map(([v,t])=>`<option value="${v}"${v===on?' s
 const note = (id='msg') => `<div id="${id}" role="status">${id===flashAt?flash:''}</div>`;
 let flash = '', flashAt = 'msg';
 
+// The institution is typed in. A name already on record is reused, so one school is not listed twice.
+const cleanInst = s => clean(s.replace(/&/g,'and').replace(/'/g,'’')); // keeps "School & College" and "Girls' School" readable
+function findInst(name,district){
+  const same=(a,b)=>cleanInst(a).toLowerCase()===b.toLowerCase();
+  const named=Object.keys(INST).filter(c=>same(INST[c][0],name));
+  // without a district the name alone is enough, unless two institutions share it
+  return district ? named.find(c=>same(INST[c][1],district)) : named.length===1 ? named[0] : undefined;
+}
+function saveInst(made){
+  if(made.newInst) INST[made.inst='new-'+(Object.keys(INST).length+1)]=made.newInst;
+  delete made.newInst;
+}
+
 // the child's details, empty when adding and filled in when editing
 function yatimFields(k){
   const v = x => x==null ? '' : `value="${x}"`;
@@ -762,7 +775,8 @@ function yatimFields(k){
         <label>Boy or girl<select id="n-sex">${options([['boy','Boy'],['girl','Girl']],k?.sex)}</select></label>
         <label>Date of birth<input type="date" id="n-dob" max="${TODAY}" ${v(k?.dob)}></label>
         <label>Class<input type="text" id="n-cls" maxlength="12" placeholder="Class 4" ${v(k?.cls)}></label>
-        <label>Institution<select id="n-inst">${options(Object.entries(INST).map(([c,i])=>[c,i[0]]),k?.inst)}</select></label>
+        <label>Institution<input type="text" id="n-inst" maxlength="100" ${v(k&&INST[k.inst][0])}></label>
+        <label>Institution district<input type="text" id="n-instdist" maxlength="60" ${v(k&&INST[k.inst][1])}></label>
         <label>Monthly need (BDT)<input type="number" id="n-monthly" min="100" ${v(k?.monthly)}></label>
         ${k?`<label>Dream (shown on the public profile)<input type="text" id="n-dream" maxlength="100" ${v(k.dream==='Not recorded yet'?'':k.dream)}></label>`:''}
       </div>
@@ -853,11 +867,14 @@ function readKid(adding){
   const at={dob,sex}; if(dob) countMonths(at);
   if(!name||!cls||!(at.age>=4&&at.age<=99)||!Number.isInteger(monthly)||monthly<100) return {error:'Fill in every field. Age 4 or more, monthly need at least ৳100.'};
   if(adding&&!at.months) return {error:'Support ends at 12 for boys and 18 for girls, so this child cannot be added.'};
+  const typed=[cleanInst(val('n-inst')),cleanInst(val('n-instdist'))], inst=findInst(...typed);
+  if(!typed[0]) return {error:'Enter the name of the institution.'};
+  if(!inst&&!typed[1]) return {error:'This institution is not on record yet. Enter its district too.'};
   const fam=Object.fromEntries(FAMILY.map(([key])=>[key,clean(val('n-'+key))]));
   const missing=FAMILY.find(([key])=>!fam[key]);
   if(missing) return {error:`Fill in ${missing[1]}. Write "Unknown" if it is not known.`};
   if(!(Number.isInteger(+fam.sib)&&+fam.sib>=0&&+fam.sib<=20)) return {error:'Siblings count must be a whole number from 0 to 20.'};
-  return {name,cls,sex,dob,monthly,inst:val('n-inst'),fam};
+  return {name,cls,sex,dob,monthly,inst,newInst:inst?null:[...typed,'','',''],fam};
 }
 // the code is shown once; give it to the donor privately
 const codeNotice = (d,code) => `Sign-in code for ${d.name} (<span data-noi18n>${d.login}</span>):<br><span class="code" data-noi18n>${code}</span><br>Give it to the donor privately. It is shown only once and works until they set a password.`;
@@ -929,6 +946,7 @@ function act(name,id){
     if(made.error) return msg.textContent=made.error;
     if(!document.getElementById('n-eligible').checked) return msg.textContent='Confirm that the child is eligible.';
     if(!document.getElementById('n-consent').checked) return msg.textContent='Consent and verification are required before a profile is added.';
+    saveInst(made);
     const newId='AD-'+String(KIDS.length+1).padStart(3,'0');
     KIDS.push({id:newId,...made,funded:0,dream:'Not recorded yet',att:null,res:[],pay:[],up:[[TODAY,'Verified and enrolled in the programme. Waiting for a sponsor.']]});
     flash=`${newId} added.`;
@@ -936,6 +954,7 @@ function act(name,id){
   if(name==='editkid'){
     const k=kid(id), msg=document.getElementById('msg'), made=readKid();
     if(made.error) return msg.textContent=made.error;
+    saveInst(made);
     Object.assign(k, made, {dream:clean(val('n-dream'))||'Not recorded yet'});
     flash=`${k.id} saved.`;
   }
@@ -1277,7 +1296,7 @@ const BN = {
 'Security':'নিরাপত্তা','Change password':'পাসওয়ার্ড পরিবর্তন','Current password':'বর্তমান পাসওয়ার্ড','New password':'নতুন পাসওয়ার্ড','New password again':'নতুন পাসওয়ার্ড আবার','Support in 2026':'২০২৬-এর সহায়তা','given this year':'এ বছর দান','children supported':'সহায়তাপ্রাপ্ত শিশু','children you support':'আপনার সহায়তাপ্রাপ্ত শিশু','of it as Zakat':'এর মধ্যে যাকাত',
 'My children':'আমার শিশুরা','Follow their progress':'তাদের অগ্রগতি দেখুন','Recent news':'সাম্প্রতিক খবর','From your children':'আপনার শিশুদের থেকে',
 // admin
-'Register':'নিবন্ধন','Add a yatim':'ইয়াতিম যোগ করুন','First name and initial':'নাম ও পদবির আদ্যক্ষর','Age':'বয়স','Class':'শ্রেণি','Date of birth':'জন্ম তারিখ','Monthly need (BDT)':'মাসিক প্রয়োজন (টাকা)','Visible to admins only. Never shown on the public site or donor portal.':'শুধু অ্যাডমিন দেখতে পারেন। সাধারণ সাইট বা দাতা পোর্টালে কখনো দেখানো হয় না।',
+'Register':'নিবন্ধন','Add a yatim':'ইয়াতিম যোগ করুন','First name and initial':'নাম ও পদবির আদ্যক্ষর','Age':'বয়স','Class':'শ্রেণি','Date of birth':'জন্ম তারিখ','Institution district':'প্রতিষ্ঠানের জেলা','Enter the name of the institution.':'প্রতিষ্ঠানের নাম লিখুন।','This institution is not on record yet. Enter its district too.':'এই প্রতিষ্ঠানটি এখনো নথিভুক্ত নয়। এর জেলাও লিখুন।','Monthly need (BDT)':'মাসিক প্রয়োজন (টাকা)','Visible to admins only. Never shown on the public site or donor portal.':'শুধু অ্যাডমিন দেখতে পারেন। সাধারণ সাইট বা দাতা পোর্টালে কখনো দেখানো হয় না।',
 'Add profile':'পরিচিতি যোগ করুন','All profiles':'সব পরিচিতি','ID':'আইডি','Name':'নাম','Home District':'নিজ জেলা','Monthly Cost':'মাসিক খরচ','Months Left':'বাকি মাস','Budget':'বাজেট','Fund Available (#Months)':'জমা অর্থ (মাস)','Donator':'দাতা','No donor yet':'এখনো দাতা নেই',
 'Add a donor':'দাতা যোগ করুন','Full name':'পূর্ণ নাম','Mobile number or email':'মোবাইল নম্বর বা ইমেইল','Add donor and create code':'দাতা যোগ করে কোড তৈরি করুন','Accounts':'অ্যাকাউন্টসমূহ','Sign-in':'সাইন-ইন','Added by':'যোগ করেছেন','Self sign-up':'নিজে নিবন্ধিত','Verified gifts':'যাচাইকৃত দান',
 'Invited':'আমন্ত্রিত','Active':'সক্রিয়','No sign-in yet':'এখনো সাইন-ইন নেই','Reset with new code':'নতুন কোডে রিসেট','New code':'নতুন কোড','Create code':'কোড তৈরি','Give it to the donor privately. It is shown only once and works until they set a password.':'দাতাকে গোপনে দিন। এটি একবারই দেখানো হয় এবং পাসওয়ার্ড সেট করা পর্যন্ত কাজ করে।',
