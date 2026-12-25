@@ -92,7 +92,7 @@ class PortalTests(TestCase):
 
     def test_only_admins_can_use_admin_actions(self):
         for client in (Client(), self.donor()):
-            for path in ('donation', 'verify', 'reject', 'approve', 'discard', 'pay', 'yatim', 'yatim-edit', 'donor', 'donor-edit', 'newcode',
+            for path in ('donation', 'cancel', 'verify', 'reject', 'approve', 'discard', 'pay', 'yatim', 'yatim-edit', 'donor', 'donor-edit', 'newcode',
                          'photo', 'document', 'document-remove'):
                 self.assertEqual(self.post(client, f'admin/{path}').status_code, 403, path)
 
@@ -115,9 +115,9 @@ class PortalTests(TestCase):
         admin = self.admin()
         k = self.state(admin)['kids'][0]
         balance = k['funded'] - sum(p[2] for p in k['pay'])
-        self.assertEqual(self.post(admin, 'admin/pay', kid=k['id'], head=0, amount=balance + 1).status_code, 400)
+        self.assertEqual(self.post(admin, 'admin/pay', kid=k['id'], head=0, amount=balance + 1, date='2026-01-05').status_code, 400)
         count = Payment.objects.count()
-        self.assertEqual(self.post(admin, 'admin/pay', kid=k['id'], head=0, amount=balance).status_code, 200)
+        self.assertEqual(self.post(admin, 'admin/pay', kid=k['id'], head=0, amount=balance, date='2026-01-05').status_code, 200)
         self.assertEqual(Payment.objects.count(), count + 1)
         self.assertEqual(len(set(Payment.objects.values_list('receipt', flat=True))), count + 1)
 
@@ -238,6 +238,43 @@ class PortalTests(TestCase):
         self.assertEqual(record(via='Nagad', trx='71abcd23').status_code, 400)  # already used
         self.assertEqual(len(self.state(donor)['donations']), 1)  # the guest gift is not theirs
         self.assertEqual(self.post(donor, 'donate', type='Zakat', via='Cash', claimed=5, trx='CASH-1').status_code, 400)
+
+    def test_payment_date(self):
+        admin = self.admin()
+        pay = lambda day: self.post(admin, 'admin/pay', kid='AD-001', head=0, amount=10, date=day)
+        tomorrow = (models.timezone.localdate() + timedelta(days=1)).isoformat()
+        for bad in ('', 'x', '1999-12-31', tomorrow):
+            self.assertEqual(pay(bad).status_code, 400, bad)
+        self.assertEqual(pay('2024-05-09').status_code, 200)
+        row = Payment.objects.order_by('pk').last()
+        self.assertEqual((row.date, row.receipt[:5]), (date(2024, 5, 9), 'RC-24'))
+
+    def test_mistakes_are_cancelled_not_deleted(self):
+        admin, donor = self.admin(), self.donor()
+        me = self.state(donor)['user']['id']
+        gift = dict(donor=me, kid='AD-006', amount=700, date='2024-03-05', type='Zakat', via='Nagad', trx='71ABCD23')
+        self.assertEqual(self.post(admin, 'admin/donation', **gift).status_code, 200)
+        number = Donation.objects.get(trx='71ABCD23').number
+        self.assertEqual(self.state(Client())['received']['2024-03'], 700)
+        self.post(admin, 'admin/pay', kid='AD-006', head=1, amount=600, date='2024-04-01')
+        receipt = Payment.objects.order_by('pk').last().receipt
+        cancel = lambda no, reason='typed twice': self.post(admin, 'admin/cancel', no=no, reason=reason)
+        r = cancel(number)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('already been paid out', r.json()['error'])
+        for bad in ((receipt, ''), (receipt, '<>'), ('RC-000', 'typed twice'), ('DN-0142', 'only waiting')):
+            self.assertEqual(cancel(*bad).status_code, 400, bad)
+        self.assertEqual(cancel(receipt).status_code, 200)
+        self.assertEqual(cancel(receipt).status_code, 400)  # only once
+        self.assertEqual(cancel(number).status_code, 200)
+        public = self.state(Client())
+        self.assertEqual((public['kids'][5]['funded'], public['received'].get('2024-03')), (0, None))
+        self.assertEqual(public['kids'][5]['pay'], [['2024-04-01', 1, 600, receipt, True]])  # still listed, no reason
+        mine = self.state(donor)['donations'][0]
+        self.assertEqual((mine['status'], 'reason' in mine), ('Cancelled', False))
+        self.assertEqual(self.state(admin)['donations'][-1]['reason'], 'typed twice')
+        self.assertEqual(AuditLog.objects.filter(action='cancel').count(), 2)
+        self.assertEqual(self.post(admin, 'admin/donation', **gift).status_code, 200)  # its transaction ID is free again
 
     def test_admin_can_edit_a_donor(self):
         admin, donor = self.admin(), self.donor()

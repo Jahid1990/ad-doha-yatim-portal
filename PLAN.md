@@ -55,7 +55,7 @@
 - Only verified donations count towards funding.
 - A payment cannot exceed the balance held for that child.
 - Zakat is held and reported separately.
-- Financial records are corrected by a reversing entry, never deleted.
+- Financial records are never deleted. An admin cancels a wrong gift or payment with a reason; it stays on record, is shown as cancelled and is not counted. A gift that has been paid out can only be cancelled after its payment.
 - Every access check happens on the server.
 
 ## Suggested technology

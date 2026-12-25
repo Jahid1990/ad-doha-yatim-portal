@@ -184,7 +184,7 @@ def funded(yatim):
 
 
 def paid(yatim):
-    return Payment.objects.filter(yatim=yatim).aggregate(t=Sum('amount'))['t'] or 0
+    return Payment.objects.filter(yatim=yatim, cancelled=False).aggregate(t=Sum('amount'))['t'] or 0
 
 
 def still_needed(yatim):
@@ -227,7 +227,11 @@ def state(request):
                   .values_list('yatim').annotate(t=Sum('amount')))
     payments, updates = {}, {}
     for p in Payment.objects.order_by('date', 'pk'):
-        payments.setdefault(p.yatim_id, []).append([p.date.isoformat(), p.head, p.amount, p.receipt])
+        payments.setdefault(p.yatim_id, []).append([p.date.isoformat(), p.head, p.amount, p.receipt, p.cancelled]
+                                                   + ([p.cancel_reason] if admin else []))
+    received = {}  # per month, for the public chart
+    for day, amount in Donation.objects.filter(status='Verified').values_list('date', 'amount'):
+        received[f'{day:%Y-%m}'] = received.get(f'{day:%Y-%m}', 0) + amount
     for u in Update.objects.filter(approved=True).order_by('-date', '-pk'):
         updates.setdefault(u.yatim_id, []).append([u.date.isoformat(), u.text])
 
@@ -265,12 +269,13 @@ def state(request):
         'mustChange': pending.code if pending else None,
         'today': today().isoformat(),
         'bkash': settings.BKASH_NUMBER,
+        'received': received,
         'inst': {i.code: [i.name, i.district, i.area, i.phone, i.email] for i in Institution.objects.all()},
         'kids': kids,
         'donations': [{'no': d.number, 'date': d.date.isoformat(), 'donor': d.donor_name,
                        'did': d.donor.code if d.donor else None, 'kid': d.yatim.code if d.yatim else None,
                        'amt': d.amount, 'type': d.fund_type, 'via': d.method, 'status': d.status, 'general': d.general,
-                       'trx': d.trx, 'claimed': d.claimed}
+                       'trx': d.trx, 'claimed': d.claimed, **({'reason': d.cancel_reason} if admin else {})}
                       for d in donations],
         'donors': donors,
         'queue': [{'id': u.pk, 'kid': u.yatim.code, 'text': u.text}
@@ -401,6 +406,14 @@ def save_prefs(request, body):
 
 
 # ---------- donations ----------
+def past_date(value):
+    try:
+        day = date.fromisoformat(str(value or ''))
+    except ValueError:
+        return None
+    return day if date(2000, 1, 1) <= day <= today() else None
+
+
 def clean_trx(body):
     return re.sub(r'\s', '', str(body.get('trx') or '')).upper()
 
@@ -452,11 +465,8 @@ def record_donation(request, body):
         raise Refused('Choose a donor, or Guest donor.')
     if not amount:
         raise Refused('Enter the amount received, in whole taka.')
-    try:
-        received = date.fromisoformat(str(body.get('date', '')))
-    except ValueError:
-        received = None
-    if not received or not date(2000, 1, 1) <= received <= today():
+    received = past_date(body.get('date'))
+    if not received:
         raise Refused('Enter the date the gift was received. It cannot be in the future.')
     if trx and not good_trx(method, trx):
         raise Refused('That transaction ID does not look right for this method. Correct it or leave it empty.')
@@ -551,10 +561,40 @@ def pay(request, body):
     amount, head, balance = whole(body.get('amount')), whole(body.get('head')), funded(yatim) - paid(yatim)
     if head not in (0, 1, 2, 3) or not amount or amount > balance:
         raise Refused(f'Enter a whole amount from 1 to {balance}.')
-    row = numbered(Payment, 'receipt', f'RC-{today():%y}' + '{:03d}', date=today(), yatim=yatim,
+    day = past_date(body.get('date'))
+    if not day:
+        raise Refused('Enter the date the money was paid. It cannot be in the future.')
+    row = numbered(Payment, 'receipt', f'RC-{day:%y}' + '{:03d}', date=day, yatim=yatim,
                    head=head, amount=amount)
     log(request, 'pay', f'{row.receipt} {yatim.code} {amount}')
     return {'msg': f'{row.receipt} recorded for {yatim.name}: {taka(amount)} paid'}
+
+
+@api('admin')
+def cancel(request, body):
+    """Correct a gift or payment entered by mistake. The row stays on record with the reason, but is not counted."""
+    number, reason = str(body.get('no') or '')[:40], clean(body.get('reason'), 120)
+    gift = Donation.objects.filter(number=number, status='Verified').first()
+    entry = gift or Payment.objects.filter(receipt=number, cancelled=False).first()
+    if not entry:
+        raise Refused('Nothing to cancel here.')
+    if len(reason) < 3:
+        raise Refused('Write a short reason.')
+    # the same lock as paying and verifying, so the balance cannot change in between
+    yatim = Yatim.objects.select_for_update().get(pk=entry.yatim_id)
+    entry.refresh_from_db()
+    if entry.status != 'Verified' if gift else entry.cancelled:
+        raise Refused('Nothing to cancel here.')
+    if gift:
+        if funded(yatim) - paid(yatim) < gift.amount:
+            raise Refused(f'The money for {yatim.name} has already been paid out. Cancel the payment first.')
+        gift.status, gift.cancel_reason = 'Cancelled', reason
+        gift.save(update_fields=['status', 'cancel_reason'])
+    else:
+        entry.cancelled, entry.cancel_reason = True, reason
+        entry.save(update_fields=['cancelled', 'cancel_reason'])
+    log(request, 'cancel', f'{number} {yatim.code} {entry.amount}: {reason}')
+    return {'msg': f'{number} cancelled.'}
 
 
 # ---------- admin registers ----------

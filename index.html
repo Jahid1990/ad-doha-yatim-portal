@@ -387,14 +387,17 @@ function countMonths(k){
 const T = {};
 function recalc(){
   KIDS.forEach(k => { if(k.dob) countMonths(k);
-    k.paid = sum(k.pay.map(p=>p[2])); k.inHand = k.funded - k.paid; k.budget = k.monthly*k.months;
+    k.paid = sum(k.pay.filter(p=>!p[4]).map(p=>p[2])); k.inHand = k.funded - k.paid; k.budget = k.monthly*k.months;
     // money already paid out covered past months, so only money in hand counts towards the months ahead
     k.gap = Math.max(0, k.budget - k.inHand);
     k.status = !k.months ? 'Support ended' : k.gap===0 ? 'Fully funded' : k.funded===0 ? 'Needs sponsor' : 'Partly funded'; });
   for (const key of ['budget','funded','paid','gap']) T[key] = sum(KIDS.map(k=>k[key]));
 }
 recalc();
-let HELD0 = T.funded - T.paid;
+let RECEIVED = null; // server mode: verified gifts per month, {'2026-03': 5000}
+const receivedIn = month => RECEIVED ? RECEIVED[month]||0 : sum(DONATIONS.filter(d=>d.status==='Verified'&&d.date.startsWith(month)).map(d=>d.amt));
+// a cancelled payment stays in the ledger but is left out of every total
+const paidRows = () => LEDGER.filter(r=>!r.cancelled);
 const kid = id => KIDS.find(k=>k.id===id);
 const clean = s => s.replace(/[<>&"']/g,'').trim();
 
@@ -460,7 +463,7 @@ const QUEUE = [
   {kid:'AD-003',text:'Annual exam finished. Attendance has improved this term.'},
   {kid:'AD-007',text:'Class test average rose. Needs two reference books for next session.'}
 ];
-const LEDGER = KIDS.flatMap(k => k.pay.map(p=>({date:p[0],head:p[1],amt:p[2],kid:k})))
+const LEDGER = KIDS.flatMap(k => k.pay.map(p=>({date:p[0],head:p[1],amt:p[2],kid:k,entry:p})))
   .sort((a,b)=>b.date.localeCompare(a.date))
   .map((r,i,a)=>({...r, rcpt:'RC-26'+String(a.length-i).padStart(3,'0')}));
 
@@ -544,23 +547,27 @@ const card = k => `<a class="kid" href="#y/${k.id}">
   <div class="row between">${badge(k.status)}<span class="go" style="margin:0">View profile →</span></div></a>`;
 const bars = rows => { const m = Math.max(...rows.map(r=>r[1]),1);
   return rows.map(r=>`<div class="brow"><span>${r[0]}</span><div class="bar"><i style="width:${r[1]/m*100}%;background:var(--accent);border-radius:3px"></i></div><span>${tk(r[1])}</span></div>`).join(''); };
-const ledger = (rows, withKid) => rows.length ? `<div class="tw"><table><tr><th>Date</th><th>Receipt</th>${withKid?'<th>Yatim</th><th>Institution</th>':''}<th>Purpose</th><th class="r">Amount</th></tr>${
-  rows.map(r=>`<tr><td>${day(r.date)}</td><td>${r.rcpt}</td>${withKid?`<td><a href="#y/${r.kid.id}">${r.kid.name}</a></td><td>${INST[r.kid.inst][0]}</td>`:''}<td>${HEADS[r.head]}</td><td class="r">${tk(r.amt)}</td></tr>`).join('')}</table></div>`
+const CANCELLED = '<span class="badge bad">Cancelled</span>';
+const ledger = (rows, withKid, admin) => rows.length ? `<div class="tw"><table><tr><th>Date</th><th>Receipt</th>${withKid?'<th>Yatim</th><th>Institution</th>':''}<th>Purpose</th><th class="r">Amount</th>${admin?'<th></th>':''}</tr>${
+  rows.map(r=>`<tr><td>${day(r.date)}</td><td>${r.rcpt}</td>${withKid?`<td><a href="#y/${r.kid.id}">${r.kid.name}</a></td><td>${INST[r.kid.inst][0]}</td>`:''}<td>${HEADS[r.head]}</td><td class="r">${r.cancelled?`<s>${tk(r.amt)}</s><br>${CANCELLED}`:tk(r.amt)}</td>${
+    admin?`<td>${r.cancelled?`<span class="note" data-noi18n>${r.reason||''}</span>`:`<a class="btn sm" href="#admin/cancel/${r.rcpt}">Cancel</a>`}</td>`:''}</tr>`).join('')}</table></div>`
   : '<div class="note">No payments yet.</div>';
 
 function chart(){
-  // cumulative: donations received vs paid to guardians, Jan–Nov 2026
-  const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-  const spent=months.map((_,i)=>sum(LEDGER.filter(r=>+r.date.slice(5,7)<=i+1).map(r=>r.amt)));
-  // received = paid out + balance in hand, so it can never fall below payments
-  const got=spent.map((v,i)=>i===11?T.funded:v+Math.round(HELD0*(i+3)/13));
-  const top=Math.max(1,Math.ceil(T.funded/50000))*50000; // round axis steps instead of odd fractions of the total
+  // this year up to now, cumulative: verified gifts received vs paid to guardians
+  const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), year=TODAY.slice(0,4), last=+TODAY.slice(5,7)-1;
+  const running=of=>{ let t=0; return months.slice(0,last+1).map((_,i)=>t+=of(`${year}-${String(i+1).padStart(2,'0')}`)); };
+  const got=running(receivedIn), spent=running(m=>sum(paidRows().filter(r=>r.date.startsWith(m)).map(r=>r.amt)));
+  // at most five round steps on the axis
+  const most=Math.max(got[last],spent[last],4000), size=10**Math.floor(Math.log10(most/4)), step=[1,2,5,10].map(n=>n*size).find(n=>n>=most/4);
+  const top=Math.ceil(most/step)*step;
   const x=i=>40+i*42, y=v=>150-v/top*130;
   const line=(d,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${d.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
   return `<svg class="chart" viewBox="0 0 520 172" role="img" aria-label="Donations received and paid out by month">
-   <polygon fill="rgba(106,153,78,.18)" points="${x(0)},${y(0)} ${spent.map((v,i)=>x(i)+','+y(v)).join(' ')} ${x(11)},${y(0)}"/>
-   ${Array.from({length:top/50000+1},(_,i)=>i*50000).map(v=>`<line x1="40" x2="500" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${v/1000}K</text>`).join('')}
+   <polygon fill="rgba(106,153,78,.18)" points="${x(0)},${y(0)} ${spent.map((v,i)=>x(i)+','+y(v)).join(' ')} ${x(last)},${y(0)}"/>
+   ${Array.from({length:top/step+1},(_,i)=>i*step).map(v=>`<line x1="40" x2="500" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${v/1000}K</text>`).join('')}
    ${line(got,'var(--ink)')}${line(spent,'var(--accent)')}
+   ${[[got,'var(--ink)'],[spent,'var(--accent)']].map(([d,c])=>`<circle cx="${x(last)}" cy="${y(d[last])}" r="4" fill="${c}"/>`).join('')}
    ${months.map((m,i)=>`<text x="${x(i)}" y="168" text-anchor="middle">${m}</text>`).join('')}</svg>
    <div class="note"><span style="color:var(--ink)">━</span> Received &nbsp; <span style="color:var(--accent)">━</span> Paid to guardians (cumulative)</div>`;
 }
@@ -599,7 +606,7 @@ function glanceSection(){
     ['heart',KIDS.filter(k=>k.months&&k.funded>0).length,'Yatims currently supported'],
     ['wallet',tk(T.funded),'Total fund raised'],
     ['cash',tk(balance),'Current fund']];
-  const types=HEADS.map((h,i)=>[h,sum(LEDGER.filter(r=>r.head===i).map(r=>r.amt))]);
+  const types=HEADS.map((h,i)=>[h,sum(paidRows().filter(r=>r.head===i).map(r=>r.amt))]);
   return `<section class="panel sec"><div class="label">At a glance</div><h2>Your donations at work</h2>
     <div class="quad">${figures.map(([ic,n,t])=>`<div class="fact"><span class="tile">${icon(ic)}</span><div class="n">${n}</div><div>${t}</div></div>`).join('')}</div>
     <div class="bytype"><h3>Fund paid by type</h3><div class="note">Paid to legal guardians</div>${bars(types)}</div>
@@ -653,7 +660,7 @@ function profile(id){
       <div class="note">${k.months?`${tk(k.monthly)} a month × ${k.months} ${k.months===1?'month':'months'} ahead`:endedText(k)}</div>
       <div style="margin:12px 0">${meter(k.inHand,k.budget)}</div>
       <div class="split"><div><b>${tk(k.paid)}</b>Paid out</div><div><b>${tk(k.inHand)}</b>In hand</div><div style="text-align:right"><b>${tk(k.gap)}</b>Needed</div></div>
-      <div style="margin-top:16px">${bars(HEADS.map((h,i)=>[h,sum(k.pay.filter(p=>p[1]===i).map(p=>p[2]))]))}</div></div>
+      <div style="margin-top:16px">${bars(HEADS.map((h,i)=>[h,sum(k.pay.filter(p=>p[1]===i&&!p[4]).map(p=>p[2]))]))}</div></div>
     <div class="panel"><div class="label">Latest news</div><h2>Updates for donors</h2>
       <div class="timeline">${k.up.map(u=>`<div class="ev"><div class="d">${day(u[0])}</div>${u[1]}</div>`).join('')}</div>
       <div class="note">Dream: ${k.dream}</div></div>
@@ -769,7 +776,7 @@ function pagedLedger(view){
     [...SIZES,0].map(n=>`<option value="${n}" ${n===ledgerSize[view]?'selected':''}>${n||'All'}</option>`).join('')}</select></label>
     <button type="button" class="btn" id="${view}-all" data-all="${view}">${all?'Show 5 rows':`View all ${LEDGER.length}`}</button></div>`;
   const btn = (n,text,extra) => `<button type="button" class="btn${n===page&&!extra?' on':''}" data-pg="${n}" data-view="${view}" ${extra||(n===page?'aria-current="page"':`aria-label="Page ${n}"`)}>${text}</button>`;
-  return tools + ledger(rows,true) + (LEDGER.length<=PER_PAGE ? '' : `<div class="pager"><span class="note" role="status">Showing ${start+1}–${start+rows.length} of ${LEDGER.length} payments</span>
+  return tools + ledger(rows,true,view==='admin') + (LEDGER.length<=PER_PAGE ? '' : `<div class="pager"><span class="note" role="status">Showing ${start+1}–${start+rows.length} of ${LEDGER.length} payments</span>
     ${pages<2 ? '' : `<nav aria-label="Ledger pages">${btn(page-1,'Previous',page===1?'disabled':'aria-label="Previous page"')}${
     Array.from({length:pages},(_,i)=>btn(i+1,i+1)).join('')}${btn(page+1,'Next',page===pages?'disabled':'aria-label="Next page"')}</nav>`}</div>`);
 }
@@ -780,7 +787,7 @@ function setLedgerSize(view,size,focusId){
 }
 
 function transparency(){
-  return `<section class="panel"><div class="label">Spending by purpose</div><h2>${tk(T.paid)} paid in 2026</h2>${bars(HEADS.map((h,i)=>[h,sum(LEDGER.filter(r=>r.head===i).map(r=>r.amt))]))}</section>
+  return `<section class="panel"><div class="label">Spending by purpose</div><h2>${tk(T.paid)} paid so far</h2>${bars(HEADS.map((h,i)=>[h,sum(paidRows().filter(r=>r.head===i).map(r=>r.amt))]))}</section>
   <section class="panel"><div class="label">Over the year</div><h2>Donations received and paid out by month</h2>${chart()}</section>
   <section class="panel"><div class="label">Institutions</div><h2>Where the children study</h2><div class="tw"><table><tr><th>Institution</th><th>Location</th><th>Contact</th><th class="r">Yatims</th><th class="r">Paid</th><th class="r">Needed</th></tr>${
       Object.entries(INST).map(([v,i])=>{const l=KIDS.filter(k=>k.inst===v);return `<tr><td>${i[0]}</td><td>${[i[2],i[1]].filter(Boolean).join(', ')}</td><td class="contact" data-noi18n><div>${i[3]}</div><div class="note">${i[4]}</div></td><td class="r"><a class="cell" href="#yatims/${v}">View ${l.length} →</a></td><td class="r">${tk(sum(l.map(k=>k.paid)))}</td><td class="r">${tk(sum(l.map(k=>k.gap)))}</td></tr>`}).join('')}</table></div></section>
@@ -789,9 +796,9 @@ function transparency(){
 
 /* ---------- Donor portal ---------- */
 const donationTable = (rows, admin) => `<div class="tw"><table><tr><th>Date</th><th>No.</th>${admin?'<th>Donor</th>':''}<th>For</th><th>Fund</th><th>Method</th><th class="r">Amount</th><th>Status</th><th></th></tr>${
-  rows.map(d=>`<tr><td>${day(d.date)}</td><td>${d.no}</td>${admin?`<td>${d.donor}</td>`:''}<td>${d.kid?`<a href="#y/${d.kid}">${kid(d.kid).name}</a>`:'Where most needed'}</td><td>${d.type}</td><td>${d.via}${d.trx?`<div class="note" data-noi18n>${d.trx}</div>`:''}</td><td class="r">${d.amt!=null?tk(d.amt):admin&&d.status==='Pending'?`<input type="number" id="amt-${d.no}" min="1" ${d.claimed?`value="${d.claimed}"`:''} placeholder="Received" aria-label="Amount received for ${d.no}" style="width:110px;padding:3px 8px">`:d.status==='Pending'?`${d.claimed?tk(d.claimed)+'<br>':''}<span class="note">To be confirmed</span>`:'—'}</td>
-  <td><span class="badge ${d.status==='Verified'?'ok':d.status==='Rejected'?'bad':'warn'}">${d.status}</span></td>
-  <td>${admin&&d.status==='Pending'?`<button class="btn sm primary" data-act="verify" data-id="${d.no}">Verify</button> <button class="btn sm" data-act="reject" data-id="${d.no}">Reject</button>`:!admin&&d.status==='Verified'?'<button class="btn sm" data-act="receipt">Receipt</button>':''}</td></tr>`).join('')}</table></div>`;
+  rows.map(d=>`<tr><td>${day(d.date)}</td><td>${d.no}</td>${admin?`<td>${d.donor}</td>`:''}<td>${d.kid?`<a href="#y/${d.kid}">${kid(d.kid).name}</a>`:'Where most needed'}</td><td>${d.type}</td><td>${d.via}${d.trx?`<div class="note" data-noi18n>${d.trx}</div>`:''}</td><td class="r">${d.status==='Cancelled'?`<s>${tk(d.amt)}</s>`:d.amt!=null?tk(d.amt):admin&&d.status==='Pending'?`<input type="number" id="amt-${d.no}" min="1" ${d.claimed?`value="${d.claimed}"`:''} placeholder="Received" aria-label="Amount received for ${d.no}" style="width:110px;padding:3px 8px">`:d.status==='Pending'?`${d.claimed?tk(d.claimed)+'<br>':''}<span class="note">To be confirmed</span>`:'—'}</td>
+  <td><span class="badge ${d.status==='Verified'?'ok':['Rejected','Cancelled'].includes(d.status)?'bad':'warn'}">${d.status}</span>${admin&&d.reason?`<div class="note" data-noi18n>${d.reason}</div>`:''}</td>
+  <td>${admin&&d.status==='Pending'?`<button class="btn sm primary" data-act="verify" data-id="${d.no}">Verify</button> <button class="btn sm" data-act="reject" data-id="${d.no}">Reject</button>`:admin&&d.status==='Verified'?`<a class="btn sm" href="#admin/cancel/${d.no}">Cancel</a>`:!admin&&d.status==='Verified'?'<button class="btn sm" data-act="receipt">Receipt</button>':''}</td></tr>`).join('')}</table></div>`;
 const stat = (ic,n,t,href) => `<${href?`a href="${href}"`:'div'} class="fact"><span class="tile">${icon(ic)}</span><div class="n">${n}</div>${t}</${href?'a':'div'}>`;
 
 // A donor sees only their own records. An admin can look at any donor's portal, read only.
@@ -824,7 +831,7 @@ function myPortal(sub){
       <button class="btn primary">Change password</button><div id="pwmsg" class="note" role="alert" style="margin-top:10px"></div></form></section>`}`;
   if(!mine.length) return picker+'<section class="panel"><div class="label">Welcome</div><h2>No donations yet</h2><p class="lede">After a donation is verified, the child and their news appear here.</p><div class="row"><a class="btn primary" href="#donate">Donate Now</a><a class="btn" href="#yatims">Meet the children</a></div></section>';
   const news = kids.flatMap(k=>k.up.map(u=>({k,d:u[0],t:u[1]}))).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,4);
-  return picker+`<section class="stats" aria-label="Support in 2026">
+  return picker+`<section class="stats" aria-label="Your support">
       ${stat('wallet',tk(sum(thisYear.map(d=>d.amt))),'given this year','#my/donations')}
       ${stat('users',kids.length,ro?'children supported':'children you support')}
       ${stat('heart',tk(sum(thisYear.filter(d=>d.type==='Zakat').map(d=>d.amt))),'of it as Zakat')}</section>
@@ -879,6 +886,18 @@ function yatimFields(k){
       <div class="form">${FAMILY.map(([key,label])=>`<label>${label}<input id="n-${key}" ${key==='sib'?'type="number" min="0" max="20"':`type="text" maxlength="${key==='addr'?150:60}"`} ${v(k?.fam[key])}></label>`).join('')}</div>`;
 }
 
+// a wrong gift or payment is cancelled, never deleted: it stays on record with the reason
+function cancelEntry(no){
+  const d=DONATIONS.find(x=>x.no===no&&x.status==='Verified'), r=LEDGER.find(x=>x.rcpt===no&&!x.cancelled);
+  if(!d&&!r) return '<div class="panel">Nothing to cancel here.</div>';
+  const facts = d ? [['Date',day(d.date)],['Donor',d.donor],['For',kid(d.kid).name],['Amount',tk(d.amt)]] : [['Date',day(r.date)],['Yatim',r.kid.name],['Purpose',HEADS[r.head]],['Amount',tk(r.amt)]];
+  return `<a class="note" href="#admin/${d?'donations':'payments'}">← Back</a>
+  <section class="panel"><div class="label">Correct a mistake</div><h1 style="margin:4px 0 12px;font-size:24px">${d?'Cancel this gift':'Cancel this payment'}</h1>
+    <div class="note" data-noi18n>${no}</div><dl>${facts.map(([t,v])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    <p class="note">It stays on record, marked as cancelled, and is no longer counted. It cannot be restored, but you can enter it again correctly.</p>
+    <div class="form"><label>Reason (admins only)<input type="text" id="c-reason" maxlength="120" autocomplete="off"></label></div>
+    <button class="btn primary" data-act="cancel" data-id="${no}">${d?'Cancel this gift':'Cancel this payment'}</button>${note()}</section>`;
+}
 function editDonor(id){
   const d=donorById(id); if(!d) return '<div class="panel">Profile not found.</div>';
   return `<a class="note" href="#admin/donors">← All donors</a>
@@ -957,6 +976,7 @@ function adminPortal(sub){
         <label>Yatim (balance in hand)<select id="p-kid">${options(due.map(k=>[k.id,`${k.name} · ${tk(k.funded-k.paid)}`]))}</select></label>
         <label>Purpose<select id="p-head">${options(HEADS.map((h,i)=>[i,h]))}</select></label>
         <label>Amount (BDT)<input type="number" id="p-amt" min="1"></label>
+        <label>Date paid<input type="date" id="p-date" max="${TODAY}" value="${TODAY}"></label>
         <label>Institution receipt scan<input type="text" placeholder="Upload in live portal" disabled></label>
       </div><button class="btn primary" data-act="pay">Record payment</button>`:'<div class="note">No balance is waiting to be paid out.</div>'}${note()}</section>
     <section class="panel"><div class="label">Ledger</div><h2>Payments to guardians</h2><div id="admin-ledger">${pagedLedger('admin')}</div></section>`; }
@@ -974,7 +994,7 @@ function adminPortal(sub){
 
 /* ---------- Actions (kept in memory only; reload resets) ---------- */
 const val = id => document.getElementById(id).value;
-const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','editkid','newcode','editdonor','record','photo','photodel','doc','docdel'];
+const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','editkid','newcode','editdonor','record','cancel','photo','photodel','doc','docdel'];
 let docCount = 0;
 // reads the add or edit form: returns the checked details, or {error}
 function readKid(adding){
@@ -991,18 +1011,19 @@ function readKid(adding){
   if(!(Number.isInteger(+fam.sib)&&+fam.sib>=0&&+fam.sib<=20)) return {error:'Siblings count must be a whole number from 0 to 20.'};
   return {name,cls,sex,dob,monthly,inst,newInst:inst?null:[...typed,'','',''],fam};
 }
+const goodDate = d => !!d && d<=TODAY && d>='2000-01-01';
 // a gift an admin records directly: returns the checked details, or {error}
 function readGift(){
   const g={donor:val('r-donor'),kid:val('r-kid'),amount:Number(val('r-amt')),date:val('r-date'),type:val('r-type'),via:val('r-via'),trx:val('r-trx').replace(/\s/g,'').toUpperCase()};
   if(!g.donor) return {error:'Choose a donor, or Guest donor.'};
   if(!Number.isInteger(g.amount)||g.amount<1) return {error:'Enter the amount received, in whole taka.'};
-  if(!g.date||g.date>TODAY||g.date<'2000-01-01') return {error:'Enter the date the gift was received. It cannot be in the future.'};
+  if(!goodDate(g.date)) return {error:'Enter the date the gift was received. It cannot be in the future.'};
   if(g.trx&&!goodTrx(g.via,g.trx)) return {error:'That transaction ID does not look right for this method. Correct it or leave it empty.'};
   if(!KIDS.length) return {error:'Add a yatim before recording a gift.'};
   return g;
 }
 const confirmGift = g => {
-  const text=`Record ${tk(g.amount)} from ${COMBOS['r-donor'].text(g.donor)} for ${g.kid?kid(g.kid).name:'the general fund'}? This cannot be undone.`;
+  const text=`Record ${tk(g.amount)} from ${COMBOS['r-donor'].text(g.donor)} for ${g.kid?kid(g.kid).name:'the general fund'}?`;
   return confirm(inLang(text));
 };
 // the code is shown once; give it to the donor privately
@@ -1063,11 +1084,14 @@ function act(name,id){
   }
   if(name==='pay'){
     const k=kid(val('p-kid')), amt=Number(val('p-amt')), head=Number(val('p-head'));
-    if(!Number.isInteger(amt)||amt<1||amt>k.funded-k.paid) flash=`Enter a whole amount from 1 to ${k.funded-k.paid}.`;
+    const paidOn=val('p-date');
+    if(!goodDate(paidOn)) flash='Enter the date the money was paid. It cannot be in the future.';
+    else if(!Number.isInteger(amt)||amt<1||amt>k.funded-k.paid) flash=`Enter a whole amount from 1 to ${k.funded-k.paid}.`;
     else {
-      k.pay.push([TODAY,head,amt]);
-      const rcpt='RC-26'+String(LEDGER.length+1).padStart(3,'0');
-      LEDGER.unshift({date:TODAY,head,amt,kid:k,rcpt}); ledgerPage.admin=1; flash=`${rcpt} recorded for ${k.name}: ${tk(amt)} paid`;
+      const entry=[paidOn,head,amt];
+      k.pay.push(entry);
+      const rcpt='RC-'+paidOn.slice(2,4)+String(LEDGER.length+1).padStart(3,'0');
+      LEDGER.push({date:paidOn,head,amt,kid:k,rcpt,entry}); LEDGER.sort((a,b)=>b.date.localeCompare(a.date)); ledgerPage.admin=1; flash=`${rcpt} recorded for ${k.name}: ${tk(amt)} paid`;
     }
   }
   if(name==='addkid'){
@@ -1080,10 +1104,23 @@ function act(name,id){
     KIDS.push({id:newId,...made,funded:0,dream:'Not recorded yet',att:null,res:[],pay:[],up:[[TODAY,'Verified and enrolled in the programme. Waiting for a sponsor.']]});
     flash=`${newId} added.`;
   }
+  if(name==='cancel'){
+    const say=t=>document.getElementById('msg').textContent=t, reason=clean(val('c-reason'));
+    const d=DONATIONS.find(x=>x.no===id&&x.status==='Verified'), r=LEDGER.find(x=>x.rcpt===id&&!x.cancelled);
+    if(reason.length<3) return say('Write a short reason.');
+    if(d){
+      const k=kid(d.kid);
+      if(k.inHand<d.amt) return say(`The money for ${k.name} has already been paid out. Cancel the payment first.`);
+      d.status='Cancelled'; d.reason=reason; k.funded-=d.amt;
+    } else if(r){ r.cancelled=r.entry[4]=true; r.reason=reason; }
+    else return;
+    recalc(); flash=`${id} cancelled.`; flashAt='msg';
+    return go(d?'admin/donations':'admin/payments');
+  }
   if(name==='record'){
     const gift=readGift(), say=t=>document.getElementById('rec-msg').textContent=t;
     if(gift.error) return say(gift.error);
-    if(gift.trx&&DONATIONS.some(d=>d.via===gift.via&&d.trx===gift.trx&&d.status!=='Rejected')) return say('This transaction ID has already been submitted.');
+    if(gift.trx&&DONATIONS.some(d=>d.via===gift.via&&d.trx===gift.trx&&!['Rejected','Cancelled'].includes(d.status))) return say('This transaction ID has already been submitted.');
     const k=gift.kid ? kid(gift.kid) : [...KIDS].sort((a,b)=>b.gap-a.gap)[0], d=donorById(gift.donor);
     if(gift.amount>k.gap) return say(`${k.name} needs only ${tk(k.gap)}. Enter a smaller amount or choose another child.`);
     say('');
@@ -1240,7 +1277,7 @@ const PAGES = {
   yatims:['Yatim profiles','Each child is verified as a yatim. See progress and what is still needed.'],
   donate:['Donate','Choose who to support and how to pay.'],
   transparency:['Validate Your Donation','Where the money went, receipt by receipt.'],
-  my:['Donor portal','Giving in 2026 and the children supported.',true],
+  my:['Donor portal','Gifts given and the children supported.',true],
   'my/donations':['Donations','Every gift, with receipts.',true],
   'my/settings':['Settings','Notifications, account and password.'],
   admin:['Dashboard',`Pending work as of ${day(TODAY)}.`],
@@ -1279,13 +1316,13 @@ function render(stay){
   const needSignIn = page==='login' || (isPrivate&&!user) || (page==='set-password'&&!mustChange);
   const denied = page==='admin' && !!user && !isAdmin();
   const view = needSignIn ? signInView : denied ? deniedView : {overview, yatims:()=>directory(arg), y:()=>profile(arg), donate:()=>donate(arg), transparency,
-    my:()=>myPortal(arg), admin:()=>arg==='edit'?editYatim(item):arg==='donor'?editDonor(item):adminPortal(arg), signup:signUpView, 'set-password':setPasswordView}[page] || overview;
+    my:()=>myPortal(arg), admin:()=>arg==='edit'?editYatim(item):arg==='donor'?editDonor(item):arg==='cancel'?cancelEntry(item):adminPortal(arg), signup:signUpView, 'set-password':setPasswordView}[page] || overview;
   const open = isPrivate && !needSignIn && !denied;
   // profile and donate pages keep whichever portal you came from
   if(open) portal=page; else if(page!=='y'&&page!=='donate') portal='public';
   document.getElementById('app').innerHTML = (needSignIn||denied ? '' : pageHead(isPrivate ? route : page)) + view();
   flash = ''; flashAt = 'msg';
-  const tab = page==='y' ? (portal==='admin'?'admin/yatims':'yatims') : page==='admin'&&arg==='edit' ? 'admin/yatims' : page==='admin'&&arg==='donor' ? 'admin/donors' : isPrivate ? route : page;
+  const tab = page==='y' ? (portal==='admin'?'admin/yatims':'yatims') : page==='admin'&&arg==='edit' ? 'admin/yatims' : page==='admin'&&arg==='donor' ? 'admin/donors' : page==='admin'&&arg==='cancel' ? (item?.startsWith('DN')?'admin/donations':'admin/payments') : isPrivate ? route : page;
   document.getElementById('nav').innerHTML = NAV[portal].map(([h,t,ic])=>`<a href="#${h}" ${h===tab?'class="on" aria-current="page"':''}>${icon(ic)}${t}</a>`).join('');
   renderHeader();
   closeCombos();
@@ -1297,7 +1334,7 @@ function giveDonation(){
     const [type,via]=[...document.querySelectorAll('.pick .on')].map(x=>x.dataset.v); // the label may be translated
     const sent=readSent(via);
     if(sent.error) return msg.textContent=sent.error;
-    if(DONATIONS.some(d=>d.via===via&&d.trx===sent.trx&&d.status!=='Rejected')) return msg.textContent='This transaction ID has already been submitted.';
+    if(DONATIONS.some(d=>d.via===via&&d.trx===sent.trx&&!['Rejected','Cancelled'].includes(d.status))) return msg.textContent='This transaction ID has already been submitted.';
     const no='DN-0'+(DONATIONS.length+130);
     const did = user?.role==='donor' ? user.id : null;
     DONATIONS.unshift({no,date:TODAY,did,donor:did?userName():'Guest donor',kid:val('who')||null,general:!val('who'),amt:null,type,via,status:'Pending',...sent});
@@ -1436,7 +1473,7 @@ const BN = {
 'Sample site with fictitious data. No money is taken.':'কাল্পনিক তথ্যের নমুনা সাইট। কোনো টাকা নেওয়া হয় না।',
 // page headings
 'Choose who to support and how to pay.':'কাকে সহায়তা করবেন ও কীভাবে দেবেন বেছে নিন।',
-'Where the money went, receipt by receipt.':'প্রতিটি রসিদসহ টাকা কোথায় গেছে।','Giving in 2026 and the children supported.':'২০২৬ সালের দান ও সহায়তাপ্রাপ্ত শিশুরা।','Every gift, with receipts.':'রসিদসহ প্রতিটি দান।',
+'Where the money went, receipt by receipt.':'প্রতিটি রসিদসহ টাকা কোথায় গেছে।','Gifts given and the children supported.':'দেওয়া দান ও সহায়তাপ্রাপ্ত শিশুরা।','Every gift, with receipts.':'রসিদসহ প্রতিটি দান।',
 'Notifications, account and password.':'বিজ্ঞপ্তি, অ্যাকাউন্ট ও পাসওয়ার্ড।','Register children and review all profiles.':'শিশু নিবন্ধন করুন ও সব পরিচিতি দেখুন।','Add donors and issue their sign-in codes.':'দাতা যোগ করুন ও সাইন-ইন কোড দিন।',
 'Verify money received before it counts.':'গণনার আগে টাকা পাওয়া গেছে কিনা যাচাই করুন।','Approve news from institutions before donors see it.':'দাতারা দেখার আগে প্রতিষ্ঠানের খবর অনুমোদন করুন।',
 // overview
@@ -1482,7 +1519,7 @@ const BN = {
 // admin
 'Register':'নিবন্ধন','Add a yatim':'ইয়াতিম যোগ করুন','First name and initial':'নাম ও পদবির আদ্যক্ষর','Age':'বয়স','Class':'শ্রেণি','Date of birth':'জন্ম তারিখ','Institution district':'প্রতিষ্ঠানের জেলা','Enter the name of the institution.':'প্রতিষ্ঠানের নাম লিখুন।','This institution is not on record yet. Enter its district too.':'এই প্রতিষ্ঠানটি এখনো নথিভুক্ত নয়। এর জেলাও লিখুন।','Monthly need (BDT)':'মাসিক প্রয়োজন (টাকা)','Visible to admins only. Never shown on the public site or donor portal.':'শুধু অ্যাডমিন দেখতে পারেন। সাধারণ সাইট বা দাতা পোর্টালে কখনো দেখানো হয় না।',
 'Add profile':'পরিচিতি যোগ করুন','All profiles':'সব পরিচিতি','ID':'আইডি','Name':'নাম','Home District':'নিজ জেলা','Monthly Cost':'মাসিক খরচ','Months Left':'বাকি মাস','Budget':'বাজেট','Fund Available (#Months)':'জমা অর্থ (মাস)','Donator':'দাতা','No donor yet':'এখনো দাতা নেই',
-'Record a donation':'দান লিপিবদ্ধ করুন','Record donation':'দান লিপিবদ্ধ করুন','For a gift that has already arrived, such as cash or one made before the donor had an account. It counts at once.':'যে দান ইতোমধ্যে পৌঁছেছে তার জন্য, যেমন নগদ টাকা বা দাতার অ্যাকাউন্ট হওয়ার আগের দান। এটি সঙ্গে সঙ্গে গণনা হয়।','Choose a donor':'দাতা বেছে নিন','No donor matches your search.':'এই খোঁজে কোনো দাতা মেলেনি।','Amount received (BDT)':'প্রাপ্ত পরিমাণ (টাকা)','Date received':'প্রাপ্তির তারিখ','Transaction ID (optional)':'ট্রানজেকশন আইডি (ঐচ্ছিক)','Cash':'নগদ টাকা','Choose a donor, or Guest donor.':'একজন দাতা অথবা অতিথি দাতা বেছে নিন।','Enter the amount received, in whole taka.':'প্রাপ্ত পরিমাণ পূর্ণ সংখ্যায় লিখুন।','Enter the date the gift was received. It cannot be in the future.':'দান প্রাপ্তির তারিখ লিখুন। এটি ভবিষ্যতের হতে পারে না।','That transaction ID does not look right for this method. Correct it or leave it empty.':'এই মাধ্যমের জন্য ট্রানজেকশন আইডিটি ঠিক মনে হচ্ছে না। ঠিক করুন অথবা খালি রাখুন।','Add a yatim before recording a gift.':'দান লিপিবদ্ধ করার আগে একজন ইয়াতিম যোগ করুন।','the general fund':'সাধারণ তহবিল','← All donors':'← সব দাতা','Edit donor · admin only':'দাতার তথ্য সম্পাদনা · শুধু অ্যাডমিন','The donor signs in with this mobile number or email. If you change it, tell them. Their password stays the same.':'দাতা এই মোবাইল নম্বর বা ইমেইল দিয়ে সাইন ইন করেন। এটি বদলালে তাঁকে জানান। পাসওয়ার্ড আগেরটিই থাকবে।','Add a donor':'দাতা যোগ করুন','Full name':'পূর্ণ নাম','Mobile number or email':'মোবাইল নম্বর বা ইমেইল','Add donor and create code':'দাতা যোগ করে কোড তৈরি করুন','Accounts':'অ্যাকাউন্টসমূহ','Sign-in':'সাইন-ইন','Added by':'যোগ করেছেন','Self sign-up':'নিজে নিবন্ধিত','Verified gifts':'যাচাইকৃত দান',
+'Cancelled':'বাতিলকৃত','Cancel':'বাতিল করুন','← Back':'← ফিরুন','Correct a mistake':'ভুল সংশোধন','Cancel this gift':'এই দান বাতিল করুন','Cancel this payment':'এই পরিশোধ বাতিল করুন','Nothing to cancel here.':'এখানে বাতিল করার কিছু নেই।','It stays on record, marked as cancelled, and is no longer counted. It cannot be restored, but you can enter it again correctly.':'এটি বাতিলকৃত হিসেবে নথিতে থাকবে, কিন্তু আর গণনা হবে না। এটি ফেরানো যাবে না, তবে সঠিকভাবে আবার লিখতে পারবেন।','Reason (admins only)':'কারণ (শুধু অ্যাডমিন)','Write a short reason.':'সংক্ষেপে কারণ লিখুন।','Date paid':'পরিশোধের তারিখ','Enter the date the money was paid. It cannot be in the future.':'পরিশোধের তারিখ লিখুন। এটি ভবিষ্যতের হতে পারে না।','Record a donation':'দান লিপিবদ্ধ করুন','Record donation':'দান লিপিবদ্ধ করুন','For a gift that has already arrived, such as cash or one made before the donor had an account. It counts at once.':'যে দান ইতোমধ্যে পৌঁছেছে তার জন্য, যেমন নগদ টাকা বা দাতার অ্যাকাউন্ট হওয়ার আগের দান। এটি সঙ্গে সঙ্গে গণনা হয়।','Choose a donor':'দাতা বেছে নিন','No donor matches your search.':'এই খোঁজে কোনো দাতা মেলেনি।','Amount received (BDT)':'প্রাপ্ত পরিমাণ (টাকা)','Date received':'প্রাপ্তির তারিখ','Transaction ID (optional)':'ট্রানজেকশন আইডি (ঐচ্ছিক)','Cash':'নগদ টাকা','Choose a donor, or Guest donor.':'একজন দাতা অথবা অতিথি দাতা বেছে নিন।','Enter the amount received, in whole taka.':'প্রাপ্ত পরিমাণ পূর্ণ সংখ্যায় লিখুন।','Enter the date the gift was received. It cannot be in the future.':'দান প্রাপ্তির তারিখ লিখুন। এটি ভবিষ্যতের হতে পারে না।','That transaction ID does not look right for this method. Correct it or leave it empty.':'এই মাধ্যমের জন্য ট্রানজেকশন আইডিটি ঠিক মনে হচ্ছে না। ঠিক করুন অথবা খালি রাখুন।','Add a yatim before recording a gift.':'দান লিপিবদ্ধ করার আগে একজন ইয়াতিম যোগ করুন।','the general fund':'সাধারণ তহবিল','← All donors':'← সব দাতা','Edit donor · admin only':'দাতার তথ্য সম্পাদনা · শুধু অ্যাডমিন','The donor signs in with this mobile number or email. If you change it, tell them. Their password stays the same.':'দাতা এই মোবাইল নম্বর বা ইমেইল দিয়ে সাইন ইন করেন। এটি বদলালে তাঁকে জানান। পাসওয়ার্ড আগেরটিই থাকবে।','Add a donor':'দাতা যোগ করুন','Full name':'পূর্ণ নাম','Mobile number or email':'মোবাইল নম্বর বা ইমেইল','Add donor and create code':'দাতা যোগ করে কোড তৈরি করুন','Accounts':'অ্যাকাউন্টসমূহ','Sign-in':'সাইন-ইন','Added by':'যোগ করেছেন','Self sign-up':'নিজে নিবন্ধিত','Verified gifts':'যাচাইকৃত দান',
 'Invited':'আমন্ত্রিত','Active':'সক্রিয়','No sign-in yet':'এখনো সাইন-ইন নেই','Reset with new code':'নতুন কোডে রিসেট','New code':'নতুন কোড','Create code':'কোড তৈরি','Give it to the donor privately. It is shown only once and works until they set a password.':'দাতাকে গোপনে দিন। এটি একবারই দেখানো হয় এবং পাসওয়ার্ড সেট করা পর্যন্ত কাজ করে।',
 'Check the money has arrived before you verify. Only verified donations are counted.':'যাচাইয়ের আগে টাকা পৌঁছেছে কিনা নিশ্চিত হোন। শুধু যাচাইকৃত দান গণনা করা হয়।','Record a payment':'পরিশোধ লিপিবদ্ধ করুন','Yatim (balance in hand)':'ইয়াতিম (হাতে থাকা অর্থ)','Amount (BDT)':'পরিমাণ (টাকা)','Upload in live portal':'আসল পোর্টালে আপলোড হবে','Record payment':'পরিশোধ লিপিবদ্ধ করুন','No balance is waiting to be paid out.':'পরিশোধের জন্য কোনো অর্থ জমা নেই।','Ledger':'খতিয়ান',
 'Approvals':'অনুমোদন','Publish':'প্রকাশ করুন','Discard':'বাদ দিন','Nothing is waiting.':'কিছুই অপেক্ষমাণ নেই।','Needs your action':'আপনার পদক্ষেপ প্রয়োজন','donations to verify':'দান যাচাই বাকি','updates to approve':'হালনাগাদ অনুমোদন বাকি','yatims without a sponsor':'পৃষ্ঠপোষকহীন ইয়াতিম','Fund position':'তহবিলের অবস্থা','Funding gap':'অর্থের ঘাটতি','By institution':'প্রতিষ্ঠানভিত্তিক',
@@ -1514,7 +1551,9 @@ const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
 const RULES = [
   [/^Photo of (.+)$/, m=>`${m[1]}-এর ছবি`],
   [/^(DN-\d+) recorded for (.+): (৳[\d,]+) received$/, m=>`${m[1]} লিপিবদ্ধ হয়েছে — ${m[2]}: ${m[3]} প্রাপ্ত`],
-  [/^Record (৳[\d,]+) from (.+) for (.+)\? This cannot be undone\.$/, m=>`${tr(m[2])} থেকে ${tr(m[3])}-এর জন্য ${m[1]} লিপিবদ্ধ করবেন? এটি আর ফেরানো যাবে না।`],
+  [/^(\S+) cancelled\.$/, m=>`${m[1]} বাতিল করা হয়েছে।`],
+  [/^The money for (.+) has already been paid out\. Cancel the payment first\.$/, m=>`এই অর্থ ${m[1]}-এর জন্য ইতোমধ্যে পরিশোধ করা হয়েছে। আগে পরিশোধটি বাতিল করুন।`],
+  [/^Record (৳[\d,]+) from (.+) for (.+)\?$/, m=>`${tr(m[2])} থেকে ${tr(m[3])}-এর জন্য ${m[1]} লিপিবদ্ধ করবেন?`],
   [/^(.+) needs only (৳[\d,]+)\. Enter a smaller amount or choose another child\.$/, m=>`${m[1]}-এর শুধু ${m[2]} প্রয়োজন। কম পরিমাণ লিখুন অথবা অন্য শিশু বেছে নিন।`],
   [/^(A?D-\d+) saved\.$/, m=>`${m[1]} সংরক্ষিত হয়েছে।`],
   [/^Budget until age (\d+)$/, m=>`${m[1]} বছর বয়স পর্যন্ত বাজেট`],
@@ -1532,7 +1571,7 @@ const RULES = [
   [/^of (৳[\d,]+)$/, m=>`/ ${m[1]}`],
   [/^(৳[\d,]+) needed$/, m=>`${m[1]} প্রয়োজন`],
   [/^(৳[\d,]+) needed of (৳[\d,]+)$/, m=>`${m[2]}-এর মধ্যে ${m[1]} প্রয়োজন`],
-  [/^(৳[\d,]+) paid in 2026$/, m=>`2026-এ ${m[1]} পরিশোধিত`],
+  [/^(৳[\d,]+) paid so far$/, m=>`এ পর্যন্ত ${m[1]} পরিশোধিত`],
   [/^(\d+)% of this year's need is funded$/, m=>`এ বছরের প্রয়োজনের ${m[1]}% সংগৃহীত`],
   [/^(\d+) of (\d+) profiles$/, m=>`${m[2]}টির মধ্যে ${m[1]}টি পরিচিতি`],
   [/^(\d+) yatims$/, m=>`${m[1]} জন ইয়াতিম`],

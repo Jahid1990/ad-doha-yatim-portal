@@ -26,11 +26,11 @@ function load(s) {
   replace(DONATIONS, s.donations);
   replace(DONORS, s.donors);
   replace(QUEUE, s.queue);
-  replace(LEDGER, KIDS.flatMap(k => k.pay.map(p => ({date:p[0], head:p[1], amt:p[2], rcpt:p[3], kid:k})))
+  replace(LEDGER, KIDS.flatMap(k => k.pay.map(p => ({date:p[0], head:p[1], amt:p[2], rcpt:p[3], cancelled:p[4], reason:p[5], kid:k})))
     .sort((a,b) => b.date.localeCompare(a.date) || b.rcpt.localeCompare(a.rcpt, undefined, {numeric:true})));
   TODAY = s.today;  // before recalc, which counts months from it
   recalc();
-  HELD0 = T.funded - T.paid;
+  RECEIVED = s.received;
   PAGES.admin[1] = `Pending work as of ${day(TODAY)}.`;
   if(s.bkash) PAY.bKash.rows[0][1] = s.bkash;
   user = s.user;
@@ -152,6 +152,13 @@ act = (name, id) => {
       return render(true);
     }
     if(name === 'verify') done = await api('admin/verify', {no:id, amount:document.getElementById('amt-'+id)?.value ?? null});
+    if(name === 'cancel') {
+      done = await api('admin/cancel', {no:id, reason:val('c-reason')});
+      await refresh();
+      flash = done.msg;
+      flashAt = 'msg';
+      return go(id.startsWith('DN') ? 'admin/donations' : 'admin/payments');
+    }
     if(name === 'record') {
       const gift = readGift();
       if(gift.error) return say(gift.error, at);
@@ -162,7 +169,7 @@ act = (name, id) => {
     if(name === 'editdonor') done = await api('admin/donor-edit', {id, name:val('e-name'), login:val('e-login')});
     if(name === 'reject') done = await api('admin/reject', {no:id});
     if(name === 'approve' || name === 'discard') done = await api('admin/'+name, {id:QUEUE[+id].id});
-    if(name === 'pay') done = await api('admin/pay', {kid:val('p-kid'), head:val('p-head'), amount:val('p-amt')});
+    if(name === 'pay') done = await api('admin/pay', {kid:val('p-kid'), head:val('p-head'), amount:val('p-amt'), date:val('p-date')});
     if(name === 'addkid') done = await api('admin/yatim', {...kidForm(),
       eligible:document.getElementById('n-eligible').checked, consent:document.getElementById('n-consent').checked});
     if(name === 'editkid') done = await api('admin/yatim-edit', {...kidForm(), kid:id, dream:val('n-dream')});

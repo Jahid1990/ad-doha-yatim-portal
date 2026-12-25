@@ -90,11 +90,12 @@ class Donation(models.Model):
     # what the donor says was sent; an admin checks both before the gift counts
     trx = models.CharField(max_length=30, blank=True)  # transaction ID or bank reference
     claimed = models.PositiveIntegerField(null=True, blank=True)
+    cancel_reason = models.CharField(max_length=120, blank=True)  # admin only
 
     class Meta:
-        constraints = [  # a rejected gift frees its transaction ID, in case it was entered wrongly
+        constraints = [  # a rejected or cancelled gift frees its transaction ID, so it can be entered again
             models.UniqueConstraint(fields=['method', 'trx'], name='one_gift_per_trx',
-                                    condition=~models.Q(trx='') & ~models.Q(status='Rejected'))]
+                                    condition=~models.Q(trx='') & ~models.Q(status__in=['Rejected', 'Cancelled']))]
 
 
 class Payment(models.Model):
@@ -103,6 +104,9 @@ class Payment(models.Model):
     yatim = models.ForeignKey(Yatim, on_delete=models.PROTECT)
     head = models.PositiveSmallIntegerField()
     amount = models.PositiveIntegerField()
+    # a mistake is cancelled, never deleted: the row stays in the ledger but is not counted
+    cancelled = models.BooleanField(default=False)
+    cancel_reason = models.CharField(max_length=120, blank=True)  # admin only
 
 
 class AuditLog(models.Model):
