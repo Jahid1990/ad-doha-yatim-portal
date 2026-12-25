@@ -277,7 +277,11 @@ html[lang=bn] h1{line-height:1.35!important}
 @media(max-width:480px){.topbar{column-gap:8px}.brand{flex:1 1 calc(100% - 80px);min-width:0;gap:8px}.brand strong{font-size:16px}#lang{min-width:60px;padding-left:8px;padding-right:8px}.account{gap:6px}.account .btn{padding-left:10px;padding-right:10px}}
 @media(max-width:480px){header{top:calc(-1 * var(--topbar-h,0px))}header:has(.topbar :focus-visible){top:0}.topbar{padding-top:10px;padding-bottom:4px;row-gap:8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}a.fact:hover,a.kid:hover{transform:none}}
-.combo{position:relative}
+.combo{position:relative;font-weight:400}
+.form .lbl{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--ink-2)}.form .combo{font-size:16px;color:var(--ink)}
+/* lifts the panel with an open list above the panels after it */
+.panel:has(.combo ul:not([hidden])){position:relative;z-index:5}
+@media(min-width:700px){.form .lbl{grid-column:span 2}}
 .combo ul{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);max-height:300px;overflow:auto;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid var(--line-2);border-radius:var(--r-sm);box-shadow:0 10px 28px rgba(30,50,35,.16)}
 .combo li{min-height:44px;display:flex;align-items:center;padding:8px 12px;border-radius:8px;cursor:pointer}
 .combo li.at,.combo li[role=option]:hover{background:var(--accent-soft)}.combo li[aria-selected=true]{font-weight:700}.combo li:not([role]){cursor:default;color:var(--muted)}
@@ -661,39 +665,48 @@ function profile(id){
   </section>`;
 }
 
-// "Give to": a list that can be opened like a dropdown or searched by typing. #who holds the choice; empty is the general fund.
+// A list that can be opened like a dropdown or searched by typing. The hidden input holds the choice.
 const GENERAL = 'Where most needed (general fund)';
-const whoText = k => k ? `${k.name} (${k.id}) · ${tk(k.gap)} needed` : GENERAL;
 const inLang = s => typeof lang!=='undefined' && lang==='bn' ? bnDigits(tr(s)) : s;
-function whoBox(id){
-  const k=KIDS.find(k=>k.id===id&&k.gap);
-  return `<div class="combo"><input type="hidden" id="who" value="${k?k.id:''}"><input type="text" id="who-q" role="combobox" aria-label="Give to" aria-expanded="false" aria-controls="who-list" aria-autocomplete="list" aria-describedby="who-hint" autocomplete="off" spellcheck="false" value="${whoText(k)}"><ul id="who-list" role="listbox" aria-label="Give to" hidden></ul></div>
-        <div class="note" id="who-hint" style="margin-top:6px">Open the list, or type a name, ID or institution to search.</div>`;
-}
-const whoBoxes = () => ({q:document.getElementById('who-q'), list:document.getElementById('who-list')});
+const childCombo = label => ({label, none:'No child matches your search.', ids:()=>['',...KIDS.filter(k=>k.gap).map(k=>k.id)],
+  text:id=>{ const k=kid(id); return k ? `${k.name} (${k.id}) · ${tk(k.gap)} needed` : GENERAL; },
+  more:id=>{ const k=kid(id); return k ? INST[k.inst].slice(0,2) : []; }}); // also searched, but not shown
+const COMBOS = {
+  'who':childCombo('Give to'), 'r-kid':childCombo('For'),
+  'r-donor':{label:'Donor', none:'No donor matches your search.', ids:()=>[...DONORS.map(d=>d.id),'guest'],
+    text:id=>{ const d=donorById(id); return d ? `${d.name} (${d.id})` : id==='guest' ? 'Guest donor' : 'Choose a donor'; },
+    more:id=>[donorById(id)?.login].filter(Boolean)}
+};
+const comboBox = (box,value,hint) => { const c=COMBOS[box];
+  return `<div class="combo"><input type="hidden" id="${box}" value="${value}"><input type="text" id="${box}-q" data-combo="${box}" role="combobox" aria-label="${c.label}" aria-expanded="false" aria-controls="${box}-list" aria-autocomplete="list" ${hint?`aria-describedby="${hint}"`:''} autocomplete="off" spellcheck="false" value="${c.text(value)}"><ul id="${box}-list" role="listbox" aria-label="${c.label}" hidden></ul></div>`; };
+const comboParts = box => ({q:document.getElementById(box+'-q'), list:document.getElementById(box+'-list')});
 // closes the list and shows the current choice again, so half-typed text is never mistaken for a choice
-function showWho(){
-  const {q,list}=whoBoxes(); if(!q) return;
+function closeCombo(box){
+  const {q,list}=comboParts(box);
   list.hidden=true; q.setAttribute('aria-expanded','false'); q.removeAttribute('aria-activedescendant');
-  q.value=inLang(whoText(kid(val('who'))));
+  q.value=inLang(COMBOS[box].text(val(box)));
 }
-function openWho(search=''){
-  const {q,list}=whoBoxes(), words=search.trim().toLowerCase().split(/\s+/), chosen=val('who');
-  const found=[null,...KIDS.filter(k=>k.gap)].filter(k=>{
-    const text=[whoText(k),k&&INST[k.inst][0],k&&INST[k.inst][1]].filter(Boolean).flatMap(t=>[t,inLang(t)]).join(' ').toLowerCase();
+const closeCombos = () => document.querySelectorAll('[data-combo]').forEach(q=>closeCombo(q.dataset.combo));
+function openCombo(box,search=''){
+  const {q,list}=comboParts(box), c=COMBOS[box], words=search.trim().toLowerCase().split(/\s+/), chosen=val(box);
+  const found=c.ids().filter(id=>{
+    const text=[c.text(id),...c.more(id)].flatMap(t=>[t,inLang(t)]).join(' ').toLowerCase();
     return words.every(w=>text.includes(w)); });
-  list.innerHTML=found.map((k,i)=>`<li role="option" id="who-${i}" data-who="${k?k.id:''}" aria-selected="${(k?k.id:'')===chosen}">${whoText(k)}</li>`).join('')||'<li>No child matches your search.</li>';
+  list.innerHTML=found.map((id,i)=>`<li role="option" id="${box}-${i}" data-value="${id}" aria-selected="${id===chosen}">${c.text(id)}</li>`).join('')||`<li>${c.none}</li>`;
   list.hidden=false; q.setAttribute('aria-expanded','true');
   const options=[...list.querySelectorAll('[role=option]')];
-  markWho(search ? options[0] : options.find(o=>o.dataset.who===chosen));
+  markOption(box, search ? options[0] : options.find(o=>o.dataset.value===chosen));
 }
-function markWho(option){
-  const {q,list}=whoBoxes();
+function markOption(box,option){
+  const {q,list}=comboParts(box);
   list.querySelector('.at')?.classList.remove('at');
   if(!option) return q.removeAttribute('aria-activedescendant');
   option.classList.add('at'); q.setAttribute('aria-activedescendant',option.id); option.scrollIntoView({block:'nearest'});
 }
-function chooseWho(option){ if(option){ document.getElementById('who').value=option.dataset.who; } showWho(); }
+function chooseOption(option){
+  const box=option.closest('.combo').querySelector('[data-combo]').dataset.combo;
+  document.getElementById(box).value=option.dataset.value; closeCombo(box);
+}
 
 // Where gifts are sent, in the order of the "Pay by" buttons. All placeholders: put the foundation's own details
 // and QR images here. In server mode the bKash number comes from the server's settings, so it is not in this file.
@@ -717,12 +730,13 @@ const payDetails = via => { const p=PAY[via]; return `<b>${p.title}</b>
 const payBox = () => `<div class="paybox"><div id="paydetails" aria-live="polite">${payDetails('bKash')}</div>
         <div class="form" style="margin:0"><label>Amount sent (BDT)<input type="number" id="b-amt" min="1" inputmode="numeric"></label>
           <label><span id="b-label">${PAY.bKash.ref}</span><input type="text" id="b-trx" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div></div>`;
+// bKash and Nagad use short codes; banks have their own formats
+const goodTrx = (via,trx) => (via==='bKash'||via==='Nagad' ? /^[A-Z0-9]{8,12}$/ : /^[A-Z0-9\/-]{4,30}$/).test(trx);
 // what the donor says was sent; an admin checks it against the statement before it counts
 function readSent(via){
   const claimed=Number(val('b-amt')), trx=val('b-trx').replace(/\s/g,'').toUpperCase();
   if(!Number.isInteger(claimed)||claimed<1) return {error:'Enter the amount you sent, in whole taka.'};
-  // bKash and Nagad use short codes; banks have their own formats
-  if(!(via==='bKash'||via==='Nagad' ? /^[A-Z0-9]{8,12}$/ : /^[A-Z0-9\/-]{4,30}$/).test(trx)) return {error:'Enter the transaction ID or reference number from your payment.'};
+  if(!goodTrx(via,trx)) return {error:'Enter the transaction ID or reference number from your payment.'};
   return {claimed,trx};
 }
 const clearSent = () => ['b-amt','b-trx'].forEach(id=>document.getElementById(id).value='');
@@ -730,7 +744,8 @@ const clearSent = () => ['b-amt','b-trx'].forEach(id=>document.getElementById(id
 function donate(id){
   return `<section class="two">
     <div class="panel"><div class="label">Donate</div><h2>Support a child</h2>
-      <div class="field"><div>Give to</div>${whoBox(id)}</div>
+      <div class="field"><div>Give to</div>${comboBox('who',KIDS.some(k=>k.id===id&&k.gap)?id:'','who-hint')}
+        <div class="note" id="who-hint" style="margin-top:6px">Open the list, or type a name, ID or institution to search.</div></div>
       <div class="field"><div>Fund type</div><div class="row pick" role="group" aria-label="Fund type"><button class="btn on" aria-pressed="true" data-v="Sadaqah">Sadaqah</button><button class="btn" aria-pressed="false" data-v="Zakat">Zakat</button><button class="btn" aria-pressed="false" data-v="General">General</button></div></div>
       <div class="field"><div>Pay by</div><div class="row pick" role="group" aria-label="Pay by"><button class="btn on" aria-pressed="true" data-v="bKash">bKash</button><button class="btn" aria-pressed="false" data-v="Nagad">Nagad</button><button class="btn" aria-pressed="false" data-v="Bangla QR">Bangla QR</button><button class="btn" aria-pressed="false" data-v="Bank transfer">Bank transfer</button></div></div>
       ${payBox()}
@@ -785,6 +800,7 @@ function myPortal(sub){
   const picker = ro ? `<section class="panel"><div class="stack" style="margin:0"><label>Viewing the portal of<select id="viewdonor">${
     DONORS.map(d=>`<option value="${d.id}" ${d===me?'selected':''}>${d.name} (${d.id})</option>`).join('')}</select></label></div><div class="note">Admin view, read only.</div></section>` : '';
   const mine = DONATIONS.filter(d=>d.did===me.id), ok = mine.filter(d=>d.status==='Verified');
+  const thisYear = ok.filter(d=>d.date.slice(0,4)===TODAY.slice(0,4)); // an admin can record gifts from earlier years
   const kids = [...new Set(ok.map(d=>d.kid).filter(Boolean))].map(kid);
   if(sub==='donations') return picker+`<section class="panel"><div class="label">Donations</div><h2>History and receipts</h2>${mine.length?donationTable(mine,false):'<div class="note">No donations yet.</div>'}<div id="msg" role="status"></div></section>`;
   if(sub==='settings') return picker+`<section class="two">
@@ -797,7 +813,8 @@ function myPortal(sub){
     <div class="panel"><div class="label">Account</div><h2>${me.name}</h2>
       <dl><div><dt>Sign-in ID</dt><dd data-noi18n>${me.login}</dd></div>
       <div><dt>Children supported</dt><dd>${kids.length}</dd></div>
-      <div><dt>Given in 2026</dt><dd>${tk(sum(ok.map(d=>d.amt)))}</dd></div>
+      <div><dt>Given this year</dt><dd>${tk(sum(thisYear.map(d=>d.amt)))}</dd></div>
+      <div><dt>Given in total</dt><dd>${tk(sum(ok.map(d=>d.amt)))}</dd></div>
       <div><dt>Verified donations</dt><dd>${ok.length}</dd></div></dl></div>
   </section>${ro?'':`<section class="panel"><div class="label">Security</div><h2>Change password</h2>
     <form id="changeform" novalidate><div class="form">
@@ -808,9 +825,9 @@ function myPortal(sub){
   if(!mine.length) return picker+'<section class="panel"><div class="label">Welcome</div><h2>No donations yet</h2><p class="lede">After a donation is verified, the child and their news appear here.</p><div class="row"><a class="btn primary" href="#donate">Donate Now</a><a class="btn" href="#yatims">Meet the children</a></div></section>';
   const news = kids.flatMap(k=>k.up.map(u=>({k,d:u[0],t:u[1]}))).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,4);
   return picker+`<section class="stats" aria-label="Support in 2026">
-      ${stat('wallet',tk(sum(ok.map(d=>d.amt))),'given this year','#my/donations')}
+      ${stat('wallet',tk(sum(thisYear.map(d=>d.amt))),'given this year','#my/donations')}
       ${stat('users',kids.length,ro?'children supported':'children you support')}
-      ${stat('heart',tk(sum(ok.filter(d=>d.type==='Zakat').map(d=>d.amt))),'of it as Zakat')}</section>
+      ${stat('heart',tk(sum(thisYear.filter(d=>d.type==='Zakat').map(d=>d.amt))),'of it as Zakat')}</section>
     <section class="two"><div class="panel"><div class="label">My children</div><h2>Follow their progress</h2><div class="cards">${kids.map(card).join('')}</div></div>
       <div class="panel"><div class="label">Recent news</div><h2>From your children</h2><div class="timeline">${news.map(n=>`<div class="ev"><div class="d">${day(n.d)} · <a href="#y/${n.k.id}">${n.k.name}</a></div>${n.t}</div>`).join('')}</div></div></section>`;
 }
@@ -921,7 +938,18 @@ function adminPortal(sub){
       DONORS.map(d=>`<tr><td>${d.id}</td><td data-noi18n>${d.name}</td><td data-noi18n>${d.login}</td><td><span class="badge ${d.code?'warn':d.pw?'ok':'bad'}">${status(d)}</span></td><td>${d.self?'Self sign-up':'Admin'}</td>
         <td class="r">${tk(sum(DONATIONS.filter(x=>x.did===d.id&&x.status==='Verified').map(x=>x.amt)))}</td>
         <td><a class="btn sm" href="#admin/donor/${d.id}">Edit</a> <button class="btn sm" data-donor="${d.id}">View</button> <button class="btn sm" data-act="newcode" data-id="${d.id}">${d.pw?'Reset with new code':d.code?'New code':'Create code'}</button></td></tr>`).join('')}</table></div></section>`;
-  if(sub==='donations') return `<section class="panel"><div class="label">Donations</div><h2>${pending.length} waiting for verification</h2>
+  if(sub==='donations') return `<section class="panel"><div class="label">Register</div><h2>Record a donation</h2>
+    <div class="note" style="margin-bottom:12px">For a gift that has already arrived, such as cash or one made before the donor had an account. It counts at once.</div>
+    <div class="form">
+      <div class="lbl"><span>Donor</span>${comboBox('r-donor','')}</div>
+      <div class="lbl"><span>For</span>${comboBox('r-kid','')}</div>
+      <label>Amount received (BDT)<input type="number" id="r-amt" min="1" inputmode="numeric"></label>
+      <label>Date received<input type="date" id="r-date" max="${TODAY}" value="${TODAY}"></label>
+      <label>Fund type<select id="r-type">${options(['Sadaqah','Zakat','General'].map(t=>[t,t]))}</select></label>
+      <label>Method<select id="r-via">${options([...Object.keys(PAY),'Cash'].map(t=>[t,t]))}</select></label>
+      <label>Transaction ID (optional)<input type="text" id="r-trx" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div>
+    <button class="btn primary" data-act="record">Record donation</button>${note('rec-msg')}</section>
+    <section class="panel"><div class="label">Donations</div><h2>${pending.length} waiting for verification</h2>
     <div class="note">Check the money has arrived before you verify. Only verified donations are counted.</div>${note()}${donationTable(DONATIONS,true)}</section>`;
   if(sub==='payments'){ const due = KIDS.filter(k=>k.funded>k.paid);
     return `<section class="panel"><div class="label">Pay a guardian</div><h2>Record a payment</h2>${due.length?`
@@ -946,7 +974,7 @@ function adminPortal(sub){
 
 /* ---------- Actions (kept in memory only; reload resets) ---------- */
 const val = id => document.getElementById(id).value;
-const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','editkid','newcode','editdonor','photo','photodel','doc','docdel'];
+const ADMIN_ACTS = ['verify','reject','approve','discard','pay','addkid','editkid','newcode','editdonor','record','photo','photodel','doc','docdel'];
 let docCount = 0;
 // reads the add or edit form: returns the checked details, or {error}
 function readKid(adding){
@@ -963,6 +991,20 @@ function readKid(adding){
   if(!(Number.isInteger(+fam.sib)&&+fam.sib>=0&&+fam.sib<=20)) return {error:'Siblings count must be a whole number from 0 to 20.'};
   return {name,cls,sex,dob,monthly,inst,newInst:inst?null:[...typed,'','',''],fam};
 }
+// a gift an admin records directly: returns the checked details, or {error}
+function readGift(){
+  const g={donor:val('r-donor'),kid:val('r-kid'),amount:Number(val('r-amt')),date:val('r-date'),type:val('r-type'),via:val('r-via'),trx:val('r-trx').replace(/\s/g,'').toUpperCase()};
+  if(!g.donor) return {error:'Choose a donor, or Guest donor.'};
+  if(!Number.isInteger(g.amount)||g.amount<1) return {error:'Enter the amount received, in whole taka.'};
+  if(!g.date||g.date>TODAY||g.date<'2000-01-01') return {error:'Enter the date the gift was received. It cannot be in the future.'};
+  if(g.trx&&!goodTrx(g.via,g.trx)) return {error:'That transaction ID does not look right for this method. Correct it or leave it empty.'};
+  if(!KIDS.length) return {error:'Add a yatim before recording a gift.'};
+  return g;
+}
+const confirmGift = g => {
+  const text=`Record ${tk(g.amount)} from ${COMBOS['r-donor'].text(g.donor)} for ${g.kid?kid(g.kid).name:'the general fund'}? This cannot be undone.`;
+  return confirm(inLang(text));
+};
 // the code is shown once; give it to the donor privately
 const codeNotice = (d,code) => `Sign-in code for ${d.name} (<span data-noi18n>${d.login}</span>):<br><span class="code" data-noi18n>${code}</span><br>Give it to the donor privately. It is shown only once and works until they set a password.`;
 function act(name,id){
@@ -1037,6 +1079,19 @@ function act(name,id){
     const newId='AD-'+String(KIDS.length+1).padStart(3,'0');
     KIDS.push({id:newId,...made,funded:0,dream:'Not recorded yet',att:null,res:[],pay:[],up:[[TODAY,'Verified and enrolled in the programme. Waiting for a sponsor.']]});
     flash=`${newId} added.`;
+  }
+  if(name==='record'){
+    const gift=readGift(), say=t=>document.getElementById('rec-msg').textContent=t;
+    if(gift.error) return say(gift.error);
+    if(gift.trx&&DONATIONS.some(d=>d.via===gift.via&&d.trx===gift.trx&&d.status!=='Rejected')) return say('This transaction ID has already been submitted.');
+    const k=gift.kid ? kid(gift.kid) : [...KIDS].sort((a,b)=>b.gap-a.gap)[0], d=donorById(gift.donor);
+    if(gift.amount>k.gap) return say(`${k.name} needs only ${tk(k.gap)}. Enter a smaller amount or choose another child.`);
+    say('');
+    if(!confirmGift(gift)) return;
+    const no='DN-0'+(DONATIONS.length+130);
+    DONATIONS.push({no,date:gift.date,did:d?.id??null,donor:d?d.name:'Guest donor',kid:k.id,general:!gift.kid,amt:gift.amount,type:gift.type,via:gift.via,trx:gift.trx,status:'Verified'});
+    DONATIONS.sort((a,b)=>b.date.localeCompare(a.date));
+    k.funded+=gift.amount; flash=`${no} recorded for ${k.name}: ${tk(gift.amount)} received`; flashAt='rec-msg';
   }
   if(name==='editdonor'){
     const d=donorById(id), msg=document.getElementById('msg'), newName=clean(val('e-name')), login=normLogin(val('e-login'));
@@ -1233,7 +1288,7 @@ function render(stay){
   const tab = page==='y' ? (portal==='admin'?'admin/yatims':'yatims') : page==='admin'&&arg==='edit' ? 'admin/yatims' : page==='admin'&&arg==='donor' ? 'admin/donors' : isPrivate ? route : page;
   document.getElementById('nav').innerHTML = NAV[portal].map(([h,t,ic])=>`<a href="#${h}" ${h===tab?'class="on" aria-current="page"':''}>${icon(ic)}${t}</a>`).join('');
   renderHeader();
-  showWho();
+  closeCombos();
   if(view!==signInView && page==='yatims') applyFilters();
   if(stay!==true) scrollTo(0,0);
 }
@@ -1255,30 +1310,32 @@ document.addEventListener('change', e=>{
   const view=e.target.dataset.size;
   if(view) setLedgerSize(view, Number(e.target.value), e.target.id);
 });
-document.addEventListener('input', e=>{ if(e.target.id==='who-q') openWho(e.target.value); });
-document.addEventListener('focusout', e=>{ if(e.target.id==='who-q') showWho(); });
+document.addEventListener('input', e=>{ const box=e.target.dataset?.combo; if(box) openCombo(box,e.target.value); });
+document.addEventListener('focusout', e=>{ const box=e.target.dataset?.combo; if(box&&e.target.isConnected) closeCombo(box); });
 document.addEventListener('mousedown', e=>{
-  if(e.target.closest('#who-list')) e.preventDefault(); // keeps the search box focused while choosing or scrolling
+  if(e.target.closest('.combo ul')) e.preventDefault(); // keeps the search box focused while choosing or scrolling
 });
 document.addEventListener('keydown', e=>{
-  if(e.target.id!=='who-q'||e.isComposing) return;
-  const {list}=whoBoxes(), options=[...list.querySelectorAll('[role=option]')], at=options.findIndex(o=>o.classList.contains('at'));
+  const box=e.target.dataset?.combo;
+  if(!box||e.isComposing) return;
+  const {list}=comboParts(box), options=[...list.querySelectorAll('[role=option]')], at=options.findIndex(o=>o.classList.contains('at'));
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
     e.preventDefault();
-    if(list.hidden){ openWho(); return e.target.select(); }
-    const step=e.key==='ArrowDown'?1:-1;
-    markWho(options[(at+step+options.length)%options.length]);
+    if(list.hidden){ openCombo(box); return e.target.select(); }
+    const next = at<0 ? (e.key==='ArrowDown'?0:options.length-1) : (at+(e.key==='ArrowDown'?1:-1)+options.length)%options.length;
+    markOption(box,options[next]);
   }
-  if(e.key==='Enter'&&!list.hidden){ e.preventDefault(); if(at>=0) chooseWho(options[at]); }
-  if(e.key==='Escape'&&!list.hidden){ e.preventDefault(); showWho(); }
+  if(e.key==='Enter'&&!list.hidden){ e.preventDefault(); if(at>=0) chooseOption(options[at]); }
+  if(e.key==='Escape'&&!list.hidden){ e.preventDefault(); closeCombo(box); }
 });
 document.addEventListener('submit', e=>{
   e.preventDefault();
   ({loginform:signIn, signupform:signUp, setform:setFirstPassword, changeform:changePassword, donorform:addDonor})[e.target.id]?.();
 });
 document.addEventListener('click', e=>{
-  if(e.target.id==='who-q'&&document.getElementById('who-list').hidden){ openWho(); e.target.select(); }
-  const option=e.target.closest('#who-list [role=option]'); if(option) return chooseWho(option);
+  const box=e.target.dataset?.combo;
+  if(box&&comboParts(box).list.hidden){ openCombo(box); e.target.select(); }
+  const option=e.target.closest('.combo [role=option]'); if(option) return chooseOption(option);
   const b=e.target.closest('button'); if(!b) return;
   if(b.id==='signout') return signOut();
   if(b.dataset.demo) return openSample(b.dataset.demo);
@@ -1419,13 +1476,13 @@ const BN = {
 // donor portal
 'Viewing the portal of':'যার পোর্টাল দেখছেন','Admin view, read only.':'অ্যাডমিন ভিউ, শুধু দেখা যাবে।','History and receipts':'ইতিহাস ও রসিদ','No donations yet.':'এখনো কোনো দান নেই।','No donations yet':'এখনো কোনো দান নেই','Welcome':'স্বাগতম','After a donation is verified, the child and their news appear here.':'দান যাচাই হলে শিশু ও তার খবর এখানে দেখা যাবে।',
 'Notifications and privacy':'বিজ্ঞপ্তি ও গোপনীয়তা','How should we update you?':'আপনাকে কীভাবে জানাব?','Email me each term with results':'প্রতি সাময়িকে ফলাফল ইমেইল করুন','Results and attendance after each term.':'প্রতি সাময়িকের পর ফলাফল ও উপস্থিতি।','SMS when a payment is made for my child':'আমার শিশুর জন্য পরিশোধ হলে এসএমএস দিন',
-'Show my name as "Anonymous" in public lists':'প্রকাশ্য তালিকায় আমার নাম "বেনামি" দেখান','Your name is not shown with your gifts.':'আপনার দানের সাথে নাম দেখানো হবে না।','Save changes':'পরিবর্তন সংরক্ষণ করুন','Account':'অ্যাকাউন্ট','Sign-in ID':'সাইন-ইন আইডি','Children supported':'সহায়তাপ্রাপ্ত শিশু','Given in 2026':'২০২৬-এ দান','Verified donations':'যাচাইকৃত দান',
+'Show my name as "Anonymous" in public lists':'প্রকাশ্য তালিকায় আমার নাম "বেনামি" দেখান','Your name is not shown with your gifts.':'আপনার দানের সাথে নাম দেখানো হবে না।','Save changes':'পরিবর্তন সংরক্ষণ করুন','Account':'অ্যাকাউন্ট','Sign-in ID':'সাইন-ইন আইডি','Children supported':'সহায়তাপ্রাপ্ত শিশু','Given this year':'এ বছর দান','Given in total':'মোট দান','Verified donations':'যাচাইকৃত দান',
 'Security':'নিরাপত্তা','Change password':'পাসওয়ার্ড পরিবর্তন','Current password':'বর্তমান পাসওয়ার্ড','New password':'নতুন পাসওয়ার্ড','New password again':'নতুন পাসওয়ার্ড আবার','Support in 2026':'২০২৬-এর সহায়তা','given this year':'এ বছর দান','children supported':'সহায়তাপ্রাপ্ত শিশু','children you support':'আপনার সহায়তাপ্রাপ্ত শিশু','of it as Zakat':'এর মধ্যে যাকাত',
 'My children':'আমার শিশুরা','Follow their progress':'তাদের অগ্রগতি দেখুন','Recent news':'সাম্প্রতিক খবর','From your children':'আপনার শিশুদের থেকে',
 // admin
 'Register':'নিবন্ধন','Add a yatim':'ইয়াতিম যোগ করুন','First name and initial':'নাম ও পদবির আদ্যক্ষর','Age':'বয়স','Class':'শ্রেণি','Date of birth':'জন্ম তারিখ','Institution district':'প্রতিষ্ঠানের জেলা','Enter the name of the institution.':'প্রতিষ্ঠানের নাম লিখুন।','This institution is not on record yet. Enter its district too.':'এই প্রতিষ্ঠানটি এখনো নথিভুক্ত নয়। এর জেলাও লিখুন।','Monthly need (BDT)':'মাসিক প্রয়োজন (টাকা)','Visible to admins only. Never shown on the public site or donor portal.':'শুধু অ্যাডমিন দেখতে পারেন। সাধারণ সাইট বা দাতা পোর্টালে কখনো দেখানো হয় না।',
 'Add profile':'পরিচিতি যোগ করুন','All profiles':'সব পরিচিতি','ID':'আইডি','Name':'নাম','Home District':'নিজ জেলা','Monthly Cost':'মাসিক খরচ','Months Left':'বাকি মাস','Budget':'বাজেট','Fund Available (#Months)':'জমা অর্থ (মাস)','Donator':'দাতা','No donor yet':'এখনো দাতা নেই',
-'← All donors':'← সব দাতা','Edit donor · admin only':'দাতার তথ্য সম্পাদনা · শুধু অ্যাডমিন','The donor signs in with this mobile number or email. If you change it, tell them. Their password stays the same.':'দাতা এই মোবাইল নম্বর বা ইমেইল দিয়ে সাইন ইন করেন। এটি বদলালে তাঁকে জানান। পাসওয়ার্ড আগেরটিই থাকবে।','Add a donor':'দাতা যোগ করুন','Full name':'পূর্ণ নাম','Mobile number or email':'মোবাইল নম্বর বা ইমেইল','Add donor and create code':'দাতা যোগ করে কোড তৈরি করুন','Accounts':'অ্যাকাউন্টসমূহ','Sign-in':'সাইন-ইন','Added by':'যোগ করেছেন','Self sign-up':'নিজে নিবন্ধিত','Verified gifts':'যাচাইকৃত দান',
+'Record a donation':'দান লিপিবদ্ধ করুন','Record donation':'দান লিপিবদ্ধ করুন','For a gift that has already arrived, such as cash or one made before the donor had an account. It counts at once.':'যে দান ইতোমধ্যে পৌঁছেছে তার জন্য, যেমন নগদ টাকা বা দাতার অ্যাকাউন্ট হওয়ার আগের দান। এটি সঙ্গে সঙ্গে গণনা হয়।','Choose a donor':'দাতা বেছে নিন','No donor matches your search.':'এই খোঁজে কোনো দাতা মেলেনি।','Amount received (BDT)':'প্রাপ্ত পরিমাণ (টাকা)','Date received':'প্রাপ্তির তারিখ','Transaction ID (optional)':'ট্রানজেকশন আইডি (ঐচ্ছিক)','Cash':'নগদ টাকা','Choose a donor, or Guest donor.':'একজন দাতা অথবা অতিথি দাতা বেছে নিন।','Enter the amount received, in whole taka.':'প্রাপ্ত পরিমাণ পূর্ণ সংখ্যায় লিখুন।','Enter the date the gift was received. It cannot be in the future.':'দান প্রাপ্তির তারিখ লিখুন। এটি ভবিষ্যতের হতে পারে না।','That transaction ID does not look right for this method. Correct it or leave it empty.':'এই মাধ্যমের জন্য ট্রানজেকশন আইডিটি ঠিক মনে হচ্ছে না। ঠিক করুন অথবা খালি রাখুন।','Add a yatim before recording a gift.':'দান লিপিবদ্ধ করার আগে একজন ইয়াতিম যোগ করুন।','the general fund':'সাধারণ তহবিল','← All donors':'← সব দাতা','Edit donor · admin only':'দাতার তথ্য সম্পাদনা · শুধু অ্যাডমিন','The donor signs in with this mobile number or email. If you change it, tell them. Their password stays the same.':'দাতা এই মোবাইল নম্বর বা ইমেইল দিয়ে সাইন ইন করেন। এটি বদলালে তাঁকে জানান। পাসওয়ার্ড আগেরটিই থাকবে।','Add a donor':'দাতা যোগ করুন','Full name':'পূর্ণ নাম','Mobile number or email':'মোবাইল নম্বর বা ইমেইল','Add donor and create code':'দাতা যোগ করে কোড তৈরি করুন','Accounts':'অ্যাকাউন্টসমূহ','Sign-in':'সাইন-ইন','Added by':'যোগ করেছেন','Self sign-up':'নিজে নিবন্ধিত','Verified gifts':'যাচাইকৃত দান',
 'Invited':'আমন্ত্রিত','Active':'সক্রিয়','No sign-in yet':'এখনো সাইন-ইন নেই','Reset with new code':'নতুন কোডে রিসেট','New code':'নতুন কোড','Create code':'কোড তৈরি','Give it to the donor privately. It is shown only once and works until they set a password.':'দাতাকে গোপনে দিন। এটি একবারই দেখানো হয় এবং পাসওয়ার্ড সেট করা পর্যন্ত কাজ করে।',
 'Check the money has arrived before you verify. Only verified donations are counted.':'যাচাইয়ের আগে টাকা পৌঁছেছে কিনা নিশ্চিত হোন। শুধু যাচাইকৃত দান গণনা করা হয়।','Record a payment':'পরিশোধ লিপিবদ্ধ করুন','Yatim (balance in hand)':'ইয়াতিম (হাতে থাকা অর্থ)','Amount (BDT)':'পরিমাণ (টাকা)','Upload in live portal':'আসল পোর্টালে আপলোড হবে','Record payment':'পরিশোধ লিপিবদ্ধ করুন','No balance is waiting to be paid out.':'পরিশোধের জন্য কোনো অর্থ জমা নেই।','Ledger':'খতিয়ান',
 'Approvals':'অনুমোদন','Publish':'প্রকাশ করুন','Discard':'বাদ দিন','Nothing is waiting.':'কিছুই অপেক্ষমাণ নেই।','Needs your action':'আপনার পদক্ষেপ প্রয়োজন','donations to verify':'দান যাচাই বাকি','updates to approve':'হালনাগাদ অনুমোদন বাকি','yatims without a sponsor':'পৃষ্ঠপোষকহীন ইয়াতিম','Fund position':'তহবিলের অবস্থা','Funding gap':'অর্থের ঘাটতি','By institution':'প্রতিষ্ঠানভিত্তিক',
@@ -1456,6 +1513,9 @@ const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
 // sentences that carry a value
 const RULES = [
   [/^Photo of (.+)$/, m=>`${m[1]}-এর ছবি`],
+  [/^(DN-\d+) recorded for (.+): (৳[\d,]+) received$/, m=>`${m[1]} লিপিবদ্ধ হয়েছে — ${m[2]}: ${m[3]} প্রাপ্ত`],
+  [/^Record (৳[\d,]+) from (.+) for (.+)\? This cannot be undone\.$/, m=>`${tr(m[2])} থেকে ${tr(m[3])}-এর জন্য ${m[1]} লিপিবদ্ধ করবেন? এটি আর ফেরানো যাবে না।`],
+  [/^(.+) needs only (৳[\d,]+)\. Enter a smaller amount or choose another child\.$/, m=>`${m[1]}-এর শুধু ${m[2]} প্রয়োজন। কম পরিমাণ লিখুন অথবা অন্য শিশু বেছে নিন।`],
   [/^(A?D-\d+) saved\.$/, m=>`${m[1]} সংরক্ষিত হয়েছে।`],
   [/^Budget until age (\d+)$/, m=>`${m[1]} বছর বয়স পর্যন্ত বাজেট`],
   [/^(৳[\d,]+) a month × (\d+) months? ahead$/, m=>`মাসে ${m[1]} × সামনের ${m[2]} মাস`],
@@ -1545,7 +1605,7 @@ function setLanguage(next){
   b.textContent = lang==='bn' ? 'English' : 'বাংলা'; // the button names the language you can switch to
   b.lang = lang==='bn' ? 'en' : 'bn';
   localize(document.body);
-  showWho();
+  closeCombos();
   try{ localStorage.setItem('lang',lang); }catch(e){}
 }
 // anything drawn later (page changes, messages, table pages) is translated as it appears

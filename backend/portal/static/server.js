@@ -121,7 +121,7 @@ const kidForm = () => ({
 const sampleAct = act;
 act = (name, id) => {
   if(name === 'receipt') return sampleAct(name, id);
-  const at = name.startsWith('photo') ? 'ph-msg' : name.startsWith('doc') ? 'doc-msg' : 'msg';
+  const at = name.startsWith('photo') ? 'ph-msg' : name.startsWith('doc') ? 'doc-msg' : name === 'record' ? 'rec-msg' : 'msg';
   run(async () => {
     if(name === 'prefs') {
       await api('prefs', {prefs:[...document.querySelectorAll('.pref input')].map(c => c.checked)});
@@ -152,6 +152,13 @@ act = (name, id) => {
       return render(true);
     }
     if(name === 'verify') done = await api('admin/verify', {no:id, amount:document.getElementById('amt-'+id)?.value ?? null});
+    if(name === 'record') {
+      const gift = readGift();
+      if(gift.error) return say(gift.error, at);
+      say('', at);
+      if(!confirmGift(gift)) return;
+      done = await api('admin/donation', gift);
+    }
     if(name === 'editdonor') done = await api('admin/donor-edit', {id, name:val('e-name'), login:val('e-login')});
     if(name === 'reject') done = await api('admin/reject', {no:id});
     if(name === 'approve' || name === 'discard') done = await api('admin/'+name, {id:QUEUE[+id].id});
@@ -165,7 +172,7 @@ act = (name, id) => {
     flash = done.msg;
     flashAt = at;
     // adding a photo or document keeps whatever is typed but unsaved in the details form
-    at === 'msg' ? render(true) : redraw();
+    at === 'msg' || at === 'rec-msg' ? render(true) : redraw();
   }, at);
 };
 

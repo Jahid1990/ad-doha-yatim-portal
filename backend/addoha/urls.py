@@ -15,6 +15,7 @@ urlpatterns = [
     path('api/change-password', views.change_password),
     path('api/prefs', views.save_prefs),
     path('api/donate', views.donate),
+    path('api/admin/donation', views.record_donation),
     path('api/admin/verify', views.verify),
     path('api/admin/reject', views.reject),
     path('api/admin/approve', views.approve),

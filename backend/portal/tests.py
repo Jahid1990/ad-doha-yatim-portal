@@ -1,6 +1,6 @@
 import base64
 import json
-from datetime import date
+from datetime import date, timedelta
 from io import StringIO
 from unittest.mock import patch
 
@@ -92,7 +92,7 @@ class PortalTests(TestCase):
 
     def test_only_admins_can_use_admin_actions(self):
         for client in (Client(), self.donor()):
-            for path in ('verify', 'reject', 'approve', 'discard', 'pay', 'yatim', 'yatim-edit', 'donor', 'donor-edit', 'newcode',
+            for path in ('donation', 'verify', 'reject', 'approve', 'discard', 'pay', 'yatim', 'yatim-edit', 'donor', 'donor-edit', 'newcode',
                          'photo', 'document', 'document-remove'):
                 self.assertEqual(self.post(client, f'admin/{path}').status_code, 403, path)
 
@@ -216,6 +216,28 @@ class PortalTests(TestCase):
         r = self.post(self.admin(), 'admin/verify', no=number, amount=500)
         self.assertEqual(r.status_code, 400)
         self.assertIn('Add a yatim', r.json()['error'])
+
+    def test_admin_can_record_a_gift_that_has_arrived(self):
+        admin, donor = self.admin(), self.donor()
+        code = self.state(donor)['user']['id']
+        base = dict(donor=code, kid='AD-006', amount=700, date='2024-03-05', type='Zakat', via='Cash', trx='')
+        record = lambda **kw: self.post(admin, 'admin/donation', **{**base, **kw})
+        tomorrow = (models.timezone.localdate() + timedelta(days=1)).isoformat()
+        for bad in (dict(donor=''), dict(donor='D-999'), dict(kid='AD-999'), dict(amount=0), dict(amount='x'),
+                    dict(amount=99_999_999), dict(date=tomorrow), dict(date=''), dict(type='Other'), dict(via='Cheque'),
+                    dict(via='bKash', trx='no'), dict(kid='AD-005')):  # AD-005: support has ended
+            self.assertEqual(record(**bad).status_code, 400, bad)
+        self.assertEqual(self.state(donor)['donations'], [])
+        self.assertEqual(record().status_code, 200)
+        mine = self.state(donor)['donations']
+        self.assertEqual([(d['amt'], d['date'], d['via'], d['status'], d['kid'], d['general']) for d in mine],
+                         [(700, '2024-03-05', 'Cash', 'Verified', 'AD-006', False)])
+        self.assertEqual(self.state(Client())['kids'][5]['funded'], 700)
+        self.assertEqual(record(donor='guest', kid='', via='Nagad', trx='71ABCD23').status_code, 200)
+        self.assertTrue(Donation.objects.get(trx='71ABCD23').general)
+        self.assertEqual(record(via='Nagad', trx='71abcd23').status_code, 400)  # already used
+        self.assertEqual(len(self.state(donor)['donations']), 1)  # the guest gift is not theirs
+        self.assertEqual(self.post(donor, 'donate', type='Zakat', via='Cash', claimed=5, trx='CASH-1').status_code, 400)
 
     def test_admin_can_edit_a_donor(self):
         admin, donor = self.admin(), self.donor()

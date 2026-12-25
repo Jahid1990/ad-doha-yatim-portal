@@ -26,7 +26,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .models import AuditLog, Document, Donation, Donor, Institution, Payment, Update, Yatim
 
 FUND_TYPES = ['Sadaqah', 'Zakat', 'General']
-METHODS = ['bKash', 'Nagad', 'Bangla QR', 'Bank transfer']
+METHODS = ['bKash', 'Nagad', 'Bangla QR', 'Bank transfer']  # what donors can choose; admins can also record cash
 FAMILY = [('father', "Father's name"), ('fjob', "Father's profession"), ('fdeath', "Cause of father's death"),
           ('addr', 'Address'), ('mother', "Mother's name"), ('mjob', "Mother's profession"),
           ('sib', 'Siblings count'), ('loc', 'Current location'), ('district', 'Home district')]
@@ -401,6 +401,15 @@ def save_prefs(request, body):
 
 
 # ---------- donations ----------
+def clean_trx(body):
+    return re.sub(r'\s', '', str(body.get('trx') or '')).upper()
+
+
+def good_trx(method, trx):
+    # bKash and Nagad use short codes; banks have their own formats
+    return re.fullmatch(r'[A-Z0-9]{8,12}' if method in ('bKash', 'Nagad') else r'[A-Z0-9/-]{4,30}', trx)
+
+
 @api(hourly=10)
 def donate(request, body):
     """Records an intention to give. No money moves; an admin verifies what arrived."""
@@ -414,11 +423,10 @@ def donate(request, body):
             raise Refused('Profile not found.')
         if not yatim.months:
             raise Refused('Support for this child has ended.')
-    claimed, trx = whole(body.get('claimed')), re.sub(r'\s', '', str(body.get('trx') or '')).upper()
+    claimed, trx = whole(body.get('claimed')), clean_trx(body)
     if not claimed:
         raise Refused('Enter the amount you sent, in whole taka.')
-    # bKash and Nagad use short codes; banks have their own formats
-    if not re.fullmatch(r'[A-Z0-9]{8,12}' if method in ('bKash', 'Nagad') else r'[A-Z0-9/-]{4,30}', trx):
+    if not good_trx(method, trx):
         raise Refused('Enter the transaction ID or reference number from your payment.')
     donor = donor_of(request)
     try:
@@ -430,6 +438,47 @@ def donate(request, body):
         raise Refused('This transaction ID has already been submitted.')
     log(request, 'donate', row.number)
     return {'no': row.number}
+
+
+@api('admin')
+def record_donation(request, body):
+    """A gift that has already arrived, such as cash or one from before the donor had an account. Counts at once."""
+    fund_type, method, amount, trx = body.get('type'), body.get('via'), whole(body.get('amount')), clean_trx(body)
+    if fund_type not in FUND_TYPES or method not in METHODS + ['Cash']:
+        raise Refused(BROKEN)
+    code = str(body.get('donor') or '')[:40]
+    donor = Donor.objects.filter(code=code).first()
+    if not donor and code != 'guest':
+        raise Refused('Choose a donor, or Guest donor.')
+    if not amount:
+        raise Refused('Enter the amount received, in whole taka.')
+    try:
+        received = date.fromisoformat(str(body.get('date', '')))
+    except ValueError:
+        received = None
+    if not received or not date(2000, 1, 1) <= received <= today():
+        raise Refused('Enter the date the gift was received. It cannot be in the future.')
+    if trx and not good_trx(method, trx):
+        raise Refused('That transaction ID does not look right for this method. Correct it or leave it empty.')
+    yatims = list(Yatim.objects.select_for_update().order_by('pk'))
+    if not yatims:
+        raise Refused('Add a yatim before recording a gift.')
+    chosen = str(body.get('kid') or '')
+    yatim = next((y for y in yatims if y.code == chosen), None) if chosen else max(yatims, key=still_needed)
+    if not yatim:
+        raise Refused('Profile not found.')
+    gap = still_needed(yatim)  # nothing once support has ended
+    if amount > gap:
+        raise Refused(f'{yatim.name} needs only {taka(gap)}. Enter a smaller amount or choose another child.')
+    try:
+        with transaction.atomic():
+            row = numbered(Donation, 'number', 'DN-{:04d}', offset=200, date=received, donor=donor,
+                           donor_name=donor.name if donor else 'Guest donor', yatim=yatim, general=not chosen,
+                           fund_type=fund_type, method=method, trx=trx, amount=amount, status='Verified')
+    except IntegrityError:
+        raise Refused('This transaction ID has already been submitted.')
+    log(request, 'record-donation', f'{row.number} {donor.code if donor else "guest"} {yatim.code} {amount}')
+    return {'msg': f'{row.number} recorded for {yatim.name}: {taka(amount)} received'}
 
 
 def pending_donation(body):
