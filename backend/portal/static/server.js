@@ -6,7 +6,9 @@ const BROKEN = 'Something went wrong. Try again.';
 let busy = false;
 let adminCode = null;  // set while an admin still has to enter a code from their phone
 
-const csrf = () => document.cookie.match(/(?:^|; )(?:__Host-)?addoha_csrf=([^;]+)/)?.[1] || '';
+// the "__Host-" cookie first: a browser may still hold the plain one from before the site used that name
+const cookie = name => document.cookie.split('; ').find(c => c.startsWith(name+'='))?.slice(name.length+1);
+const csrf = () => cookie('__Host-addoha_csrf') || cookie('addoha_csrf') || '';
 async function api(path, body) {
   const form = body instanceof FormData;  // used to send a file; the browser sets its content type
   const options = body === undefined ? {credentials:'same-origin'} : {method:'POST', credentials:'same-origin',
