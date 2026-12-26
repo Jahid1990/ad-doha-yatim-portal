@@ -71,6 +71,7 @@ class Donor(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     name = models.CharField(max_length=60)
     signin_code = models.CharField(max_length=128, blank=True)  # hashed, one-time
+    code_issued = models.DateTimeField(default=timezone.now)  # an unused code stops working after CODE_DAYS
     self_signup = models.BooleanField(default=False)
     prefs = models.JSONField(default=list)
 
@@ -107,6 +108,20 @@ class Payment(models.Model):
     # a mistake is cancelled, never deleted: the row stays in the ledger but is not counted
     cancelled = models.BooleanField(default=False)
     cancel_reason = models.CharField(max_length=120, blank=True)  # admin only
+
+
+class AdminKey(models.Model):
+    """Links an admin to the authenticator app on their phone."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    secret = models.CharField(max_length=40)
+    last_step = models.BigIntegerField(default=0)  # so a code works only once
+
+
+class Attempt(models.Model):
+    """Counts repeated attempts, so passwords and codes cannot be guessed by trying many."""
+    key = models.CharField(max_length=64, unique=True)
+    count = models.PositiveIntegerField(default=0)
+    until = models.DateTimeField(db_index=True)
 
 
 class AuditLog(models.Model):

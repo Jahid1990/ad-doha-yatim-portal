@@ -5,13 +5,12 @@ from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client, TestCase
 
-from . import models
-from .models import AuditLog, Document, Donation, Donor, Institution, Payment, Yatim
+from . import models, security
+from .models import AdminKey, Attempt, AuditLog, Document, Donation, Donor, Institution, Payment, Yatim
 
 
 def segment(marker, payload):
@@ -36,15 +35,23 @@ class PortalTests(TestCase):
         call_command('seed', verbosity=0, stdout=StringIO())
         User.objects.create_superuser('boss@example.org', password='Boss-pass-12345')
 
-    def setUp(self):
-        cache.clear()
-
     def post(self, client, path, **body):
         return client.post(f'/api/{path}', json.dumps(body), content_type='application/json')
 
-    def admin(self):
+    def password_step(self):
         client = Client()
         self.assertEqual(self.post(client, 'login', login='boss@example.org', secret='Boss-pass-12345').status_code, 200)
+        return client
+
+    def phone_code(self, secret, steps=0):
+        return security.code_at(secret, int(security.time.time()) // security.STEP + steps)
+
+    def admin(self):
+        AdminKey.objects.all().delete()
+        client = self.password_step()
+        secret = self.state(client)['adminCode']['key'].replace(' ', '')
+        r = self.post(client, 'admin-code', code=self.phone_code(secret))
+        self.assertEqual(r.status_code, 200, r.content)
         return client
 
     def trx(self):
@@ -62,7 +69,7 @@ class PortalTests(TestCase):
 
     def test_page_asks_for_the_current_script(self):
         page = Client().get('/')
-        self.assertRegex(page.content.decode(), r'<script src="/static/server\.js\?v=[0-9a-f]{12}"></script>')
+        self.assertRegex(page.content.decode(), r'<script nonce="[\w-]+" src="/static/server\.js\?v=[0-9a-f]{12}"></script>')
         self.assertEqual(page['Cache-Control'], 'no-cache')
 
     def test_public_sees_no_private_records(self):
@@ -195,7 +202,7 @@ class PortalTests(TestCase):
         number = give(claimed=500, trx=' 9ab1cd2ef3 ').json()['no']
         self.assertEqual(give(claimed=500, trx='9AB1CD2EF3').status_code, 400)  # used once already
         self.assertEqual(give(claimed=500, trx='9AB1CD2EF3', via='Nagad').status_code, 200)  # each method has its own IDs
-        cache.clear()  # the hourly limit is tested elsewhere
+        Attempt.objects.all().delete()  # the hourly limit is tested elsewhere
         for via in ('Nagad', 'Bangla QR', 'Bank transfer'):
             self.assertEqual(give(via=via).status_code, 400, via)
         self.assertEqual(give(claimed=500, trx='FT-2026/00012345', via='Bank transfer').status_code, 200)
@@ -433,3 +440,93 @@ class PortalTests(TestCase):
                   password='Donor-pass-77', again='Donor-pass-77')
         self.assertNotIn('<', Donor.objects.get(user__username='bad@example.org').name)
         self.assertEqual(Donation.objects.filter(status='Pending').count(), 2)
+
+    # ---------- security ----------
+    def test_admin_password_alone_opens_nothing(self):
+        kid = Yatim.objects.first().code
+        client = self.password_step()
+        s = self.state(client)
+        self.assertIsNone(s['user'])
+        self.assertEqual((s['donors'], s['donations']), ([], []))
+        self.assertEqual(self.post(client, 'admin/photo', kid=kid, remove=True).status_code, 403)
+        forced = Client()  # even a signed-in admin session counts for nothing without the second step
+        forced.force_login(User.objects.get(username='boss@example.org'))
+        self.assertIsNone(self.state(forced)['user'])
+        self.assertEqual(self.post(forced, 'admin/pay').status_code, 403)
+
+    def test_admin_code_works_once_and_the_key_is_shown_only_at_setup(self):
+        self.admin()
+        key = AdminKey.objects.get()
+        client = self.password_step()
+        self.assertEqual(self.state(client)['adminCode'], {})  # the key is never shown again
+        used = security.code_at(key.secret, key.last_step)
+        self.assertEqual(self.post(client, 'admin-code', code=used).status_code, 400)
+        self.assertEqual(self.post(client, 'admin-code').status_code, 400)
+        self.assertEqual(self.post(client, 'admin-code', code='১২৩৪৫৬').status_code, 400)
+        self.assertEqual(self.post(client, 'admin-code', code=security.code_at(key.secret, key.last_step + 1)).status_code, 200)
+        self.assertEqual(self.state(client)['user'], {'role': 'admin'})
+        self.assertEqual(self.post(Client(), 'admin-code', code='123456').status_code, 403)
+
+    def test_authenticator_codes_match_the_standard(self):
+        secret = security.base64.b32encode(b'12345678901234567890').decode()  # examples from RFC 6238
+        for moment, code in ((59, '287082'), (1111111109, '081804'), (20000000000, '353130')):
+            self.assertEqual(security.code_at(secret, moment // 30), code)
+
+    def test_admin_codes_cannot_be_guessed(self):
+        self.admin()
+        key, results = AdminKey.objects.get(), []
+        for _ in range(8):  # 8 codes in 15 minutes, counting the setup; a new password step gives no more
+            results.append(self.post(self.password_step(), 'admin-code', code='x').status_code)
+        self.assertEqual(results[-2:], [400, 429])
+        right = security.code_at(key.secret, key.last_step + 1)
+        self.assertEqual(self.post(self.password_step(), 'admin-code', code=right).status_code, 429)
+
+    def test_admin_is_signed_out_when_idle(self):
+        admin = self.admin()
+        now = security.time.time()
+        with patch('portal.security.time.time', return_value=now + security.ADMIN_IDLE - 60):
+            self.assertEqual(self.state(admin)['user'], {'role': 'admin'})  # activity keeps it open
+        with patch('portal.security.time.time', return_value=now + 2 * security.ADMIN_IDLE):
+            self.assertIsNone(self.state(admin)['user'])
+
+    def test_lost_phone_can_be_reset(self):
+        self.admin()
+        call_command('reset_admin_code', 'boss@example.org', stdout=StringIO())
+        self.assertIn('key', self.state(self.password_step())['adminCode'])
+
+    def test_limits_last_their_full_time(self):
+        start = models.timezone.now()
+        security.count('x', 3600)
+        with patch('portal.security.timezone.now', return_value=start + timedelta(minutes=59)):
+            self.assertEqual(security.count('x', 3600), 2)
+        with patch('portal.security.timezone.now', return_value=start + timedelta(minutes=61)):
+            self.assertEqual(security.attempts('x'), 0)  # and are not extended by later tries
+            self.assertEqual(security.count('x', 3600), 1)
+
+    def test_one_account_attacked_from_many_addresses_is_protected(self):
+        statuses = [Client(HTTP_X_REAL_IP=f'10.0.0.{n}').post(
+            '/api/login', '{"login": "nobody@example.org", "secret": "x"}', content_type='application/json').status_code
+            for n in range(61)]
+        self.assertEqual((statuses[59], statuses[60]), (400, 429))
+
+    def test_unused_signin_codes_expire_and_newer_ones_replace_them(self):
+        admin = self.admin()
+        made = self.post(admin, 'admin/donor', name='Code Donor', login='01711000000').json()
+        started = Client()
+        self.post(started, 'login', login='01711000000', secret=made['code'])
+        newer = self.post(admin, 'admin/newcode', id=made['id']).json()['code']
+        r = self.post(started, 'set-password', password='Fresh-pass-42', again='Fresh-pass-42')
+        self.assertEqual(r.status_code, 403)  # the old code's session ends with the old code
+        Donor.objects.filter(code=made['id']).update(code_issued=models.timezone.now() - timedelta(days=8))
+        self.assertEqual(self.post(Client(), 'login', login='01711000000', secret=newer).status_code, 400)
+
+    def test_browser_runs_only_the_sites_own_scripts(self):
+        first, second = Client().get('/'), Client().get('/')
+        nonce = security.content_policy('@').split('@')
+        policy = first['Content-Security-Policy']
+        self.assertTrue(policy.startswith(nonce[0]) and policy.endswith(nonce[1]))
+        self.assertNotEqual(policy, second['Content-Security-Policy'])
+        self.assertNotIn(b'<script>', first.content)
+        api = Client().get('/api/state')
+        self.assertIn("script-src 'none'", api['Content-Security-Policy'])
+        self.assertEqual(api['Cache-Control'], 'private, no-store')

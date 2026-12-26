@@ -5,7 +5,8 @@ import json
 import re
 import secrets
 import uuid
-from datetime import date
+import time
+from datetime import date, timedelta
 from functools import wraps
 from pathlib import Path
 
@@ -14,7 +15,6 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
-from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
@@ -23,7 +23,9 @@ from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import AuditLog, Document, Donation, Donor, Institution, Payment, Update, Yatim
+from . import security
+from .models import AdminKey, AuditLog, Document, Donation, Donor, Institution, Payment, Update, Yatim
+from .security import attempts, count, is_admin
 
 FUND_TYPES = ['Sadaqah', 'Zakat', 'General']
 METHODS = ['bKash', 'Nagad', 'Bangla QR', 'Bank transfer']  # what donors can choose; admins can also record cash
@@ -37,6 +39,7 @@ BROKEN = 'Something went wrong. Try again.'
 BAD_PHOTO = 'The photo could not be accepted.'
 PHOTO_PREFIX = 'data:image/jpeg;base64,'
 PHOTO_MAX = 40_000  # bytes; the page shrinks photos to fit
+CODE_DAYS = 7  # an unused sign-in code stops working after this
 DOC_KINDS = ['death', 'birth', 'guardian-id', 'guardianship', 'consent', 'school', 'other']
 DOC_MAX = 2 * 1024 * 1024  # bytes; nginx allows a little more on the upload address only
 DOC_LIMIT = 15  # per child
@@ -54,11 +57,6 @@ def client_ip(request):
     return request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR', '')
 
 
-def count(key, seconds):
-    cache.add(key, 0, seconds)
-    return cache.incr(key)
-
-
 def api(role=None, hourly=None, upload=False):
     """POST endpoint taking and returning JSON.
 
@@ -70,7 +68,7 @@ def api(role=None, hourly=None, upload=False):
         @wraps(view)
         def inner(request):
             try:
-                if role == 'admin' and not request.user.is_staff:
+                if role == 'admin' and not is_admin(request):
                     raise Refused('This page is for admins', 403)
                 if role == 'donor' and not donor_of(request):
                     raise Refused('Sign in first.', 403)
@@ -172,8 +170,8 @@ def create_donor(name, username, password=None, self_signup=False):
 
 def issue_code(donor):
     code = ''.join(secrets.choice(CODE_LETTERS) for _ in range(8))
-    donor.signin_code = make_password(code)
-    donor.save(update_fields=['signin_code'])
+    donor.signin_code, donor.code_issued = make_password(code), timezone.now()
+    donor.save(update_fields=['signin_code', 'code_issued'])
     donor.user.set_unusable_password()  # a new code also cancels the old password
     donor.user.save(update_fields=['password'])
     return code
@@ -200,8 +198,11 @@ def index(request):
     head, tag, tail = page.rpartition('</body>')
     # the address changes with the script, so a browser never runs an old copy against a new page
     version = hashlib.sha256((Path(__file__).parent / 'static' / 'server.js').read_bytes()).hexdigest()[:12]
-    response = HttpResponse(f'{head}<script src="/static/server.js?v={version}"></script>\n{tag}{tail}')
+    nonce = secrets.token_urlsafe(16)  # new on every visit; the browser runs only scripts that carry it
+    head = head.replace('<script>', f'<script nonce="{nonce}">')
+    response = HttpResponse(f'{head}<script nonce="{nonce}" src="/static/server.js?v={version}"></script>\n{tag}{tail}')
     response['Cache-Control'] = 'no-cache'
+    response['Content-Security-Policy'] = security.content_policy(nonce)
     return response
 
 
@@ -217,11 +218,10 @@ def donor_row(d, full):
 @require_GET
 def state(request):
     """Only what this visitor is allowed to see."""
-    admin = request.user.is_staff
+    admin = is_admin(request)
     me = donor_of(request)
-    pending = None
-    if not request.user.is_authenticated and request.session.get('set_password_for'):
-        pending = Donor.objects.filter(pk=request.session['set_password_for']).exclude(signin_code='').first()
+    pending = None if request.user.is_authenticated else code_holder(request)
+    waiting = waiting_admin(request)
 
     totals = dict(Donation.objects.filter(status='Verified', yatim__isnull=False)
                   .values_list('yatim').annotate(t=Sum('amount')))
@@ -267,6 +267,7 @@ def state(request):
     return JsonResponse({
         'user': {'role': 'admin'} if admin else {'role': 'donor', 'id': me.code} if me else None,
         'mustChange': pending.code if pending else None,
+        'adminCode': admin_code_step(request, waiting) if waiting else None,
         'today': today().isoformat(),
         'bkash': settings.BKASH_NUMBER,
         'received': received,
@@ -288,7 +289,7 @@ def photo_file(request, code):
     """A child's photo, for admins and donors with a verified gift to that child. Others learn nothing."""
     yatim = Yatim.objects.filter(code=code).exclude(photo_id='').first()
     donor = donor_of(request)
-    allowed = yatim and (request.user.is_staff or donor and
+    allowed = yatim and (is_admin(request) or donor and
                          Donation.objects.filter(donor=donor, yatim=yatim, status='Verified').exists())
     if not allowed:
         return HttpResponse(status=404)
@@ -300,7 +301,7 @@ def photo_file(request, code):
 @require_GET
 def document_file(request, pk):
     """A child's document, for admins only. Always downloaded, never shown inside the site."""
-    row = Document.objects.select_related('yatim').filter(pk=pk).first() if request.user.is_staff else None
+    row = Document.objects.select_related('yatim').filter(pk=pk).first() if is_admin(request) else None
     if not row:
         return HttpResponse(status=404)
     log(request, 'open-document', f'{row.yatim.code} {row.kind} #{row.pk}')
@@ -312,6 +313,36 @@ def document_file(request, pk):
 
 
 # ---------- accounts ----------
+def usable_code(donor):
+    return donor.signin_code and timezone.now() < donor.code_issued + timedelta(days=CODE_DAYS)
+
+
+def code_holder(request):
+    """The donor who signed in with a code and must now set a password. A newer code replaces the older one."""
+    pk, code = request.session.get('set_password_for') or (None, '')
+    donor = Donor.objects.filter(pk=pk).first()
+    return donor if donor and usable_code(donor) and donor.signin_code == code else None
+
+
+def waiting_admin(request):
+    """The admin whose password was right and who must now enter a code from their phone."""
+    given = request.session.get('admin_waiting')
+    if not given or given['until'] < time.time():
+        return None
+    user = User.objects.filter(pk=given['user'], is_staff=True, is_active=True).first()
+    return user if user and user.get_session_auth_hash() == given['hash'] else None  # not after a password change
+
+
+def admin_code_step(request, user):
+    if security.admin_key(user):
+        return {}
+    return security.setup_details(request.session['admin_waiting']['secret'], user.get_username())
+
+
+def log_admin(request, user, action):
+    AuditLog.objects.create(actor=user.get_username(), action=action, detail=f'from {client_ip(request)}'[:200])
+
+
 @require_POST
 def sign_in(request):
     """Not wrapped in @api, so failed attempts are counted outside any transaction."""
@@ -322,24 +353,66 @@ def sign_in(request):
         return JsonResponse({'error': WRONG_SIGN_IN}, status=400)
     username = norm_login(raw)
     address = client_ip(request)
-    keys = [(f'fail-ip:{address}', 30), (re.sub(r'\s', '', f'fail-id:{address}:{username}'), 6)]
-    if any(cache.get(key, 0) >= most for key, most in keys):
+    # wrong tries allowed: per address, per address and account, and per account from all addresses together
+    keys = [(f'fail-ip:{address}', 30, 15 * 60), (f'fail-id:{address}:{username}', 6, 15 * 60),
+            (f'fail-account:{username}', 60, 60 * 60)]
+    if any(attempts(key) >= most for key, most, _ in keys):
         return JsonResponse({'error': TOO_MANY}, status=429)
     request.session.pop('set_password_for', None)
+    request.session.pop('admin_waiting', None)
 
     account = User.objects.filter(username=raw).first() or User.objects.filter(username=username).first()
     donor = Donor.objects.filter(user=account).first() if account else None
-    if donor and donor.signin_code and check_password(secret.strip().upper(), donor.signin_code):
+    if donor and usable_code(donor) and check_password(secret.strip().upper(), donor.signin_code):
         logout(request)
-        request.session['set_password_for'] = donor.pk  # not signed in until a password is set
+        request.session['set_password_for'] = [donor.pk, donor.signin_code]  # not signed in until a password is set
         return JsonResponse({})
     user = authenticate(request, username=account.username if account else username, password=secret)
+    if user and user.is_staff:
+        logout(request)
+        request.session['admin_waiting'] = {  # not signed in until the code from their phone is right
+            'user': user.pk, 'hash': user.get_session_auth_hash(), 'until': time.time() + 10 * 60,
+            'secret': security.new_secret()}
+        return JsonResponse({})
     if user:
         login(request, user)
         return JsonResponse({})
-    for key, _ in keys:
-        count(key, 15 * 60)
+    for key, _, seconds in keys:
+        count(key, seconds)
+    if account and account.is_staff:
+        log_admin(request, account, 'sign-in-failed')
     return JsonResponse({'error': WRONG_SIGN_IN}, status=400)
+
+
+@require_POST
+def admin_code(request):
+    """The second step for admins. Not wrapped in @api, so wrong codes are counted outside any transaction."""
+    user = waiting_admin(request)
+    if not user:
+        return JsonResponse({'error': 'Sign in again.'}, status=403)
+    if count(f'admin-code:{user.pk}', 15 * 60) > 8:
+        return JsonResponse({'error': TOO_MANY}, status=429)
+    try:
+        code = re.sub(r'\s', '', str(json.loads(request.body)['code']))[:10]
+    except (ValueError, KeyError, TypeError):
+        code = ''
+    with transaction.atomic():
+        key = AdminKey.objects.select_for_update().filter(user=user).first()
+        secret = key.secret if key else request.session['admin_waiting']['secret']
+        step = security.matching_step(secret, code, key.last_step if key else 0)
+        if step and key:
+            key.last_step = step
+            key.save(update_fields=['last_step'])
+        elif step:  # the first right code proves the phone is set up
+            AdminKey.objects.create(user=user, secret=secret, last_step=step)
+    if not step:
+        log_admin(request, user, 'admin-code-failed')
+        return JsonResponse({'error': 'That code is not correct. Enter the newest one.'}, status=400)
+    request.session.pop('admin_waiting')
+    login(request, user)
+    request.session['code_ok'], request.session['seen'] = True, int(time.time())
+    log_admin(request, user, 'admin-sign-in' if key else 'admin-code-set-up')
+    return JsonResponse({})
 
 
 @api()
@@ -363,7 +436,7 @@ def sign_up(request, body):
 
 @api(hourly=20)
 def set_first_password(request, body):
-    donor = Donor.objects.filter(pk=request.session.get('set_password_for')).exclude(signin_code='').first()
+    donor = code_holder(request)
     if not donor:
         raise Refused('Sign in with your code again.', 403)
     password = str(body.get('password', ''))[:128]

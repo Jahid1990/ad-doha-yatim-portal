@@ -9,6 +9,7 @@ urlpatterns = [
     path('api/state', views.state),
     path('api/photo/<slug:code>', views.photo_file),
     path('api/login', views.sign_in),
+    path('api/admin-code', views.admin_code),
     path('api/logout', views.sign_out),
     path('api/signup', views.sign_up),
     path('api/set-password', views.set_first_password),

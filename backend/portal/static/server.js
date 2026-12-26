@@ -4,8 +4,9 @@
 (() => {
 const BROKEN = 'Something went wrong. Try again.';
 let busy = false;
+let adminCode = null;  // set while an admin still has to enter a code from their phone
 
-const csrf = () => document.cookie.match(/(?:^|; )addoha_csrf=([^;]+)/)?.[1] || '';
+const csrf = () => document.cookie.match(/(?:^|; )(?:__Host-)?addoha_csrf=([^;]+)/)?.[1] || '';
 async function api(path, body) {
   const form = body instanceof FormData;  // used to send a file; the browser sets its content type
   const options = body === undefined ? {credentials:'same-origin'} : {method:'POST', credentials:'same-origin',
@@ -35,6 +36,7 @@ function load(s) {
   if(s.bkash) PAY.bKash.rows[0][1] = s.bkash;
   user = s.user;
   mustChange = s.mustChange;
+  adminCode = s.adminCode;
   if(!DONORS.some(d => d.id === viewing)) viewing = DONORS[0]?.id;
 }
 const refresh = async () => load(await api('state'));
@@ -53,7 +55,25 @@ async function run(work, id='msg') {
 }
 
 /* ---------- accounts ---------- */
-signInView = () => `<section class="panel auth"><div class="label">Donor and admin access</div><h1 style="margin:4px 0;font-size:24px">Sign in</h1>
+const adminCodeView = () => `<section class="panel auth"><div class="label">Admin access</div>
+    <h1 style="margin:4px 0;font-size:24px">${adminCode.key ? 'Set up your phone' : 'Enter your code'}</h1>
+    ${adminCode.key ? `<div class="note">Install an authenticator app, such as Google Authenticator, on your phone. In the app, add an account and scan this picture.</div>
+    <img src="${adminCode.qr}" alt="QR code for the authenticator app" width="220" height="220" style="display:block;margin:12px auto">
+    <div class="note">Cannot scan it? Type this key into the app:</div>
+    <div class="code" data-noi18n style="font-size:15px;letter-spacing:0;overflow-wrap:anywhere">${adminCode.key}</div>` : ''}
+    <form id="codeform" class="stack" novalidate>
+      <label>6-digit code from the app<input type="text" id="a-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
+      <button class="btn primary">Continue</button><div id="msg" role="alert"></div></form>
+    <div class="note">${adminCode.key ? 'Do not share this picture or key with anyone.' : 'Lost your phone? The person who runs the server can reset this step.'}</div></section>`;
+document.addEventListener('submit', e => {
+  if(e.target.id === 'codeform') run(async () => {
+    await api('admin-code', {code:val('a-code')});
+    await refresh();
+    enter();
+  });
+});
+
+signInView = () => adminCode ? adminCodeView() : `<section class="panel auth"><div class="label">Donor and admin access</div><h1 style="margin:4px 0;font-size:24px">Sign in</h1>
     <div class="note">First time? Enter the code the foundation gave you in place of a password.</div>
     <form id="loginform" class="stack" novalidate>
       <label>Mobile number or email<input type="text" id="l-id" autocomplete="username" autocapitalize="none"></label>
@@ -70,6 +90,7 @@ signUpView = () => sampleSignUpView().replace(/<div class="sample">.*?<\/div>/,
 signIn = () => run(async () => {
   await api('login', {login:val('l-id'), secret:val('l-pw')});
   await refresh();
+  if(adminCode) { render(); return document.getElementById('a-code').focus(); }
   mustChange ? go('set-password') : enter();
 });
 signUp = () => run(async () => {
@@ -188,6 +209,15 @@ Object.assign(BN, {
   'Support for this child has ended.':'এই শিশুর সহায়তা শেষ হয়েছে।',
   'Loading…':'লোড হচ্ছে…', 'Demo site':'প্রদর্শনী সাইট',
   '· use made-up details only. Do not use a real password.':'· শুধু বানানো তথ্য ব্যবহার করুন। আসল পাসওয়ার্ড দেবেন না।',
+  'Admin access':'অ্যাডমিন প্রবেশ', 'Set up your phone':'আপনার ফোন যুক্ত করুন', 'Enter your code':'আপনার কোড লিখুন',
+  'Install an authenticator app, such as Google Authenticator, on your phone. In the app, add an account and scan this picture.':'ফোনে একটি অথেনটিকেটর অ্যাপ ইনস্টল করুন, যেমন Google Authenticator। অ্যাপে নতুন অ্যাকাউন্ট যোগ করে এই ছবিটি স্ক্যান করুন।',
+  'QR code for the authenticator app':'অথেনটিকেটর অ্যাপের কিউআর কোড',
+  'Cannot scan it? Type this key into the app:':'স্ক্যান করতে পারছেন না? অ্যাপে এই কী লিখুন:',
+  '6-digit code from the app':'অ্যাপের ৬ সংখ্যার কোড', 'Continue':'এগিয়ে যান',
+  'Do not share this picture or key with anyone.':'এই ছবি বা কী কাউকে দেবেন না।',
+  'Lost your phone? The person who runs the server can reset this step.':'ফোন হারিয়েছেন? যিনি সার্ভার চালান তিনি এই ধাপটি নতুন করে চালু করতে পারবেন।',
+  'That code is not correct. Enter the newest one.':'কোডটি সঠিক নয়। সর্বশেষ কোডটি লিখুন।',
+  'Sign in again.':'আবার সাইন ইন করুন।',
   'Saved.':'সংরক্ষিত হয়েছে।',
   'Too many attempts. Try again later.':'অনেকবার চেষ্টা হয়েছে। পরে আবার চেষ্টা করুন।',
   'Something went wrong. Try again.':'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।',

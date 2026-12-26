@@ -21,7 +21,10 @@
 - For the working portal: verify the mobile number or email (one-time code) before a new account is usable, limit repeated sign-ups, and word the "already has an account" message so it does not reveal who is registered.
 - Passwords: at least 8 characters with a letter and a number. Donors can change their own.
 - Forgotten password: an admin issues a new code, which also cancels the old password.
-- For the working portal: store only hashes of passwords and codes, expire unused codes (suggested 7 days), lock after repeated wrong attempts, require a second factor for admins, and log who issued each code.
+- Only hashes of passwords and codes are stored. Unused sign-in codes expire after 7 days.
+- Admins need a second step: a 6-digit code from an authenticator app, set up at the first sign-in. If the phone is lost, `./manage reset_admin_code <login>` on the server starts the setup again. Admins are signed out after an hour without activity.
+- Wrong attempts are limited per address (30 in 15 minutes), per address and account (6 in 15 minutes) and per account from all addresses (60 in an hour). Admin sign-ins and failures are in the audit log.
+- Browsers are told to run only the site's own scripts and to refuse unencrypted connections.
 
 ## Languages
 

@@ -19,6 +19,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'portal.security.headers',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -35,9 +36,6 @@ if os.environ.get('ADDOHA_DB') == 'postgres':
 else:
     DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3'}}
 
-# shared between server processes, used to limit repeated attempts
-CACHES = {'default': {'BACKEND': 'django.core.cache.backends.db.DatabaseCache', 'LOCATION': 'cache'}}
-
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
@@ -47,9 +45,13 @@ HTTPS = os.environ.get('ADDOHA_HTTPS') == '1'
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = HTTPS
 if HTTPS:  # nginx handles the encryption and says so in this header
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_HSTS_SECONDS = 365 * 24 * 60 * 60  # browsers then refuse to open the site without encryption
+    SECURE_SSL_REDIRECT = True
 # own cookie names, because other applications share this server's address
-SESSION_COOKIE_NAME = 'addoha_session'
-CSRF_COOKIE_NAME = 'addoha_csrf'
+# "__Host-" makes browsers refuse a copy set by any other site or without encryption
+SESSION_COOKIE_NAME = '__Host-addoha_session' if HTTPS else 'addoha_session'
+CSRF_COOKIE_NAME = '__Host-addoha_csrf' if HTTPS else 'addoha_csrf'
+SESSION_COOKIE_SAMESITE = CSRF_COOKIE_SAMESITE = 'Strict'
 SESSION_COOKIE_AGE = 60 * 60 * 8
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 DATA_UPLOAD_MAX_MEMORY_SIZE = 64 * 1024
