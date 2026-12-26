@@ -1,3 +1,5 @@
+import re
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -34,6 +36,20 @@ class Yatim(models.Model):
     def age(self):
         now = timezone.localdate()
         return now.year - self.dob.year - ((now.month, now.day) < (self.dob.month, self.dob.day))
+
+    @property
+    def age_band(self):
+        """Three years wide, for visitors: 4–6, 7–9 and so on. The page groups ages the same way."""
+        if self.age > 18:
+            return '18+'
+        low = 4 + (self.age - 4) // 3 * 3
+        return f'{low}–{low + 2}'
+
+    @property
+    def level(self):
+        """Primary or Secondary, for visitors. Empty when the class is not a plain number, rather than a guess."""
+        number = re.fullmatch(r'(?:class|grade)?\s*(\d{1,2})(?:st|nd|rd|th)?', self.cls.strip(), re.I)
+        return '' if not number else 'Primary' if int(number[1]) <= 5 else 'Secondary'
 
     @property
     def months(self):

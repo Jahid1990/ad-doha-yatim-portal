@@ -77,12 +77,39 @@ class PortalTests(TestCase):
         self.assertIsNone(s['user'])
         self.assertEqual((s['donors'], s['donations'], s['queue']), ([], [], []))
         self.assertEqual(len(s['kids']), 8)
+        allowed = {'id', 'sex', 'band', 'level', 'monthly', 'budget', 'ended', 'funded', 'paid'}
+        self.assertTrue(all(set(k) == allowed for k in s['kids']))
+        self.assertEqual(s['inst'], {})
+        page = Client().get('/api/state').content.decode()
+        for y in Yatim.objects.select_related('institution'):
+            for private in (y.name, y.institution.name, y.institution.district, y.dream, y.dob.isoformat()):
+                self.assertNotIn(private, page)
+        self.assertNotIn('RC-', page)  # no single payments
+
+    def test_public_age_range_and_school_level(self):
+        for age, band in ((4, '4–6'), (6, '4–6'), (7, '7–9'), (12, '10–12'), (18, '16–18'), (19, '18+')):
+            self.assertEqual(Yatim(dob=date.fromisoformat(born(age))).age_band, band)
+        for cls, level in (('Class 5', 'Primary'), ('class 6', 'Secondary'), ('৩', 'Primary'), ('10th', 'Secondary'),
+                           ('HSC 2nd year', ''), ('Hifz', '')):
+            self.assertEqual(Yatim(cls=cls).level, level, cls)
+
+    def test_donor_knows_only_the_children_they_support(self):
+        client, admin = self.donor(), self.admin()
+        number = self.post(client, 'donate', kid='AD-006', type='Zakat', via='Nagad', claimed=500, trx=self.trx()).json()['no']
+        self.assertFalse(any('name' in k for k in self.state(client)['kids']))  # not before it is verified
+        self.post(admin, 'admin/verify', no=number, amount=500)
+        s = self.state(client)
+        self.assertEqual([k['id'] for k in s['kids'] if 'name' in k], ['AD-006'])
         self.assertFalse(any('fam' in k or 'dob' in k for k in s['kids']))
+        child = Yatim.objects.get(code='AD-006')
+        self.assertEqual(s['inst'], {child.institution_id: [child.institution.name, '', '', '', '']})
 
     def test_seeded_totals_match_the_sample(self):
         kids = self.state(Client())['kids']
         self.assertEqual(sum(k['funded'] for k in kids), 159000)
-        self.assertEqual(sum(p[2] for k in kids for p in k['pay']), 146500)
+        self.assertEqual(sum(k['paid'] for k in kids), 146500)
+        spent = self.state(Client())['spent']
+        self.assertEqual(sum(sum(month) for month in spent.values()), 146500)
 
     def test_admin_sees_everything(self):
         s = self.state(self.admin())
@@ -181,7 +208,7 @@ class PortalTests(TestCase):
         self.assertEqual(edit(name, 'Bandarban', name=''), 400)
         self.assertEqual(Institution.objects.count(), 4)  # refused, so nothing is left behind
         self.assertEqual(edit(name, 'Bandarban'), 200)
-        s = self.state(Client())
+        s = self.state(admin)
         self.assertEqual(s['inst'][s['kids'][0]['inst']], ['bHill and Girls’ School', 'Bandarban', '', '', ''])
         self.assertEqual(edit(name.upper(), 'bandarban'), 200)
         self.assertEqual(Institution.objects.count(), 5)
@@ -273,10 +300,12 @@ class PortalTests(TestCase):
             self.assertEqual(cancel(*bad).status_code, 400, bad)
         self.assertEqual(cancel(receipt).status_code, 200)
         self.assertEqual(cancel(receipt).status_code, 400)  # only once
+        self.assertEqual(self.state(donor)['kids'][5]['pay'], [['2024-04-01', 1, 600, receipt, True]])  # still listed, no reason
         self.assertEqual(cancel(number).status_code, 200)
         public = self.state(Client())
         self.assertEqual((public['kids'][5]['funded'], public['received'].get('2024-03')), (0, None))
-        self.assertEqual(public['kids'][5]['pay'], [['2024-04-01', 1, 600, receipt, True]])  # still listed, no reason
+        self.assertEqual(public['kids'][5]['paid'], 0)
+        self.assertNotIn('2024-04', public['spent'])
         mine = self.state(donor)['donations'][0]
         self.assertEqual((mine['status'], 'reason' in mine), ('Cancelled', False))
         self.assertEqual(self.state(admin)['donations'][-1]['reason'], 'typed twice')

@@ -29,11 +29,12 @@ function load(s) {
   replace(DONATIONS, s.donations);
   replace(DONORS, s.donors);
   replace(QUEUE, s.queue);
-  replace(LEDGER, KIDS.flatMap(k => k.pay.map(p => ({date:p[0], head:p[1], amt:p[2], rcpt:p[3], cancelled:p[4], reason:p[5], kid:k})))
+  replace(LEDGER, KIDS.flatMap(k => (k.pay || []).map(p => ({date:p[0], head:p[1], amt:p[2], rcpt:p[3], cancelled:p[4], reason:p[5], kid:k})))
     .sort((a,b) => b.date.localeCompare(a.date) || b.rcpt.localeCompare(a.rcpt, undefined, {numeric:true})));
   TODAY = s.today;  // before recalc, which counts months from it
   recalc();
   RECEIVED = s.received;
+  SPENT = s.spent;
   PAGES.admin[1] = `Pending work as of ${day(TODAY)}.`;
   if(s.bkash) PAY.bKash.rows[0][1] = s.bkash;
   user = s.user;

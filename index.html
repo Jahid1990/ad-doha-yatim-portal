@@ -313,7 +313,7 @@ html[lang=bn] h1{line-height:1.35!important}
   <div class="wrap">
     <div><b>Where the money goes</b>Funds are used only for education, food, clothes and medical needs.</div>
     <div><b>How it is paid</b>Money is paid to the child's legal guardian, and an institution receipt is collected for each payment.</div>
-    <div><b>Child safety</b>Children's full names, addresses and contacts are never published.</div>
+    <div><b>Child safety</b>Children's names, schools and addresses are never published.</div>
   </div>
   <div class="wrap"><div class="legal"><span>Ad-Doha Foundation · 2026</span><span>Sample site with fictitious data. No money is taken.</span></div></div>
 </footer>
@@ -387,7 +387,9 @@ function countMonths(k){
 const T = {};
 function recalc(){
   KIDS.forEach(k => { if(k.dob) countMonths(k);
-    k.paid = sum(k.pay.filter(p=>!p[4]).map(p=>p[2])); k.inHand = k.funded - k.paid; k.budget = k.monthly*k.months;
+    if(k.pay){ k.paid = sum(k.pay.filter(p=>!p[4]).map(p=>p[2])); k.budget = k.monthly*k.months; }
+    else k.months = k.ended ? 0 : 1; // server mode, a visitor: only totals are sent, and 1 just means support continues
+    k.inHand = k.funded - k.paid;
     // money already paid out covered past months, so only money in hand counts towards the months ahead
     k.gap = Math.max(0, k.budget - k.inHand);
     k.status = !k.months ? 'Support ended' : k.gap===0 ? 'Fully funded' : k.funded===0 ? 'Needs sponsor' : 'Partly funded'; });
@@ -398,6 +400,9 @@ let RECEIVED = null; // server mode: verified gifts per month, {'2026-03': 5000}
 const receivedIn = month => RECEIVED ? RECEIVED[month]||0 : sum(DONATIONS.filter(d=>d.status==='Verified'&&d.date.startsWith(month)).map(d=>d.amt));
 // a cancelled payment stays in the ledger but is left out of every total
 const paidRows = () => LEDGER.filter(r=>!r.cancelled);
+let SPENT = null; // server mode: paid out per month and purpose, {'2026-03': [0,4000,0,0]}, because visitors get no ledger
+const spentIn = month => SPENT ? sum(SPENT[month]||[]) : sum(paidRows().filter(r=>r.date.startsWith(month)).map(r=>r.amt));
+const spentOn = () => HEADS.map((h,i)=>[h, SPENT ? sum(Object.values(SPENT).map(m=>m[i])) : sum(paidRows().filter(r=>r.head===i).map(r=>r.amt))]);
 const kid = id => KIDS.find(k=>k.id===id);
 const clean = s => s.replace(/[<>&"']/g,'').trim();
 
@@ -488,8 +493,15 @@ const ICONS = {
 const icon = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 const badge = s => `<span class="badge ${s==='Fully funded'?'ok':s==='Needs sponsor'?'bad':'warn'}">${s}</span>`;
 const meter = (v,max) => `<div class="bar"><i style="width:${pct(v,max)}%;background:var(--accent)"></i></div>`;
-// A photo is shown only to admins and to donors with a verified gift to that child; everyone else gets a drawing.
-const canSeePhoto = k => isAdmin() || !!user && DONATIONS.some(d=>d.did===user.id && d.kid===k.id && d.status==='Verified');
+// Admins, and donors with a verified gift to that child, see who the child is. Everyone else sees the ID, an age
+// range and the money needed. In server mode the server does not even send the rest.
+const knows = k => isAdmin() || !!user && DONATIONS.some(d=>d.did===user.id && d.kid===k.id && d.status==='Verified');
+const nameOf = k => knows(k) ? k.name : k.id;
+const band = k => k.band ?? (k.age>18 ? '18+' : (low=>`${low}–${low+2}`)(4+Math.floor((k.age-4)/3)*3));
+const level = k => { if(k.level!=null) return k.level;
+  const n=k.cls.trim().match(/^(?:class|grade)?\s*(\d{1,2})(?:st|nd|rd|th)?$/i); return !n ? '' : n[1]<=5 ? 'Primary' : 'Secondary'; };
+const about = k => (knows(k) ? [k.cls,`age ${k.age}`,k.id] : [level(k),`age ${band(k)}`,k.sex==='girl'?'Girl':'Boy']).filter(Boolean).join(' · ');
+const place = k => [INST[k.inst][0],INST[k.inst][1]].filter(Boolean).join(', '); // donors are not told the district
 const drawing = k => {
   const n=Number(k.id.slice(3))||0, back=['#f2e8cf','#e3eec4','#f4dcd0','#dce8d5'][n%4], cloth=['#386641','#6a994e','#bc4749','#7f9c3a'][(n+1)%4];
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${back}"/>
@@ -497,7 +509,7 @@ const drawing = k => {
     <circle cx="32" cy="29" r="12" fill="#e8b48c"/><circle cx="27.500" cy="29" r="1.600" fill="#3b2a20"/><circle cx="36.500" cy="29" r="1.600" fill="#3b2a20"/>
     <path d="M27 35q5 4 10 0" fill="none" stroke="#3b2a20" stroke-width="1.600" stroke-linecap="round"/>${k.sex==='girl'?'':'<path d="M19.500 24c0-9 5.500-13 12.500-13s12.500 4 12.500 13c-8-3.500-17-3.500-25 0z" fill="#fff" stroke="#386641" stroke-width="1.200"/>'}</svg>`;
 };
-const avatar = (k, big) => `<div class="av${big?' lg':''}">${k.photo&&canSeePhoto(k)?`<img src="${k.photo}" alt="Photo of ${k.name}">`:drawing(k)}</div>`;
+const avatar = (k, big) => `<div class="av${big?' lg':''}">${k.photo&&knows(k)?`<img src="${k.photo}" alt="Photo of ${k.name}">`:drawing(k)}</div>`;
 // the browser crops and shrinks the file; re-drawing it also leaves out the location and camera details
 async function readPhoto(file){
   if(!file) throw new Error('Choose a photo file.');
@@ -540,8 +552,8 @@ async function readDocument(file){
 }
 const endedText = k => `Support ended at age ${END_AGE[k.sex]}`;
 const card = k => `<a class="kid" href="#y/${k.id}">
-  <div class="top">${avatar(k)}<div><div class="name">${k.name}</div><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
-  <div class="note">${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
+  <div class="top">${avatar(k)}<div><div class="name">${nameOf(k)}</div><div class="note">${about(k)}</div></div></div>
+  ${knows(k)?`<div class="note">${place(k)}</div>`:''}
   ${k.months?`${meter(k.inHand,k.budget)}
   <div class="figs"><span><b>${tk(k.inHand)}</b> of ${tk(k.budget)}</span><b>${pct(k.inHand,k.budget)}%</b></div>`:`<div class="note" style="margin:10px 0">${endedText(k)}</div>`}
   <div class="row between">${badge(k.status)}<span class="go" style="margin:0">View profile →</span></div></a>`;
@@ -557,7 +569,7 @@ function chart(){
   // this year up to now, cumulative: verified gifts received vs paid to guardians
   const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), year=TODAY.slice(0,4), last=+TODAY.slice(5,7)-1;
   const running=of=>{ let t=0; return months.slice(0,last+1).map((_,i)=>t+=of(`${year}-${String(i+1).padStart(2,'0')}`)); };
-  const got=running(receivedIn), spent=running(m=>sum(paidRows().filter(r=>r.date.startsWith(m)).map(r=>r.amt)));
+  const got=running(receivedIn), spent=running(spentIn);
   // at most five round steps on the axis
   const most=Math.max(got[last],spent[last],4000), size=10**Math.floor(Math.log10(most/4)), step=[1,2,5,10].map(n=>n*size).find(n=>n>=most/4);
   const top=Math.ceil(most/step)*step;
@@ -594,11 +606,11 @@ const aboutSection = () => `<section class="panel about sec" aria-labelledby="ab
       <img class="emblem" src="images/logo.png" alt="Ad-Duhaa Foundation logo" width="1367" height="490" decoding="async" loading="lazy"></div>
   </section>`;
 const urgentCard = k => `<div class="kid">
-  <div class="top">${avatar(k)}<div><h3 class="name">${k.name}</h3><div class="note">${k.cls} · age ${k.age} · ${k.id}</div></div></div>
-  <div class="note">${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
+  <div class="top">${avatar(k)}<div><h3 class="name">${nameOf(k)}</h3><div class="note">${about(k)}</div></div></div>
+  ${knows(k)?`<div class="note">${place(k)}</div>`:''}
   ${meter(k.inHand,k.budget)}
   <div class="gap"><b>${tk(k.gap)}</b> <span>still needed</span></div>
-  <div class="row between"><a class="btn primary sm" href="#donate/${k.id}">Sponsor ${k.name.split(' ')[0]}</a><a class="more" href="#y/${k.id}">View profile →</a></div></div>`;
+  <div class="row between"><a class="btn primary sm" href="#donate/${k.id}">Sponsor ${nameOf(k).split(' ')[0]}</a><a class="more" href="#y/${k.id}">View profile →</a></div></div>`;
 // programme figures on the overview, counted over all years
 function glanceSection(){
   const balance=T.funded-T.paid; // money not yet paid out
@@ -606,10 +618,9 @@ function glanceSection(){
     ['heart',KIDS.filter(k=>k.months&&k.funded>0).length,'Yatims currently supported'],
     ['wallet',tk(T.funded),'Total fund raised'],
     ['cash',tk(balance),'Current fund']];
-  const types=HEADS.map((h,i)=>[h,sum(paidRows().filter(r=>r.head===i).map(r=>r.amt))]);
   return `<section class="panel sec"><div class="label">At a glance</div><h2>Your donations at work</h2>
     <div class="quad">${figures.map(([ic,n,t])=>`<div class="fact"><span class="tile">${icon(ic)}</span><div class="n">${n}</div><div>${t}</div></div>`).join('')}</div>
-    <div class="bytype"><h3>Fund paid by type</h3><div class="note">Paid to legal guardians</div>${bars(types)}</div>
+    <div class="bytype"><h3>Fund paid by type</h3><div class="note">Paid to legal guardians</div>${bars(spentOn())}</div>
     <div class="row" style="margin-top:16px"><a class="btn primary" href="#donate">${icon('heart')}Donate Now</a><a class="btn" href="#transparency">${icon('shield')}Validate Your Donation</a></div></section>`;
 }
 function overview(){
@@ -636,7 +647,8 @@ function directory(preset){
   const group=(title,key,vals)=>`<h5>${title}</h5>`+vals.map(([v,t])=>`<label><input type="checkbox" data-k="${key}" value="${v}" ${v===preset?'checked':''}>${t}<span>${KIDS.filter(k=>k[key]===v).length}</span></label>`).join('');
   return `<section class="explore"><aside class="panel side" id="filters">
     ${group('Funding status','status',['Needs sponsor','Partly funded','Fully funded','Support ended'].map(s=>[s,s]))}
-    ${group('Institution','inst',Object.entries(INST).map(([v,i])=>[v,i[0]]))}
+    ${group('Boy or girl','sex',[['boy','Boy'],['girl','Girl']])}
+    ${isAdmin()?group('Institution','inst',Object.entries(INST).map(([v,i])=>[v,i[0]])):''}
     </aside><div><div class="note" id="count" style="margin-bottom:8px"></div><div class="cards" id="list"></div></div></section>`;
 }
 function applyFilters(){
@@ -648,20 +660,25 @@ function applyFilters(){
 
 function profile(id){
   const k=KIDS.find(x=>x.id===id); if(!k) return '<div class="panel">Profile not found.</div>';
+  const full=knows(k);
   return `<a class="note" href="#yatims">← All profiles</a>
   <section class="panel"><div class="row between"><div class="row">${avatar(k,true)}
-      <div><h1 style="margin:0;font-size:24px">${k.name}</h1><div class="note">${k.id} · age ${k.age} · ${k.cls} · ${INST[k.inst][0]}, ${INST[k.inst][1]}</div>
-      <div style="margin-top:6px">${badge(k.status)} <span class="badge ok">Verified yatim</span></div></div></div>
-    <div class="row">${isAdmin()?`<a class="btn" href="#admin/edit/${k.id}">Edit profile</a>`:''}${k.gap?`<a class="btn primary" href="#donate/${k.id}">Sponsor ${k.name.split(' ')[0]}</a>`:''}</div></div></section>
+      <div><h1 style="margin:0;font-size:24px">${nameOf(k)}</h1><div class="note">${about(k)}${full?` · ${place(k)}`:''}</div>
+      <div style="margin-top:6px">${badge(k.status)} <span class="badge ok">Verified yatim</span></div>${isAdmin()?'<div class="note" style="margin-top:6px">Visitors see only the ID, an age range and the money needed.</div>':''}</div></div>
+    <div class="row">${isAdmin()?`<a class="btn" href="#admin/edit/${k.id}">Edit profile</a>`:''}${k.gap?`<a class="btn primary" href="#donate/${k.id}">Sponsor ${nameOf(k).split(' ')[0]}</a>`:''}</div></div></section>
   ${isAdmin()&&portal==='admin'?`<section class="panel"><div class="label">Family and residence · admin only</div><h2>Private record</h2><div class="cards"><div class="fact"><div class="note">Date of birth</div>${day(k.dob)}</div>${
     FAMILY.map(([key,label])=>`<div class="fact"><div class="note">${label}</div>${k.fam[key]}</div>`).join('')}</div></section>`:''}
   <section class="two">
     <div class="panel"><div class="label">Budget until age ${END_AGE[k.sex]}</div><div class="big" style="font-size:44px">${tk(k.budget)}</div>
-      <div class="note">${k.months?`${tk(k.monthly)} a month × ${k.months} ${k.months===1?'month':'months'} ahead`:endedText(k)}</div>
+      <div class="note">${!k.months?endedText(k):full?`${tk(k.monthly)} a month × ${k.months} ${k.months===1?'month':'months'} ahead`:`${tk(k.monthly)} needed each month`}</div>
       <div style="margin:12px 0">${meter(k.inHand,k.budget)}</div>
       <div class="split"><div><b>${tk(k.paid)}</b>Paid out</div><div><b>${tk(k.inHand)}</b>In hand</div><div style="text-align:right"><b>${tk(k.gap)}</b>Needed</div></div>
-      <div style="margin-top:16px">${bars(HEADS.map((h,i)=>[h,sum(k.pay.filter(p=>p[1]===i&&!p[4]).map(p=>p[2]))]))}</div></div>
-    <div class="panel"><div class="label">Latest news</div><h2>Updates for donors</h2>
+      ${full?`<div style="margin-top:16px">${bars(HEADS.map((h,i)=>[h,sum(k.pay.filter(p=>p[1]===i&&!p[4]).map(p=>p[2]))]))}</div>`:''}</div>
+    ${full?'':`<div class="panel"><div class="label">Child safety</div><h2>Why there is no name here</h2>
+      <p>We protect the children we support, so we do not publish their names, schools or news.</p>
+      <p>After your gift to this child is verified, you can see their name, progress and every payment in your account.</p>
+      ${user?'':'<div class="row"><a class="btn" href="#login">Sign in</a><a class="btn" href="#signup">Create an account</a></div>'}</div></section>`}
+  ${!full?'':`<div class="panel"><div class="label">Latest news</div><h2>Updates for donors</h2>
       <div class="timeline">${k.up.map(u=>`<div class="ev"><div class="d">${day(u[0])}</div>${u[1]}</div>`).join('')}</div>
       <div class="note">Dream: ${k.dream}</div></div>
   </section>
@@ -669,15 +686,15 @@ function profile(id){
     <div class="panel"><div class="label">Study progress</div>${k.res.length?`<h2>Attendance ${k.att}%</h2>
       <table><tr><th>Exam</th><th>Grade</th><th class="r">Class position</th></tr>${k.res.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="r">${r[2]}</td></tr>`).join('')}</table>`:'<h2>No results yet</h2>'}</div>
     <div class="panel"><div class="label">Receipts</div><h2>Payments for this child</h2>${ledger(LEDGER.filter(r=>r.kid===k),false)}</div>
-  </section>`;
+  </section>`}`;
 }
 
 // A list that can be opened like a dropdown or searched by typing. The hidden input holds the choice.
 const GENERAL = 'Where most needed (general fund)';
 const inLang = s => typeof lang!=='undefined' && lang==='bn' ? bnDigits(tr(s)) : s;
 const childCombo = label => ({label, none:'No child matches your search.', ids:()=>['',...KIDS.filter(k=>k.gap).map(k=>k.id)],
-  text:id=>{ const k=kid(id); return k ? `${k.name} (${k.id}) · ${tk(k.gap)} needed` : GENERAL; },
-  more:id=>{ const k=kid(id); return k ? INST[k.inst].slice(0,2) : []; }}); // also searched, but not shown
+  text:id=>{ const k=kid(id); return k ? `${knows(k)?`${k.name} (${k.id})`:k.id} · ${tk(k.gap)} needed` : GENERAL; },
+  more:id=>{ const k=kid(id); return k&&knows(k) ? INST[k.inst].slice(0,2) : []; }}); // also searched, but not shown
 const COMBOS = {
   'who':childCombo('Give to'), 'r-kid':childCombo('For'),
   'r-donor':{label:'Donor', none:'No donor matches your search.', ids:()=>[...DONORS.map(d=>d.id),'guest'],
@@ -752,7 +769,7 @@ function donate(id){
   return `<section class="two">
     <div class="panel"><div class="label">Donate</div><h2>Support a child</h2>
       <div class="field"><div>Give to</div>${comboBox('who',KIDS.some(k=>k.id===id&&k.gap)?id:'','who-hint')}
-        <div class="note" id="who-hint" style="margin-top:6px">Open the list, or type a name, ID or institution to search.</div></div>
+        <div class="note" id="who-hint" style="margin-top:6px">Open the list, or type a child's ID to search.</div></div>
       <div class="field"><div>Fund type</div><div class="row pick" role="group" aria-label="Fund type"><button class="btn on" aria-pressed="true" data-v="Sadaqah">Sadaqah</button><button class="btn" aria-pressed="false" data-v="Zakat">Zakat</button><button class="btn" aria-pressed="false" data-v="General">General</button></div></div>
       <div class="field"><div>Pay by</div><div class="row pick" role="group" aria-label="Pay by"><button class="btn on" aria-pressed="true" data-v="bKash">bKash</button><button class="btn" aria-pressed="false" data-v="Nagad">Nagad</button><button class="btn" aria-pressed="false" data-v="Bangla QR">Bangla QR</button><button class="btn" aria-pressed="false" data-v="Bank transfer">Bank transfer</button></div></div>
       ${payBox()}
@@ -768,15 +785,16 @@ const ledgerPage = {public:1, admin:1};
 const SIZES = [PER_PAGE,10,20,50];
 const ledgerSize = {public:PER_PAGE, admin:PER_PAGE}; // 0 = all rows
 function pagedLedger(view){
-  const all = ledgerSize[view]===0, size = all ? Math.max(LEDGER.length,1) : ledgerSize[view];
-  const pages = Math.max(1, Math.ceil(LEDGER.length/size));
+  const seen = LEDGER.filter(r=>knows(r.kid));
+  const all = ledgerSize[view]===0, size = all ? Math.max(seen.length,1) : ledgerSize[view];
+  const pages = Math.max(1, Math.ceil(seen.length/size));
   const page = ledgerPage[view] = Math.min(Math.max(ledgerPage[view],1), pages);
-  const start = (page-1)*size, rows = LEDGER.slice(start, start+size);
-  const tools = LEDGER.length<=PER_PAGE ? '' : `<div class="pager tools"><label>Rows per page<select id="${view}-size" data-size="${view}">${
+  const start = (page-1)*size, rows = seen.slice(start, start+size);
+  const tools = seen.length<=PER_PAGE ? '' : `<div class="pager tools"><label>Rows per page<select id="${view}-size" data-size="${view}">${
     [...SIZES,0].map(n=>`<option value="${n}" ${n===ledgerSize[view]?'selected':''}>${n||'All'}</option>`).join('')}</select></label>
-    <button type="button" class="btn" id="${view}-all" data-all="${view}">${all?'Show 5 rows':`View all ${LEDGER.length}`}</button></div>`;
+    <button type="button" class="btn" id="${view}-all" data-all="${view}">${all?'Show 5 rows':`View all ${seen.length}`}</button></div>`;
   const btn = (n,text,extra) => `<button type="button" class="btn${n===page&&!extra?' on':''}" data-pg="${n}" data-view="${view}" ${extra||(n===page?'aria-current="page"':`aria-label="Page ${n}"`)}>${text}</button>`;
-  return tools + ledger(rows,true,view==='admin') + (LEDGER.length<=PER_PAGE ? '' : `<div class="pager"><span class="note" role="status">Showing ${start+1}–${start+rows.length} of ${LEDGER.length} payments</span>
+  return tools + ledger(rows,true,view==='admin') + (seen.length<=PER_PAGE ? '' : `<div class="pager"><span class="note" role="status">Showing ${start+1}–${start+rows.length} of ${seen.length} payments</span>
     ${pages<2 ? '' : `<nav aria-label="Ledger pages">${btn(page-1,'Previous',page===1?'disabled':'aria-label="Previous page"')}${
     Array.from({length:pages},(_,i)=>btn(i+1,i+1)).join('')}${btn(page+1,'Next',page===pages?'disabled':'aria-label="Next page"')}</nav>`}</div>`);
 }
@@ -787,16 +805,17 @@ function setLedgerSize(view,size,focusId){
 }
 
 function transparency(){
-  return `<section class="panel"><div class="label">Spending by purpose</div><h2>${tk(T.paid)} paid so far</h2>${bars(HEADS.map((h,i)=>[h,sum(paidRows().filter(r=>r.head===i).map(r=>r.amt))]))}</section>
+  return `<section class="panel"><div class="label">Spending by purpose</div><h2>${tk(T.paid)} paid so far</h2>${bars(spentOn())}</section>
   <section class="panel"><div class="label">Over the year</div><h2>Donations received and paid out by month</h2>${chart()}</section>
-  <section class="panel"><div class="label">Institutions</div><h2>Where the children study</h2><div class="tw"><table><tr><th>Institution</th><th>Location</th><th>Contact</th><th class="r">Yatims</th><th class="r">Paid</th><th class="r">Needed</th></tr>${
-      Object.entries(INST).map(([v,i])=>{const l=KIDS.filter(k=>k.inst===v);return `<tr><td>${i[0]}</td><td>${[i[2],i[1]].filter(Boolean).join(', ')}</td><td class="contact" data-noi18n><div>${i[3]}</div><div class="note">${i[4]}</div></td><td class="r"><a class="cell" href="#yatims/${v}">View ${l.length} →</a></td><td class="r">${tk(sum(l.map(k=>k.paid)))}</td><td class="r">${tk(sum(l.map(k=>k.gap)))}</td></tr>`}).join('')}</table></div></section>
-  <section class="panel"><div class="label">Public ledger</div><h2>Every payment, with receipt number</h2><div id="public-ledger">${pagedLedger('public')}</div></section>`;
+  ${!isAdmin()?'':`<section class="panel"><div class="label">Institutions · admin only</div><h2>Where the children study</h2><div class="tw"><table><tr><th>Institution</th><th>Location</th><th>Contact</th><th class="r">Yatims</th><th class="r">Paid</th><th class="r">Needed</th></tr>${
+      Object.entries(INST).map(([v,i])=>{const l=KIDS.filter(k=>k.inst===v);return `<tr><td>${i[0]}</td><td>${[i[2],i[1]].filter(Boolean).join(', ')}</td><td class="contact" data-noi18n><div>${i[3]}</div><div class="note">${i[4]}</div></td><td class="r"><a class="cell" href="#yatims/${v}">View ${l.length} →</a></td><td class="r">${tk(sum(l.map(k=>k.paid)))}</td><td class="r">${tk(sum(l.map(k=>k.gap)))}</td></tr>`}).join('')}</table></div></section>`}
+  <section class="panel"><div class="label">Receipts</div>${user?`<h2>${isAdmin()?'Every payment, with receipt number':'Payments for your children'}</h2><div id="public-ledger">${pagedLedger('public')}</div>`
+    :'<h2>Follow your own gift</h2><p>To protect the children, single payments are not published. Donors can see each payment for the child they support, with its receipt number.</p><div class="row"><a class="btn" href="#login">Sign in</a><a class="btn" href="#signup">Create an account</a></div>'}</section>`;
 }
 
 /* ---------- Donor portal ---------- */
 const donationTable = (rows, admin) => `<div class="tw"><table><tr><th>Date</th><th>No.</th>${admin?'<th>Donor</th>':''}<th>For</th><th>Fund</th><th>Method</th><th class="r">Amount</th><th>Status</th><th></th></tr>${
-  rows.map(d=>`<tr><td>${day(d.date)}</td><td>${d.no}</td>${admin?`<td>${d.donor}</td>`:''}<td>${d.kid?`<a href="#y/${d.kid}">${kid(d.kid).name}</a>`:'Where most needed'}</td><td>${d.type}</td><td>${d.via}${d.trx?`<div class="note" data-noi18n>${d.trx}</div>`:''}</td><td class="r">${d.status==='Cancelled'?`<s>${tk(d.amt)}</s>`:d.amt!=null?tk(d.amt):admin&&d.status==='Pending'?`<input type="number" id="amt-${d.no}" min="1" ${d.claimed?`value="${d.claimed}"`:''} placeholder="Received" aria-label="Amount received for ${d.no}" style="width:110px;padding:3px 8px">`:d.status==='Pending'?`${d.claimed?tk(d.claimed)+'<br>':''}<span class="note">To be confirmed</span>`:'—'}</td>
+  rows.map(d=>`<tr><td>${day(d.date)}</td><td>${d.no}</td>${admin?`<td>${d.donor}</td>`:''}<td>${d.kid?`<a href="#y/${d.kid}">${nameOf(kid(d.kid))}</a>`:'Where most needed'}</td><td>${d.type}</td><td>${d.via}${d.trx?`<div class="note" data-noi18n>${d.trx}</div>`:''}</td><td class="r">${d.status==='Cancelled'?`<s>${tk(d.amt)}</s>`:d.amt!=null?tk(d.amt):admin&&d.status==='Pending'?`<input type="number" id="amt-${d.no}" min="1" ${d.claimed?`value="${d.claimed}"`:''} placeholder="Received" aria-label="Amount received for ${d.no}" style="width:110px;padding:3px 8px">`:d.status==='Pending'?`${d.claimed?tk(d.claimed)+'<br>':''}<span class="note">To be confirmed</span>`:'—'}</td>
   <td><span class="badge ${d.status==='Verified'?'ok':['Rejected','Cancelled'].includes(d.status)?'bad':'warn'}">${d.status}</span>${admin&&d.reason?`<div class="note" data-noi18n>${d.reason}</div>`:''}</td>
   <td>${admin&&d.status==='Pending'?`<button class="btn sm primary" data-act="verify" data-id="${d.no}">Verify</button> <button class="btn sm" data-act="reject" data-id="${d.no}">Reject</button>`:admin&&d.status==='Verified'?`<a class="btn sm" href="#admin/cancel/${d.no}">Cancel</a>`:!admin&&d.status==='Verified'?'<button class="btn sm" data-act="receipt">Receipt</button>':''}</td></tr>`).join('')}</table></div>`;
 const stat = (ic,n,t,href) => `<${href?`a href="${href}"`:'div'} class="fact"><span class="tile">${icon(ic)}</span><div class="n">${n}</div>${t}</${href?'a':'div'}>`;
@@ -879,7 +898,7 @@ function yatimFields(k){
         <label>Institution<input type="text" id="n-inst" maxlength="100" ${v(k&&INST[k.inst][0])}></label>
         <label>Institution district<input type="text" id="n-instdist" maxlength="60" ${v(k&&INST[k.inst][1])}></label>
         <label>Monthly need (BDT)<input type="number" id="n-monthly" min="100" ${v(k?.monthly)}></label>
-        ${k?`<label>Dream (shown on the public profile)<input type="text" id="n-dream" maxlength="100" ${v(k.dream==='Not recorded yet'?'':k.dream)}></label>`:''}
+        ${k?`<label>Dream (shown to this child's donors)<input type="text" id="n-dream" maxlength="100" ${v(k.dream==='Not recorded yet'?'':k.dream)}></label>`:''}
       </div>
       <div class="label" style="margin-top:16px">Family and residence</div>
       <div class="note" style="margin-bottom:8px">Visible to admins only. Never shown on the public site or donor portal.</div>
@@ -1274,9 +1293,9 @@ const NAV = {
 };
 // Page title and one-line purpose. The overview and child profiles have their own headers.
 const PAGES = {
-  yatims:['Yatim profiles','Each child is verified as a yatim. See progress and what is still needed.'],
+  yatims:['Yatim profiles','Each child is verified as a yatim. See what is still needed.'],
   donate:['Donate','Choose who to support and how to pay.'],
-  transparency:['Validate Your Donation','Where the money went, receipt by receipt.'],
+  transparency:['Validate Your Donation','Where the money went, month by month.'],
   my:['Donor portal','Gifts given and the children supported.',true],
   'my/donations':['Donations','Every gift, with receipts.',true],
   'my/settings':['Settings','Notifications, account and password.'],
@@ -1443,7 +1462,7 @@ const BN = {
 'Validate Your Donation →':'আপনার দান যাচাই করুন →',
 'From your gift to a validated receipt':'আপনার দান থেকে যাচাইকৃত রসিদ পর্যন্ত',
 "Money is paid to the child's legal guardian, and an institution receipt is collected for each payment.":'টাকা শিশুর আইনগত অভিভাবককে দেওয়া হয় এবং প্রতিটি পরিশোধের জন্য প্রতিষ্ঠানের রসিদ সংগ্রহ করা হয়।',
-'Each child is verified as a yatim. See progress and what is still needed.':'প্রতিটি শিশু ইয়াতিম হিসেবে যাচাইকৃত। অগ্রগতি ও আরও কী প্রয়োজন দেখুন।',
+'Each child is verified as a yatim. See what is still needed.':'প্রতিটি শিশু ইয়াতিম হিসেবে যাচাইকৃত। আরও কী প্রয়োজন দেখুন।',
 'Yatim status verified':'ইয়াতিম হিসেবে যাচাইকৃত',
 'Paid to legal guardians':'আইনগত অভিভাবককে পরিশোধ',
 'Paid to guardians':'অভিভাবককে পরিশোধিত',
@@ -1469,11 +1488,11 @@ const BN = {
 'Dashboard':'ড্যাশবোর্ড','Yatims':'ইয়াতিম','Donors':'দাতা','Donations':'দান','Payments':'পরিশোধ','Updates':'হালনাগাদ',
 'Where the money goes':'টাকা কোথায় যায়','Funds are used only for education, food, clothes and medical needs.':'অর্থ শুধু শিক্ষা, খাদ্য, পোশাক ও চিকিৎসায় ব্যয় হয়।',
 'How it is paid':'কীভাবে পরিশোধ হয়',
-'Child safety':'শিশু সুরক্ষা',"Children's full names, addresses and contacts are never published.":'শিশুদের পূর্ণ নাম, ঠিকানা ও যোগাযোগের তথ্য কখনো প্রকাশ করা হয় না।',
+'Child safety':'শিশু সুরক্ষা',"Children's names, schools and addresses are never published.":'শিশুদের নাম, প্রতিষ্ঠান ও ঠিকানা কখনো প্রকাশ করা হয় না।',
 'Sample site with fictitious data. No money is taken.':'কাল্পনিক তথ্যের নমুনা সাইট। কোনো টাকা নেওয়া হয় না।',
 // page headings
 'Choose who to support and how to pay.':'কাকে সহায়তা করবেন ও কীভাবে দেবেন বেছে নিন।',
-'Where the money went, receipt by receipt.':'প্রতিটি রসিদসহ টাকা কোথায় গেছে।','Gifts given and the children supported.':'দেওয়া দান ও সহায়তাপ্রাপ্ত শিশুরা।','Every gift, with receipts.':'রসিদসহ প্রতিটি দান।',
+'Where the money went, month by month.':'কোন মাসে টাকা কোথায় গেছে।','Gifts given and the children supported.':'দেওয়া দান ও সহায়তাপ্রাপ্ত শিশুরা।','Every gift, with receipts.':'রসিদসহ প্রতিটি দান।',
 'Notifications, account and password.':'বিজ্ঞপ্তি, অ্যাকাউন্ট ও পাসওয়ার্ড।','Register children and review all profiles.':'শিশু নিবন্ধন করুন ও সব পরিচিতি দেখুন।','Add donors and issue their sign-in codes.':'দাতা যোগ করুন ও সাইন-ইন কোড দিন।',
 'Verify money received before it counts.':'গণনার আগে টাকা পাওয়া গেছে কিনা যাচাই করুন।','Approve news from institutions before donors see it.':'দাতারা দেখার আগে প্রতিষ্ঠানের খবর অনুমোদন করুন।',
 // overview
@@ -1500,7 +1519,7 @@ const BN = {
 'Newly verified and enrolled in the programme. Waiting for a sponsor.':'সদ্য যাচাই হয়ে কর্মসূচিতে যুক্ত হয়েছে। পৃষ্ঠপোষকের অপেক্ষায়।','Settled in at school; joined the debate club.':'স্কুলে মানিয়ে নিয়েছে; বিতর্ক ক্লাবে যোগ দিয়েছে।','2nd term: A+, 2nd in class.':'২য় সাময়িক: A+, শ্রেণিতে ২য়।',
 'Annual exam finished. Attendance has improved this term.':'বার্ষিক পরীক্ষা শেষ হয়েছে। এই সাময়িকে উপস্থিতি বেড়েছে।','Class test average rose. Needs two reference books for next session.':'শ্রেণি পরীক্ষার গড় বেড়েছে। আগামী বর্ষের জন্য দুটি সহায়ক বই প্রয়োজন।','Verified and enrolled in the programme. Waiting for a sponsor.':'যাচাই হয়ে কর্মসূচিতে যুক্ত হয়েছে। পৃষ্ঠপোষকের অপেক্ষায়।',
 // donate
-'Support a child':'একটি শিশুকে সহায়তা করুন','Give to':'কাকে দেবেন','Where most needed (general fund)':'যেখানে সবচেয়ে প্রয়োজন (সাধারণ তহবিল)','Open the list, or type a name, ID or institution to search.':'তালিকা খুলুন, অথবা নাম, আইডি বা প্রতিষ্ঠান লিখে খুঁজুন।','No child matches your search.':'এই খোঁজে কোনো শিশু মেলেনি।','Fund type':'তহবিলের ধরন','Pay by':'যেভাবে দেবেন',
+'Support a child':'একটি শিশুকে সহায়তা করুন','Give to':'কাকে দেবেন','Where most needed (general fund)':'যেখানে সবচেয়ে প্রয়োজন (সাধারণ তহবিল)',"Open the list, or type a child's ID to search.":'তালিকা খুলুন, অথবা শিশুর আইডি লিখে খুঁজুন।','No child matches your search.':'এই খোঁজে কোনো শিশু মেলেনি।','Fund type':'তহবিলের ধরন','Pay by':'যেভাবে দেবেন',
 'Sadaqah':'সদকা','Zakat':'যাকাত','General':'সাধারণ','bKash':'বিকাশ','Nagad':'নগদ','Bangla QR':'বাংলা কিউআর','Bank transfer':'ব্যাংক ট্রান্সফার','Continue to payment':'পরিশোধে এগিয়ে যান',
 'You are giving as a guest.':'আপনি অতিথি হিসেবে দান করছেন।','or':'অথবা','create an account':'অ্যাকাউন্ট খুলুন','to keep it in your history.':'— তাহলে এটি আপনার ইতিহাসে থাকবে।','Signed in as admin: this is recorded as a guest donation.':'অ্যাডমিন হিসেবে সাইন ইন করা আছে: এটি অতিথি দান হিসেবে লিপিবদ্ধ হবে।',
 'What happens next':'এরপর যা হবে','You can follow your money':'আপনার টাকার গতিপথ দেখতে পারবেন',
@@ -1543,7 +1562,14 @@ const BN = {
 'Document added.':'কাগজ যোগ হয়েছে।','Document added (sample only).':'কাগজ যোগ হয়েছে (শুধু নমুনা)।','Document removed.':'কাগজ মুছে ফেলা হয়েছে।','Delete this document? This cannot be undone.':'এই কাগজটি মুছবেন? এটি আর ফেরানো যাবে না।',
 // editing a child
 'Edit':'সম্পাদনা','Edit profile':'পরিচিতি সম্পাদনা','← Back to profile':'← পরিচিতিতে ফিরুন','Edit details · admin only':'তথ্য সম্পাদনা · শুধু অ্যাডমিন',
-'Dream (shown on the public profile)':'স্বপ্ন (সাধারণ পরিচিতিতে দেখানো হয়)'
+"Dream (shown to this child's donors)":'স্বপ্ন (এই শিশুর দাতাদের দেখানো হয়)',
+'Primary':'প্রাথমিক','Secondary':'মাধ্যমিক','Institutions · admin only':'প্রতিষ্ঠান · শুধু অ্যাডমিন',
+'Why there is no name here':'এখানে নাম নেই কেন',
+'We protect the children we support, so we do not publish their names, schools or news.':'আমরা যেসব শিশুকে সহায়তা করি তাদের সুরক্ষার জন্য নাম, প্রতিষ্ঠান বা খবর প্রকাশ করি না।',
+'After your gift to this child is verified, you can see their name, progress and every payment in your account.':'এই শিশুর জন্য আপনার দান যাচাই হলে, আপনার অ্যাকাউন্টে তার নাম, অগ্রগতি ও প্রতিটি পরিশোধ দেখতে পাবেন।',
+'Visitors see only the ID, an age range and the money needed.':'দর্শনার্থীরা শুধু আইডি, বয়সের সীমা ও প্রয়োজনীয় অর্থ দেখেন।',
+'Payments for your children':'আপনার শিশুদের জন্য পরিশোধ','Follow your own gift':'নিজের দান অনুসরণ করুন',
+'To protect the children, single payments are not published. Donors can see each payment for the child they support, with its receipt number.':'শিশুদের সুরক্ষার জন্য আলাদা আলাদা পরিশোধ প্রকাশ করা হয় না। দাতারা যে শিশুকে সহায়তা করেন, তার প্রতিটি পরিশোধ রসিদ নম্বরসহ দেখতে পারেন।'
 };
 const MONTHS = {Jan:'জানু',Feb:'ফেব্রু',Mar:'মার্চ',Apr:'এপ্রিল',May:'মে',Jun:'জুন',Jul:'জুলাই',Aug:'আগস্ট',Sep:'সেপ্টে',Sept:'সেপ্টে',Oct:'অক্টো',Nov:'নভে',Dec:'ডিসে'};
 const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
@@ -1566,7 +1592,8 @@ const RULES = [
   [new RegExp(`^Pending work as of (\\d{1,2}) (${MON}) (\\d{4})\\.$`), m=>`${m[1]} ${MONTHS[m[2]]} ${m[3]} পর্যন্ত অপেক্ষমাণ কাজ।`],
   [new RegExp(`^(${MON})$`), m=>MONTHS[m[1]]], // chart axis
   [/^Class (\d+)$/, m=>`শ্রেণি ${m[1]}`],
-  [/^age (\d+)$/, m=>`বয়স ${m[1]}`],
+  [/^(৳[\d,]+) needed each month$/, m=>`প্রতি মাসে ${m[1]} প্রয়োজন`],
+  [/^age (\d+(?:–\d+|\+)?)$/, m=>`বয়স ${m[1]}`],
   [/^(\d+)K$/, m=>`${m[1]} হা.`],
   [/^of (৳[\d,]+)$/, m=>`/ ${m[1]}`],
   [/^(৳[\d,]+) needed$/, m=>`${m[1]} প্রয়োজন`],

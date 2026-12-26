@@ -6,8 +6,8 @@
 
 | Role | Can do |
 |---|---|
-| Public visitor | Public site only: profiles (first name and initial only), the transparency ledger, and donate as a guest |
-| Donor | Public site and own portal only: own donations, receipts, supported children and their updates; notification preferences; change own password |
+| Public visitor | Public site only: each child's ID, boy or girl, age range, primary or secondary, monthly need and totals; money received and paid out by month and purpose; donate as a guest. No names, institutions, news, results or single payments, and the server does not send them |
+| Donor | Public site and own portal only: own donations and receipts; for children with a verified gift from them, the name, age, class, institution name (not the district), news, results and payments; notification preferences; change own password |
 | Admin | All three: admin portal, public site, and any donor's portal (read only). Add and edit yatims, add donors and issue sign-in codes, verify donations, record payments, approve updates |
 | Accountant (suggested) | Verify donations and record payments, but not edit child records |
 | Institution (suggested) | Submit results, attendance and updates for its own students, for admin approval |

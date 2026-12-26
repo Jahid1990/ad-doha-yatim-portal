@@ -225,8 +225,10 @@ def state(request):
 
     totals = dict(Donation.objects.filter(status='Verified', yatim__isnull=False)
                   .values_list('yatim').annotate(t=Sum('amount')))
-    payments, updates = {}, {}
+    payments, updates, spent = {}, {}, {}
     for p in Payment.objects.order_by('date', 'pk'):
+        if not p.cancelled:  # totals per month and purpose, for everyone
+            spent.setdefault(f'{p.date:%Y-%m}', [0, 0, 0, 0])[p.head] += p.amount
         payments.setdefault(p.yatim_id, []).append([p.date.isoformat(), p.head, p.amount, p.receipt, p.cancelled]
                                                    + ([p.cancel_reason] if admin else []))
     received = {}  # per month, for the public chart
@@ -243,6 +245,12 @@ def state(request):
                 {'id': d.pk, 'kind': d.kind, 'name': d.name, 'date': timezone.localdate(d.added).isoformat()})
     kids = []
     for y in Yatim.objects.defer('photo').order_by('pk'):
+        if not admin and y.pk not in mine:
+            # visitors get nothing that could identify the child, not even hidden in the data
+            kids.append({'id': y.code, 'sex': y.sex, 'band': y.age_band, 'level': y.level, 'monthly': y.monthly,
+                         'budget': y.budget, 'ended': not y.months, 'funded': totals.get(y.pk, 0),
+                         'paid': sum(p[2] for p in payments.get(y.pk, []) if not p[4])})
+            continue
         kid = {'id': y.code, 'name': y.name, 'sex': y.sex, 'age': y.age, 'months': y.months, 'cls': y.cls, 'inst': y.institution_id,
                'monthly': y.monthly, 'funded': totals.get(y.pk, 0), 'dream': y.dream, 'att': y.attendance,
                'res': y.results, 'pay': payments.get(y.pk, []), 'up': updates.get(y.pk, [])}
@@ -253,6 +261,12 @@ def state(request):
         if y.photo_id and (admin or y.pk in mine):
             kid['photo'] = f'/api/photo/{y.code}?v={y.photo_id}'
         kids.append(kid)
+
+    institutions = {}
+    if admin:
+        institutions = {i.code: [i.name, i.district, i.area, i.phone, i.email] for i in Institution.objects.all()}
+    elif mine:  # a donor learns the name of their own child's institution, not where it is
+        institutions = {i.code: [i.name, '', '', '', ''] for i in Institution.objects.filter(yatim__in=mine)}
 
     donations = Donation.objects.select_related('donor', 'yatim').order_by('-date', '-pk')
     if not admin:
@@ -271,7 +285,8 @@ def state(request):
         'today': today().isoformat(),
         'bkash': settings.BKASH_NUMBER,
         'received': received,
-        'inst': {i.code: [i.name, i.district, i.area, i.phone, i.email] for i in Institution.objects.all()},
+        'spent': spent,
+        'inst': institutions,
         'kids': kids,
         'donations': [{'no': d.number, 'date': d.date.isoformat(), 'donor': d.donor_name,
                        'did': d.donor.code if d.donor else None, 'kid': d.yatim.code if d.yatim else None,
